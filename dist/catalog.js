@@ -89,6 +89,22 @@ window.addEventListener('resize', closeFilter);
 if ([...ageFilter.options].some(option => option.value === params.get('age'))) ageFilter.value = params.get('age');
 if ([...typeFilter.options].some(option => option.value === params.get('type'))) typeFilter.value = params.get('type');
 const grid = document.querySelector('#catalog-grid');
+const agePanelColors = {orange:'#5b382d', blue:'#202d49', red:'#4b2022'};
+function updateAgeChrome() {
+  const theme = document.documentElement.dataset.agePage;
+  const belowToolbar = Boolean(theme && ageToolbar.getBoundingClientRect().bottom < 10);
+  document.documentElement.classList.toggle('browser-bottom-white', belowToolbar);
+  document.querySelector('meta[name="theme-color"]').content = belowToolbar ? '#fffdfb' : agePanelColors[theme] || '#cbcced';
+  const statusBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+  if (statusBar) statusBar.content = belowToolbar ? 'default' : 'black-translucent';
+}
+let ageChromeFrame = 0;
+window.addEventListener('scroll', () => {
+  if (ageChromeFrame) return;
+  ageChromeFrame = requestAnimationFrame(() => { ageChromeFrame = 0; updateAgeChrome(); });
+}, {passive:true});
+window.addEventListener('resize', updateAgeChrome);
+window.addEventListener('pageshow', updateAgeChrome);
 function render() {
   syncFilters();
   grid.replaceChildren();
@@ -97,9 +113,6 @@ function render() {
   const landing = (category === 'all' || category === 'more') ? ageLanding[age] : null;
   if (landing) document.documentElement.dataset.agePage = landing.theme;
   else document.documentElement.removeAttribute('data-age-page');
-  document.querySelector('meta[name="theme-color"]').content = landing
-    ? {orange:'#5b382d', blue:'#202d49', red:'#4b2022'}[landing.theme]
-    : '#cbcced';
   document.querySelector('#search-back').setAttribute('aria-label', landing ? 'Вернуться к материалам по возрасту' : 'Вернуться к материалам');
   if (landing) {
     hero.querySelector('h1').textContent = landing.title;
@@ -136,6 +149,7 @@ function render() {
     ? 'Для этого возраста и формата пока нет материалов. Попробуйте другой выбор.'
     : 'В этом разделе пока нет материалов. В других разделах уже есть что почитать и посмотреть.';
   document.querySelector('#catalog-reset').hidden = !available.length || (age === 'all' && type === 'all');
+  updateAgeChrome();
 }
 ageFilter.addEventListener('change', render);
 typeFilter.addEventListener('change', render);
