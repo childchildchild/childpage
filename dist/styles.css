@@ -153,7 +153,7 @@ body.menu-open{overflow:hidden}
   .hero .sticker-bottom span{margin-inline:auto}
 }
 @media(max-width:370px){.content-grid{--tile-gap:11px}.content-tile>span:last-child{font-size:14px;white-space:normal;line-height:1.2}}
-@media(min-width:431px){.page{box-shadow:0 0 34px rgba(0,0,0,.12)}}
+@media(min-width:431px){html,body{background:var(--paper)}.page{box-shadow:0 0 34px rgba(0,0,0,.12)}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}.floating-toolbar,.menu-sheet,.back-to-top{transition:none}.search-screen[open]:not(.from-menu),.search-screen.from-menu::backdrop{animation:none}}
 .section,.section>h2{scroll-margin-top:106px}
 a:focus-visible,button:focus-visible{outline:3px solid #315dca;outline-offset:3px}
