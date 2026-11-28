@@ -156,6 +156,7 @@ body.menu-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}.floating-toolbar,.menu-sheet,.back-to-top{transition:none}.search-screen[open]:not(.from-menu),.search-screen.from-menu::backdrop{animation:none}}
 .section,.section>h2{scroll-margin-top:106px}
 a:focus-visible,button:focus-visible{outline:3px solid #315dca;outline-offset:3px}
+@media(hover:none) and (pointer:coarse){.menu-header #menu-back:focus-visible,.story-header .story-close:focus-visible{outline:none}}
 
 .search-history-thumb{position:relative;display:grid;place-items:center;flex:none;width:56px;height:56px;overflow:hidden;border-radius:12px;background:#e3e3ed}.search-history-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.search-history-info{display:grid;gap:5px;min-width:0}.search-history-info strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:17px;font-weight:600;line-height:1.25}.search-history-info small{font-size:13px;line-height:1.3;color:#595959}
 @media(orientation:landscape) and (max-height:540px) and (max-width:1024px){
