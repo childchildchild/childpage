@@ -12,6 +12,8 @@ const updateFloatingToolbar = () => {
     : Math.min(1, Math.max(0, window.scrollY - 8) / 56);
   document.documentElement.style.setProperty('--details-opacity', String(revealProgress));
   const shouldShow = sourceToolbar.getBoundingClientRect().bottom < 10;
+  document.documentElement.classList.toggle('browser-bottom-white', shouldShow);
+  document.querySelector('meta[name="theme-color"]').content = shouldShow ? '#fffdfb' : '#cbcced';
   toolbar.classList.toggle('visible', shouldShow);
   toolbar.setAttribute('aria-hidden', String(!shouldShow));
   toolbar.inert = !shouldShow;
