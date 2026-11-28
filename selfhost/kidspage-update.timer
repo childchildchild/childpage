@@ -1,0 +1,11 @@
+[Unit]
+Description=Check for Kidspage updates
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+AccuracySec=30s
+Unit=kidspage-update.service
+
+[Install]
+WantedBy=timers.target

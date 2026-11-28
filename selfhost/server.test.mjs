@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import {copyFile, mkdir, rm} from 'node:fs/promises';
+import {spawn} from 'node:child_process';
+import {resolve} from 'node:path';
+
+const root = resolve('.');
+const dataDir = resolve('.qa/selfhost-test-data');
+await rm(dataDir, {recursive:true,force:true});
+await mkdir(dataDir, {recursive:true});
+await copyFile('content/content.json', `${dataDir}/content.json`);
+const port = 3987;
+const base = `http://127.0.0.1:${port}/api/admin`;
+const server = spawn(process.execPath, ['selfhost/server.mjs'], {
+  cwd:root, env:{...process.env,KIDSPAGE_DATA_DIR:dataDir,PORT:String(port),ADMIN_SESSION_SECRET:'test-session-secret-long-enough',ADMIN_USER_ONE:'tester',ADMIN_PASSWORD_ONE:'test-password'},
+  stdio:['ignore','pipe','pipe'],
+});
+server.stderr.resume();
+try {
+  for (let i=0;i<100;i++) {
+    try { await fetch(`${base}?action=capabilities`); break; }
+    catch { await new Promise(done => setTimeout(done,100)); }
+  }
+  const forbidden = await fetch(`${base}?action=content`);
+  assert.equal(forbidden.status,401);
+  const login = await fetch(`${base}?action=login`,{method:'POST',headers:{'Content-Type':'application/json','Origin':`http://127.0.0.1:${port}`},body:JSON.stringify({user:'tester',password:'test-password'})});
+  assert.equal(login.status,200);
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  const get = await fetch(`${base}?action=content`,{headers:{Cookie:cookie}});
+  assert.equal(get.status,200);
+  const {content,sha} = await get.json();
+  assert.equal(sha.length,40);
+  content.items[0].description += ' проверка';
+  const save = await fetch(`${base}?action=save`,{method:'POST',headers:{Cookie:cookie,'Content-Type':'application/json','Origin':`http://127.0.0.1:${port}`},body:JSON.stringify({content,sha})});
+  assert.equal(save.status,200,await save.text());
+  const conflict = await fetch(`${base}?action=save`,{method:'POST',headers:{Cookie:cookie,'Content-Type':'application/json','Origin':`http://127.0.0.1:${port}`},body:JSON.stringify({content,sha})});
+  assert.equal(conflict.status,409);
+  const badVideo = await fetch(`${base}?action=video-upload`,{method:'POST',headers:{Cookie:cookie,'Content-Type':'video/mp4','Origin':`http://127.0.0.1:${port}`},body:Buffer.from('not a video')});
+  assert.equal(badVideo.status,400);
+  const wrongOrigin = await fetch(`${base}?action=content`,{method:'POST',headers:{Cookie:cookie,'Origin':'https://other.example','Content-Type':'application/json'},body:'{}'});
+  assert.equal(wrongOrigin.status,403);
+  console.log('PASS: local admin login, content, save, conflict, upload checks');
+} finally {
+  server.kill();
+  await rm(dataDir,{recursive:true,force:true});
+  const build = spawn(process.execPath,['build.mjs'],{cwd:root,stdio:'inherit'});
+  await new Promise((done,reject)=>build.on('exit',code=>code===0?done():reject(new Error(`build ${code}`))));
+}

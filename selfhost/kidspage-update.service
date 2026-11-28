@@ -1,0 +1,8 @@
+[Unit]
+Description=Update Kidspage from GitHub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /home/kidspage/app/selfhost/update.sh

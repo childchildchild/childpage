@@ -1,0 +1,21 @@
+:80 {
+  encode zstd gzip
+  header {
+    X-Content-Type-Options nosniff
+    X-Frame-Options DENY
+    Referrer-Policy strict-origin-when-cross-origin
+    Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  }
+  header /sw.js Cache-Control "no-cache"
+  handle /api/admin* {
+    reverse_proxy 127.0.0.1:3000
+  }
+  handle /assets/uploads/* {
+    root * /home/kidspage/site-data
+    file_server
+  }
+  handle {
+    root * /home/kidspage/app/dist
+    file_server
+  }
+}

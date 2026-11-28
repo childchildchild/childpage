@@ -1,0 +1,22 @@
+[Unit]
+Description=Kidspage admin API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kidspage
+Group=kidspage
+WorkingDirectory=/home/kidspage/app
+Environment=KIDSPAGE_DATA_DIR=/home/kidspage/site-data
+EnvironmentFile=/home/kidspage/site-data/admin.env
+ExecStart=/usr/bin/node /home/kidspage/app/selfhost/server.mjs
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/home/kidspage/site-data /home/kidspage/app/dist
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

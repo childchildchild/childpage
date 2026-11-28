@@ -45,7 +45,7 @@ function publicIPv4(address) {
   const [a, b] = parts;
   return !(a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 198 && (b === 18 || b === 19)));
 }
-async function fetchImage(rawUrl, redirects = 0) {
+export async function fetchImage(rawUrl, redirects = 0) {
   if (redirects > 3) throw new Error('Слишком много перенаправлений у ссылки на фото.');
   let url;
   try { url = new URL(rawUrl); } catch { throw new Error('Укажите корректную HTTPS-ссылку на фото.'); }
