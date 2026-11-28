@@ -8,6 +8,7 @@ html[data-age-page=orange] .catalog-page{--age-panel:#5b382d;--age-accent:#ff752
 html[data-age-page=blue] .catalog-page{--age-panel:#202d49;--age-accent:#2f68f3;--age-pattern:url('assets/optimized/ellipse_under_2.webp');--age-portrait-x:-20px;--head-x:27cqw;--head-y:31cqw;--head-rx:17cqw;--head-ry:25cqw}
 html[data-age-page=red] .catalog-page{--age-panel:#4b2022;--age-accent:#ff3034;--age-pattern:url('assets/optimized/ellipse_under_3.webp');--age-portrait-x:11px;--head-x:calc(47cqw + 16px);--head-y:30cqw;--head-rx:13cqw;--head-ry:19cqw}
 html[data-age-page] .age-landing-hero{display:block;position:relative;width:100%;height:clamp(360px,109cqw,460px);overflow:hidden;background:var(--age-panel);color:white}
+html[data-age-page] .age-landing-hero::before{content:"";position:absolute;inset:0;background:var(--age-accent);opacity:.15;-webkit-mask:url('assets/under_planet.svg') center/cover no-repeat;mask:url('assets/under_planet.svg') center/cover no-repeat;pointer-events:none}
 html[data-age-page] .catalog-header{display:none}
 .age-landing-header{position:relative;display:grid;place-items:center;height:76px;padding:32px 60px 0}
 .age-landing-header h1{margin:0;font-family:Roboto,Arial,sans-serif;font-size:clamp(21px,5.7cqw,26px);font-weight:700;line-height:1.1;text-align:center}
@@ -17,10 +18,16 @@ html[data-age-page] .catalog-header{display:none}
 .age-landing-circle{position:absolute;top:3cqw;left:7.5cqw;width:53cqw;aspect-ratio:1;background:var(--age-accent);-webkit-mask:var(--age-pattern) center/contain no-repeat;mask:var(--age-pattern) center/contain no-repeat}
 .age-portrait-mask{position:absolute;inset:0;-webkit-mask-image:radial-gradient(ellipse calc(26.5cqw + 2px) calc(26.5cqw + 2px) at 34cqw 29.5cqw,#000 99%,transparent 100%),radial-gradient(ellipse var(--head-rx) var(--head-ry) at var(--head-x) calc(var(--head-y) - 12cqw),#000 99%,transparent 100%);mask-image:radial-gradient(ellipse calc(26.5cqw + 2px) calc(26.5cqw + 2px) at 34cqw 29.5cqw,#000 99%,transparent 100%),radial-gradient(ellipse var(--head-rx) var(--head-ry) at var(--head-x) calc(var(--head-y) - 12cqw),#000 99%,transparent 100%)}
 .age-portrait-mask img{position:absolute;bottom:12cqw;left:calc(50% + var(--age-portrait-x));display:block;width:72cqw;height:auto;max-width:none;transform:translateX(-50%)}
-#age-landing-label{position:absolute;z-index:1;bottom:13cqw;left:50%;max-width:90%;padding:1.1cqw 2.2cqw .9cqw;border-radius:3cqw 3px 3cqw 3px;background:var(--age-accent);color:white;font:400 4.9cqw/1 Arco,sans-serif;white-space:nowrap;transform:translateX(-50%) rotate(-2.5deg)}
+#age-landing-label{position:absolute;z-index:1;bottom:13cqw;left:50%;max-width:90%;padding:1.5cqw 2.7cqw 1.2cqw;border-radius:3.5cqw 3px 3.5cqw 3px;background:var(--age-accent);color:white;font:400 5.8cqw/1 Arco,sans-serif;white-space:nowrap;transform:translateX(-50%) rotate(-2.5deg)}
 html[data-age-page] .catalog-content{position:relative;z-index:2;min-height:calc(100svh - 350px);margin-top:-21px;padding:32px 25px 60px;border-radius:min(34px,8cqw) min(34px,8cqw) 0 0;background:#fffdfb}
-html[data-age-page] .age-content-toolbar{display:grid}
-html[data-age-page] .catalog-controls{margin-bottom:24px}
-html[data-age-page] .catalog-filter-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
-html[data-age-page] .catalog-filter:has(#type-filter){order:-1}
+html[data-age-page] .age-content-toolbar{display:grid;position:relative}
+html[data-age-page] .catalog-controls{display:none}
+.age-format-popover{position:absolute;top:calc(100% + 4px);left:0;z-index:30;width:min(250px,calc(100vw - 50px));overflow-y:auto;overscroll-behavior:contain;padding:14px;border:1px solid #e1e0ec;border-radius:18px;background:var(--paper);box-shadow:0 12px 32px #1b1b3440}
+.age-format-popover[hidden]{display:none}
+.age-format-popover strong{display:block;margin:0 0 8px;font-size:16px}
+.age-format-options{display:grid;gap:3px}
+.age-format-options button{min-height:44px;padding:10px 12px;border:0;border-radius:11px;background:transparent;color:#050505;font:500 15px/1.25 Roboto,Arial,sans-serif;text-align:left;cursor:pointer}
+.age-format-options button[aria-pressed=true]{background:#eeeefa;color:#5449ac;font-weight:700}
+.age-format-options button:active{background:#e7e7f4}
+@media(hover:none) and (pointer:coarse){#age-format-trigger:focus-visible{outline:none}}
 @media(max-width:350px){.age-landing-art{top:34cqw}}

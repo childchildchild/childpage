@@ -13,10 +13,41 @@ const hero = document.createElement('section'); hero.className = 'age-landing-he
 hero.innerHTML = '<header class="age-landing-header"><a href="index.html#ages-title" aria-label="К возрастам"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5 5 20l15 15M6 20h30"/></svg></a><h1 id="age-landing-title"></h1></header><div class="age-landing-art"><div class="age-landing-circle" aria-hidden="true"></div><div class="age-portrait-mask"><img id="age-landing-portrait" alt=""></div><span id="age-landing-label"></span></div>';
 document.querySelector('.catalog-page').prepend(hero);
 const ageToolbar = document.createElement('div'); ageToolbar.className = 'age-content-toolbar content-toolbar'; ageToolbar.id = 'content-toolbar';
-ageToolbar.innerHTML = '<button class="icon-button" type="button" aria-label="Открыть меню"><i class="ph-bold ph-list" aria-hidden="true"></i></button><h2>Контент</h2><button class="icon-button" type="button" aria-label="Открыть поиск"><i class="ph-bold ph-magnifying-glass" aria-hidden="true"></i></button>';
+ageToolbar.innerHTML = '<button class="icon-button" id="age-format-trigger" type="button" aria-label="Выбрать формат" aria-haspopup="dialog" aria-expanded="false" aria-controls="age-format-popover"><i class="ph-bold ph-sliders-horizontal" aria-hidden="true"></i></button><h2>Контент</h2><button class="icon-button" type="button" aria-label="Открыть поиск"><i class="ph-bold ph-magnifying-glass" aria-hidden="true"></i></button><div class="age-format-popover" id="age-format-popover" role="dialog" aria-label="Выбор формата" hidden><strong>Формат</strong><div class="age-format-options" role="group" aria-label="Формат материалов"></div></div>';
 document.querySelector('.catalog-content').prepend(ageToolbar);
 const ageFilter = document.querySelector('#age-filter');
 const typeFilter = document.querySelector('#type-filter');
+const formatTrigger = document.querySelector('#age-format-trigger');
+const formatPopover = document.querySelector('#age-format-popover');
+const formatOptions = formatPopover.querySelector('.age-format-options');
+function closeAgeFormat() {
+  formatPopover.hidden = true;
+  formatTrigger.setAttribute('aria-expanded', 'false');
+}
+for (const option of typeFilter.options) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.format = option.value;
+  button.textContent = option.textContent;
+  button.addEventListener('click', () => {
+    typeFilter.value = option.value;
+    typeFilter.dispatchEvent(new Event('change', {bubbles:true}));
+    closeAgeFormat();
+    formatTrigger.focus({preventScroll:true});
+  });
+  formatOptions.append(button);
+}
+function syncAgeFormat() {
+  formatTrigger.setAttribute('aria-label', `Выбрать формат: ${typeFilter.selectedOptions[0].textContent}`);
+  for (const button of formatOptions.children) button.setAttribute('aria-pressed', String(button.dataset.format === typeFilter.value));
+}
+formatTrigger.addEventListener('click', () => {
+  formatPopover.hidden = !formatPopover.hidden;
+  formatTrigger.setAttribute('aria-expanded', String(!formatPopover.hidden));
+  if (!formatPopover.hidden) formatPopover.style.maxHeight = `${Math.max(88, innerHeight - formatPopover.getBoundingClientRect().top - 12)}px`;
+});
+document.addEventListener('pointerdown', event => { if (!ageToolbar.contains(event.target)) closeAgeFormat(); });
+document.addEventListener('keydown', event => { if (event.key === 'Escape' && !formatPopover.hidden) { closeAgeFormat(); formatTrigger.focus({preventScroll:true}); } });
 const filterControls = new Map();
 let openFilter = null;
 function closeFilter() {
@@ -107,12 +138,13 @@ window.addEventListener('resize', updateAgeChrome);
 window.addEventListener('pageshow', updateAgeChrome);
 function render() {
   syncFilters();
+  syncAgeFormat();
   grid.replaceChildren();
   const age = ageFilter.value;
   const type = typeFilter.value;
   const landing = (category === 'all' || category === 'more') ? ageLanding[age] : null;
   if (landing) document.documentElement.dataset.agePage = landing.theme;
-  else document.documentElement.removeAttribute('data-age-page');
+  else { document.documentElement.removeAttribute('data-age-page'); closeAgeFormat(); }
   document.querySelector('#search-back').setAttribute('aria-label', landing ? 'Вернуться к материалам по возрасту' : 'Вернуться к материалам');
   if (landing) {
     hero.querySelector('h1').textContent = landing.title;
