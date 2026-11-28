@@ -36,6 +36,10 @@ try {
   assert.equal(conflict.status,409);
   const badVideo = await fetch(`${base}?action=video-upload`,{method:'POST',headers:{Cookie:cookie,'Content-Type':'video/mp4','Origin':`http://127.0.0.1:${port}`},body:Buffer.from('not a video')});
   assert.equal(badVideo.status,400);
+  const tinyMp4 = Buffer.concat([Buffer.from([0,0,0,12]),Buffer.from('ftypisom')]);
+  const video = await fetch(`${base}?action=video-upload`,{method:'POST',headers:{Cookie:cookie,'Content-Type':'video/mp4','Origin':`http://127.0.0.1:${port}`},body:tinyMp4});
+  assert.equal(video.status,200);
+  assert.match((await video.json()).path,/^assets\/uploads\/.+\.mp4$/);
   const wrongOrigin = await fetch(`${base}?action=content`,{method:'POST',headers:{Cookie:cookie,'Origin':'https://other.example','Content-Type':'application/json'},body:'{}'});
   assert.equal(wrongOrigin.status,403);
   console.log('PASS: local admin login, content, save, conflict, upload checks');
