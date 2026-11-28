@@ -97,6 +97,9 @@ function render() {
   const landing = (category === 'all' || category === 'more') ? ageLanding[age] : null;
   if (landing) document.documentElement.dataset.agePage = landing.theme;
   else document.documentElement.removeAttribute('data-age-page');
+  document.querySelector('meta[name="theme-color"]').content = landing
+    ? {orange:'#5b382d', blue:'#202d49', red:'#4b2022'}[landing.theme]
+    : '#cbcced';
   document.querySelector('#search-back').setAttribute('aria-label', landing ? 'Вернуться к материалам по возрасту' : 'Вернуться к материалам');
   if (landing) {
     hero.querySelector('h1').textContent = landing.title;
