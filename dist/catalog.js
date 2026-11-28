@@ -137,12 +137,17 @@ window.addEventListener('scroll', () => {
 window.addEventListener('resize', updateAgeChrome);
 window.addEventListener('pageshow', updateAgeChrome);
 function render() {
-  syncFilters();
-  syncAgeFormat();
   grid.replaceChildren();
   const age = ageFilter.value;
-  const type = typeFilter.value;
+  let type = typeFilter.value;
   const landing = (category === 'all' || category === 'more') ? ageLanding[age] : null;
+  if (landing && type === 'story') {
+    type = 'all';
+    typeFilter.value = 'all';
+  }
+  for (const button of formatOptions.children) button.hidden = Boolean(landing && button.dataset.format === 'story');
+  syncFilters();
+  syncAgeFormat();
   if (landing) document.documentElement.dataset.agePage = landing.theme;
   else { document.documentElement.removeAttribute('data-age-page'); closeAgeFormat(); }
   document.querySelector('#search-back').setAttribute('aria-label', landing ? 'Вернуться к материалам по возрасту' : 'Вернуться к материалам');
@@ -162,7 +167,7 @@ function render() {
     else url.searchParams.set(key, value);
   }
   history.replaceState(null, '', url);
-  const available = (window.siteContent || []).filter(item => item.status === 'published' && (category === 'all' || category === 'more' || item.category === category));
+  const available = (window.siteContent || []).filter(item => item.status === 'published' && (category === 'all' || category === 'more' || item.category === category) && (!landing || item.type !== 'story'));
   const items = available.filter(item => (age === 'all' || !item.ages?.length || item.ages.includes(age)) && (type === 'all' || item.type === type)).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   for (const item of items) {
     const card = document.createElement('article'); card.className = 'catalog-card';

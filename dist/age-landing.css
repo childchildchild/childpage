@@ -32,6 +32,7 @@ html[data-age-page] .catalog-controls{display:none}
 .age-format-popover strong{display:block;margin:0 0 8px;font-size:16px}
 .age-format-options{display:grid;gap:3px}
 .age-format-options button{min-height:44px;padding:10px 12px;border:0;border-radius:11px;background:transparent;color:#050505;font:500 15px/1.25 Roboto,Arial,sans-serif;text-align:left;cursor:pointer}
+.age-format-options button[hidden]{display:none}
 .age-format-options button[aria-pressed=true]{background:#eeeefa;color:#5449ac;font-weight:700}
 .age-format-options button:active{background:#e7e7f4}
 @media(hover:none) and (pointer:coarse){#age-format-trigger:focus-visible{outline:none}}
