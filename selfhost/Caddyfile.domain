@@ -1,11 +1,11 @@
 kidspage.ru {
   encode zstd gzip
-  redir /index.html /{?query} 308
-  redir /admin/index.html /admin/{?query} 308
+  redir /index.html /?{query} 308
+  redir /admin/index.html /admin/?{query} 308
   @oldPage path_regexp oldPage ^/(catalog|handwashing|first-steps)\.html$
-  redir @oldPage /{re.oldPage.1}{?query} 308
+  redir @oldPage /{re.oldPage.1}?{query} 308
   @oldRead path_regexp oldRead ^/read/([a-z0-9-]+)\.html$
-  redir @oldRead /read/{re.oldRead.1}{?query} 308
+  redir @oldRead /read/{re.oldRead.1}?{query} 308
   header {
     X-Content-Type-Options nosniff
     X-Frame-Options DENY
