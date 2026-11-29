@@ -192,8 +192,8 @@ function imageSource(path) {
 }
 function contentUrl(item) {
   if (item.status !== 'published') return '';
-  if (item.type === 'story') return '../index.html';
-  return item.id === 'handwashing' ? '../handwashing.html' : `../read/${item.id}.html`;
+  if (item.type === 'story') return '../';
+  return item.id === 'handwashing' ? '../handwashing' : `../read/${item.id}`;
 }
 function statusBadge(status) {
   const badge = document.createElement('span');

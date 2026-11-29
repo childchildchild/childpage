@@ -4,7 +4,7 @@
   "short_name": "Детская",
   "description": "Статьи, сказки и занятия для детей и родителей",
   "lang": "ru",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "prefer_related_applications": false,

@@ -36,7 +36,7 @@ const safePath = value => {
   if (/^https:\/\//.test(path)) return path;
   return '';
 };
-const urlFor = item => item.id === 'handwashing' ? 'handwashing.html' : `read/${item.id}.html`;
+const urlFor = item => item.id === 'handwashing' ? 'handwashing' : `read/${item.id}`;
 const published = source.items.filter(item => item.status === 'published');
 const publicItems = source.items.filter(item => item.status === 'published' || item.status === 'planned').map(item => ({
   id: item.id,
@@ -130,8 +130,8 @@ function renderPage(item) {
 <html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name="color-scheme" content="light"><meta name="theme-color" content="#cbcced"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Детская"><link rel="manifest" href="${prefix}manifest.webmanifest"><link rel="apple-touch-icon" href="${prefix}assets/apple-touch-icon.png"><script src="${prefix}preferences.js?v=20261122-1"></script><script src="${prefix}article-navigation.js?v=20261127-1"></script>
 <meta name="article:published" content="${escape(item.publishedAt)}"><meta name="article:title" content="${title}"><meta name="article:description" content="${escape(item.description || '')}"><meta name="article:image" content="${escape(image)}">
 <title>${title} — Детская страница</title><link rel="stylesheet" href="${prefix}content-page.css?v=20261127-3"><link rel="stylesheet" href="${prefix}preferences.css?v=20261127-1"><link rel="stylesheet" href="${prefix}assets/phosphor/bold/style.css"><link rel="stylesheet" href="${prefix}card-badges.css?v=20261127-3"></head>
-<body><main class="article-page"><header class="article-header"><a class="article-back" href="${prefix}index.html" aria-label="На главную"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5 5 20l15 15M6 20h30"/></svg></a><span>${escape(item.label || kind)}</span></header>
-<article>${photo}${photoCredit}<div class="article-body"><h1>${title}</h1><p class="article-intro">${escape(item.description || '')}</p>${player}<div class="article-text">${body}</div><a class="article-home" href="${prefix}index.html">На главную</a>${renderRelated(item, prefix)}</div></article></main><script src="${prefix}article-carousel.js?v=20261127-2" type="module"></script><script src="${prefix}related-content.js?v=20261127-1" type="module"></script></body></html>`;
+<body><main class="article-page"><header class="article-header"><a class="article-back" href="/" aria-label="На главную"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5 5 20l15 15M6 20h30"/></svg></a><span>${escape(item.label || kind)}</span></header>
+<article>${photo}${photoCredit}<div class="article-body"><h1>${title}</h1><p class="article-intro">${escape(item.description || '')}</p>${player}<div class="article-text">${body}</div><a class="article-home" href="/">На главную</a>${renderRelated(item, prefix)}</div></article></main><script src="${prefix}article-carousel.js?v=20261127-2" type="module"></script><script src="${prefix}related-content.js?v=20261127-1" type="module"></script></body></html>`;
 }
 
 await mkdir(join(dist, 'read'), { recursive: true });
@@ -140,7 +140,7 @@ for (const filename of await readdir(join(dist, 'read'))) {
 }
 await unlink(join(dist, 'handwashing.html')).catch(error => { if (error.code !== 'ENOENT') throw error; });
 for (const item of published.filter(item => item.type !== 'story')) {
-  await writeFile(join(dist, urlFor(item)), renderPage(item));
+  await writeFile(join(dist, `${urlFor(item)}.html`), renderPage(item));
 }
 // Keep the catalog's menu, search, and information dialogs identical to the home page.
 const homeHtml = await readFile(join(dist, 'index.html'), 'utf8');

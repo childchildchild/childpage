@@ -1,6 +1,6 @@
-const CACHE_NAME = 'childpage-shell-20261127-23';
+const CACHE_NAME = 'childpage-shell-20261129-1';
 const SHELL = [
-  'index.html',
+  './',
   'styles.css',
   'menu-pages.css',
   'menu-pages.js',
@@ -61,9 +61,7 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-  const path = url.pathname === new URL('./', self.registration.scope).pathname
-    ? new URL('index.html', self.registration.scope).pathname
-    : url.pathname;
+  const path = url.pathname;
   if (!shellPaths.has(path)) return;
   event.respondWith(
     fetch(event.request).then(async response => {

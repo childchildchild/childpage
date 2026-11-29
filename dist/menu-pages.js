@@ -116,7 +116,7 @@ installPromptButton.addEventListener('click', async () => {
   }
 });
 document.querySelector('#install-copy-button').addEventListener('click', async () => {
-  const address = new URL('index.html', document.baseURI).href;
+  const address = new URL('/', document.baseURI).href;
   try {
     if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
     await navigator.clipboard.writeText(address);

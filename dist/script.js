@@ -84,7 +84,7 @@ const searchableItems = (window.siteContent || []).filter(item => item.status ==
   title: item.title,
   description: item.description,
   text: normalizeSearch(`${item.title} ${item.description}`),
-  url: item.type === 'story' ? `index.html?story=${encodeURIComponent(item.id)}` : item.url,
+  url: item.type === 'story' ? `/?story=${encodeURIComponent(item.id)}` : item.url,
 }));
 
 // Store only IDs of opened results; resolve current names, images and links from site data.
@@ -308,11 +308,11 @@ document.querySelectorAll('[data-menu-target]').forEach(button => {
     if (button.closest('.menu-categories')) {
       const index = Number(button.dataset.menuTarget.match(/nth-child\((\d+)\)/)?.[1]) - 1;
       const categories = ['cartoons', 'games', 'for_all', 'tales', 'medicine', 'all'];
-      window.location.href = `catalog.html?category=${categories[index] || 'all'}`;
+      window.location.href = `/catalog?category=${categories[index] || 'all'}`;
       return;
     }
     const target = document.querySelector(button.dataset.menuTarget);
-    if (!target) { window.location.href = 'index.html#latest-title'; return; }
+    if (!target) { window.location.href = '/#latest-title'; return; }
     closeMenu(() => {
       window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - 110, behavior: 'instant' });
       updateFloatingToolbar();
@@ -326,7 +326,7 @@ document.querySelectorAll('.content-tile').forEach((button, index) => {
       openMenu(button);
       return;
     }
-    window.location.href = `catalog.html?category=${categories[index]}`;
+    window.location.href = `/catalog?category=${categories[index]}`;
   });
 });
 const menuHeader = document.querySelector('.menu-header');
@@ -342,7 +342,7 @@ const requestedPanel = panelParams.get('open');
 if (requestedPanel === 'menu' || requestedPanel === 'search') {
   try {
     const target = new URL(panelParams.get('return') || '', location.href);
-    if (target.origin === location.origin && target.pathname.endsWith('/catalog.html') && target.searchParams.has('age')) catalogReturnUrl = target.href;
+    if (target.origin === location.origin && target.pathname === '/catalog' && target.searchParams.has('age')) catalogReturnUrl = target.href;
   } catch {}
   const cleanUrl = new URL(location.href); cleanUrl.searchParams.delete('open'); cleanUrl.searchParams.delete('return');
   history.replaceState(history.state, '', cleanUrl);

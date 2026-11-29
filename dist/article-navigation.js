@@ -10,7 +10,7 @@
     try {
       const from = new URL(document.referrer);
       const home = new URL(link.href);
-      const catalog = new URL('catalog.html', home);
+      const catalog = new URL('/catalog', home);
       if (from.origin !== location.origin || ![home.pathname, new URL('./', home).pathname, catalog.pathname].includes(from.pathname)) return;
       backTarget = from;
       link.href = from.href;
