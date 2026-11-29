@@ -7,8 +7,8 @@ button,a{touch-action:manipulation}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,a:focus-visible{outline:3px solid #315dca;outline-offset:3px}
 .game-page{position:relative;width:100%;height:100svh;height:100dvh;margin:0;overflow:hidden}
-.game-header{position:absolute;z-index:4;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;pointer-events:none}
-.game-controls{display:flex;gap:6px;pointer-events:auto}
+.game-header{position:absolute;z-index:4;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));display:grid;grid-template-columns:102px minmax(0,1fr) 102px;gap:8px;align-items:center;pointer-events:none}
+.game-controls{grid-column:3;justify-self:end;display:flex;gap:6px;pointer-events:auto}
 .game-back,.game-pause{width:48px;height:48px;border:0;border-radius:16px;background:#fffdfbf0;display:grid;place-items:center;color:#050505;text-decoration:none;font-size:27px;pointer-events:auto}
 .game-score{position:absolute;z-index:2;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-height:48px;padding:8px 16px;border-radius:18px;background:#fffdfbf0;color:#202d49;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none}
 .game-score img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated}
@@ -27,5 +27,5 @@ button:focus-visible,a:focus-visible{outline:3px solid #315dca;outline-offset:3p
   body{display:grid;place-items:center;background:#fffdfb}
   .game-page{width:calc(100% - 64px);max-width:1040px;height:100dvh;border-radius:0;box-shadow:0 0 40px #202d4918}
 }
-@media(max-width:360px){.game-back,.game-pause{width:44px;height:44px}.game-score{gap:6px;min-height:44px;padding:6px 10px;font-size:22px}.game-score img{width:28px;height:28px}}
+@media(max-width:360px){.game-header{grid-template-columns:94px minmax(0,1fr) 94px}.game-back,.game-pause{width:44px;height:44px}.game-score{gap:6px;min-height:44px;padding:6px 10px;font-size:22px}.game-score img{width:28px;height:28px}}
 @media(orientation:landscape) and (max-height:500px){.flight-message{padding:16px}.flight-message p{margin-bottom:12px}.flight-bird{display:none}.flight-message h2{font-size:24px;margin:0 0 8px}}

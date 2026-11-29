@@ -38,6 +38,7 @@ export function createGameAudio(scope = globalThis) {
         lastFlap = now;
       }
       const notes = effect === 'star' ? [[880, 1175, 0, .09], [1175, 1320, .08, .12]]
+        : effect === 'pop' ? [[620, 220, 0, .095]]
         : effect === 'finish' ? [[523, 523, 0, .22]] : [[440, 660, 0, .075]];
       for (const [from, to, delay, length] of notes) {
         const oscillator = context.createOscillator();

@@ -1,10 +1,20 @@
-const CACHE_NAME = 'childpage-shell-20261130-bird-columns1';
+const CACHE_NAME = 'childpage-shell-20261130-balloons-progress1';
 const SHELL = [
   './',
   'catalog',
   'catalog.js',
   'catalog.css',
   'age-landing.css',
+  'assets/games/balloons.html',
+  'assets/games/balloons.js',
+  'assets/games/balloons-world.mjs',
+  'assets/games/balloons.css',
+  'assets/games/balloons-cover.svg',
+  'assets/games/memory.html',
+  'assets/games/memory.js',
+  'assets/games/memory-world.mjs',
+  'assets/games/memory.css',
+  'assets/games/memory-cover.svg',
   'assets/games/bird.html',
   'assets/games/bird.js',
   'assets/games/game-audio.mjs',
