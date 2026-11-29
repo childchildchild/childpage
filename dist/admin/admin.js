@@ -5,6 +5,7 @@ import { cropImage } from './crop.js?v=20261129-gif1';
 import { normalizeTags } from '../content-tags.js?v=20261127-1';
 import { slugify } from '../content-slugs.js?v=20261129-1';
 import { createTagInput } from './tag-input.js?v=20261127-3';
+import { firstVideoFrame } from './video-frame.js?v=20261129-1';
 
 const apiUrl = '/api/admin';
 const $ = selector => document.querySelector(selector);
@@ -543,6 +544,12 @@ function renderList() {
 function updateTypeFields() {
   const type = contentForm.elements.type.value;
   contentForm.querySelectorAll('[data-for]').forEach(field => { field.hidden = !field.dataset.for.split(' ').includes(type); });
+  const story = type === 'story';
+  $('#cover-section-title').textContent = story ? 'Фото или видео сторис' : 'Обложка и оформление';
+  $('#image-upload-label').textContent = story ? 'Загрузить фото или видео' : 'Загрузить фото';
+  $('#image-upload').accept = `image/jpeg,image/png,image/webp,image/avif,image/gif${story ? ',video/mp4,.mp4' : ''}`;
+  $('#image-upload-hint').textContent = story ? 'Фото или GIF до 2,5 МБ, MP4 до 50 МБ. Для видео миниатюра создаётся из первого кадра автоматически.' : 'Перетащите JPG, PNG, WebP, AVIF или GIF на область обложки. До 2,5 МБ.';
+  $('#image-preview').setAttribute('aria-label', story ? 'Загрузить фото или видео сторис' : 'Выбрать обложку');
   $('#editor-title').textContent = `${currentId ? 'Редактирование' : 'Новый материал'}: ${labels[type].toLocaleLowerCase('ru')}`;
   updatePreview();
 }
@@ -704,6 +711,7 @@ function updatePreview() {
   updateSaveState();
   updateStoryVideoPreview();
   const item = readForm('draft');
+  $('#crop-cover').hidden = item.type === 'story' && Boolean(item.mediaUrl);
   if (pendingCoverUrl) item.image = pendingCoverUrl;
   tagsControl.setContext({items:content.items,title:item.title,description:item.description,text:item.type==='article'?articleEditor.innerText:''});
   $('#crop-cover').disabled = mutationBusy || !item.image;
@@ -809,7 +817,7 @@ function validateItem(item) {
     const runs = block.type === 'list' ? block.items.flat() : block.runs || [];
     return runs.some(run => run.text.trim());
   })) return { message: 'Добавьте текст статьи.', field: 'body' };
-  if (item.type === 'story' && !item.image) return { message: 'Добавьте фото сторис.', field: 'image' };
+  if (item.type === 'story' && !item.image && !item.mediaUrl) return { message: 'Загрузите фото или видео сторис.', field: 'image' };
   if (item.type === 'story' && item.mediaUrl && !validMaterialUrl(item.mediaUrl, true)) return { message: 'Укажите прямую HTTPS-ссылку на MP4 или загруженный MP4 из assets/.', field: 'storyVideoUrl' };
   if (['video', 'audio'].includes(item.type) && !validMaterialUrl(item.mediaUrl)) return { message: 'Добавьте корректную HTTPS-ссылку на медиафайл или путь assets/.', field: 'mediaUrl' };
   if (item.type === 'game' && !validMaterialUrl(item.gameUrl)) return { message: 'Добавьте корректную HTTPS-ссылку на игру или путь assets/.', field: 'gameUrl' };
@@ -921,21 +929,26 @@ async function uploadStoryVideo(file, fieldName = 'storyVideoUrl') {
   updateSaveState();
   notice('Загружаю видео…');
   const transfer = (async () => {
+    const poster = fieldName === 'storyVideoUrl' ? await firstVideoFrame(localUrl) : null;
+    if (uploadId !== storyVideoUploadId) return null;
+    let result;
     if (file.size > 2_500_000) {
       const response = await fetch(`${apiUrl}?action=video-upload`, {
         method:'POST', credentials:'same-origin', headers:{'Content-Type':'video/mp4'}, body:file,
       });
-      const result = await response.json().catch(() => null);
+      result = await response.json().catch(() => null);
       if (!response.ok || !result?.path) throw new Error(result?.error || 'Не удалось загрузить видео.');
-      return result;
+    } else {
+      const base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = () => reject(new Error('Не удалось прочитать видео.'));
+        reader.readAsDataURL(file);
+      });
+      result = await request('upload', { mime: file.type, base64 });
     }
-    const base64 = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result).split(',')[1]);
-      reader.onerror = () => reject(new Error('Не удалось прочитать видео.'));
-      reader.readAsDataURL(file);
-    });
-    return request('upload', { mime: file.type, base64 });
+    if (poster && uploadId === storyVideoUploadId) result.image = await uploadImageFile(poster);
+    return result;
   })();
   storyVideoUploadPromise = transfer;
   try {
@@ -943,7 +956,13 @@ async function uploadStoryVideo(file, fieldName = 'storyVideoUrl') {
     if (uploadId !== storyVideoUploadId) { localVideoUrls.delete(localUrl); URL.revokeObjectURL(localUrl); return; }
     localVideoUrls.set(result.path, localUrl);
     field.value = result.path;
+    if (fieldName === 'storyVideoUrl') {
+      coverUploadId++;
+      pendingCoverUrl = '';
+      contentForm.elements.image.value = result.image;
+    }
     if (fieldName === 'storyVideoUrl') updateStoryVideoPreview();
+    updatePreview();
     notice('Видео загружено. Сохраните материал, чтобы оно появилось на сайте.');
   } catch (error) {
     localVideoUrls.delete(localUrl);
@@ -971,6 +990,10 @@ async function uploadImage(file) {
       return;
     }
     contentForm.elements.image.value = path;
+    if (contentForm.elements.type.value === 'story') {
+      storyVideoUploadId++;
+      contentForm.elements.storyVideoUrl.value = '';
+    }
     pendingCoverUrl = '';
     updatePreview();
     notice('Фото загружено. Сохраните материал, чтобы использовать его.');
@@ -989,6 +1012,12 @@ async function chooseCover(file) {
     const result = await cropImage(file, { ratio: contentForm.elements.type.value === 'story' ? 'story' : 'card', caption: 'Настройте кадр обложки пальцем или мышью.' });
     if (generation === editorGeneration && editorOpen() && result instanceof File) await uploadImage(result);
   } catch (error) { if (generation === editorGeneration) notice(error.message, true); }
+}
+async function chooseStoryMedia(file) {
+  if (!file || mutationBusy) return;
+  if (storyVideoUploadPromise || coverUploadPromise) { notice('Дождитесь завершения загрузки.', true); return; }
+  if (contentForm.elements.type.value === 'story' && file.type === 'video/mp4') return uploadStoryVideo(file);
+  return chooseCover(file);
 }
 async function cropCurrentCover() {
   if (mutationBusy) return;
@@ -1150,8 +1179,7 @@ $('#save-draft').addEventListener('click', () => save($('#save-draft').textConte
 $('#publish').addEventListener('click', () => save('published'));
 $('#unpublish').addEventListener('click', () => save('draft'));
 $('#delete-item').addEventListener('click', removeItem);
-$('#image-upload').addEventListener('change', event => chooseCover(event.target.files[0]));
-$('#story-video-upload').addEventListener('change', event => { uploadStoryVideo(event.target.files[0]); event.target.value = ''; });
+$('#image-upload').addEventListener('change', event => chooseStoryMedia(event.target.files[0]));
 $('#material-video-upload').addEventListener('change', event => { uploadStoryVideo(event.target.files[0], 'mediaUrl'); event.target.value = ''; });
 contentForm.elements.storyVideoUrl.addEventListener('input', () => { storyVideoUploadId++; });
 contentForm.elements.mediaUrl.addEventListener('input', () => { storyVideoUploadId++; });
@@ -1187,7 +1215,7 @@ $('#image-preview').addEventListener('dragleave', event => {
 $('#image-preview').addEventListener('drop', event => {
   event.preventDefault();
   event.currentTarget.classList.remove('is-dragging');
-  chooseCover(event.dataTransfer.files[0]);
+  chooseStoryMedia(event.dataTransfer.files[0]);
 });
 document.querySelectorAll('[data-preview-view]').forEach(button => button.addEventListener('click', () => {
   previewMode = button.dataset.previewView;

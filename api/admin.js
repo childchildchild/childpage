@@ -136,7 +136,7 @@ export async function validate(input) {
     if (['published', 'planned'].includes(item.status) && normalized.image && !validMaterialUrl(normalized.image)) throw new Error(`Проверьте HTTPS-ссылку или путь обложки: ${item.id}`);
     if (item.status === 'published' && !Number.isFinite(Date.parse(item.publishedAt))) throw new Error(`Укажите дату публикации: ${item.id}`);
     if (item.status === 'published' && item.type === 'article' && !(item.bodyBlocks !== undefined ? hasRichText(normalized.bodyBlocks) : normalized.body)) throw new Error(`Добавьте текст статьи: ${item.id}`);
-    if (item.status === 'published' && item.type === 'story' && !normalized.image) throw new Error(`Добавьте обложку сторис: ${item.id}`);
+    if (item.status === 'published' && item.type === 'story' && !normalized.image && !normalized.mediaUrl) throw new Error(`Загрузите фото или видео сторис: ${item.id}`);
     if (item.status === 'published' && item.type === 'story' && normalized.mediaUrl && !validMaterialUrl(normalized.mediaUrl, true)) throw new Error(`Укажите ссылку на MP4 для сторис: ${item.id}`);
     if (item.status === 'published' && ['video', 'audio'].includes(item.type) && !validMaterialUrl(normalized.mediaUrl)) throw new Error(`Добавьте ссылку на медиафайл: ${item.id}`);
     if (item.status === 'published' && item.type === 'game' && !validMaterialUrl(normalized.gameUrl)) throw new Error(`Добавьте ссылку на игру: ${item.id}`);

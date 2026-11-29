@@ -1,5 +1,6 @@
 @font-face{font-family:Arco;src:url('assets/arco.ttf') format('truetype');font-display:swap}
 @font-face{font-family:Roboto;src:url('assets/Roboto.ttf') format('truetype');font-display:swap}
+@media(min-width:1100px){html{scrollbar-gutter:stable}}
 :root{--lavender:#cbcced;--ink:#050505;--paper:#fffdfb;--tile:#f5f5f5;--orange:#ff5708;--blue:#2f5fd0}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
@@ -386,4 +387,16 @@ a:focus-visible,button:focus-visible{outline:3px solid #315dca;outline-offset:3p
   html[data-reading-size="large"] .below-fold .ages{--latest-line-height:1.5rem}
   html[data-reading-size="large"] .below-fold .age-copy p{font-size:17px}
   .below-fold .age-copy .age-link{position:absolute;z-index:3;inset:0;width:100%;height:100%;min-width:0;padding:0;border-radius:20px;background:transparent;color:transparent;font-size:0}
+}
+
+@media(min-width:1100px),(min-width:600px) and (orientation:landscape){
+  .first-screen .content-toolbar h2{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .first-screen .content-toolbar>.icon-button:last-child{grid-column:3}
+  .first-screen .preview-bubbles{top:19.5px;left:50%;right:auto;transform:translateX(-50%)}
+  .first-screen .preview-bubbles .story-preview{width:49px;height:49px}
+  .first-screen .content-toolbar .icon-button{background:transparent}
+  .first-screen .content-toolbar .icon-button i{font-size:34px}
+}
+@media(min-width:600px) and (max-width:1099px) and (orientation:landscape){
+  .first-screen .preview-bubbles{top:15.5px}
 }

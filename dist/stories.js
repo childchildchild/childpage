@@ -148,9 +148,9 @@ function goToStory(index) {
   storyScreen.classList.toggle('has-video', Boolean(story.video));
   storySound.hidden = !story.video;
   storyVideo.controls = false;
-  storyVideo.muted = true;
-  storySound.setAttribute('aria-label', 'Включить звук');
-  storySound.firstElementChild.className = 'ph-bold ph-speaker-slash';
+  storyVideo.muted = false;
+  storySound.setAttribute('aria-label', 'Выключить звук');
+  storySound.firstElementChild.className = 'ph-bold ph-speaker-high';
   if (story.video) {
     storyVideo.poster = story.image || '';
     storyVideo.src = story.video;
@@ -201,10 +201,26 @@ window.addEventListener('pageshow', event => {
 });
 
 stories.forEach((story, index) => {
+  if (story.video) {
+    document.querySelectorAll(`.story-preview[data-story="${index}"]`).forEach(button => {
+      const thumbnail = document.createElement('video');
+      thumbnail.muted = true;
+      thumbnail.playsInline = true;
+      thumbnail.preload = 'metadata';
+      thumbnail.tabIndex = -1;
+      thumbnail.setAttribute('aria-hidden', 'true');
+      thumbnail.addEventListener('loadedmetadata', () => {
+        thumbnail.currentTime = Math.min(.001, thumbnail.duration / 2 || .001);
+      }, { once: true });
+      thumbnail.src = story.video;
+      button.append(thumbnail);
+    });
+  }
+  if (!story.image) return;
   const image = new Image();
   image.onload = () => {
     story.imageLoaded = true;
-    document.querySelectorAll(`.story-preview[data-story="${index}"]`).forEach(button => {
+    if (!story.video) document.querySelectorAll(`.story-preview[data-story="${index}"]`).forEach(button => {
       button.style.backgroundImage = `url("${story.image}")`;
     });
     if (storyScreen.open && storyIndex === index) storyArt.style.backgroundImage = `url("${story.image}")`;

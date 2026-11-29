@@ -62,3 +62,13 @@ test('accepts small MP4 uploads with an MP4 file signature', () => {
   assert.equal(validStoryVideoBytes('video/webm', Buffer.from('0000ftypisom0000', 'ascii')), false);
   assert.equal(validStoryVideoBytes('video/mp4', Buffer.alloc(2_500_001)), false);
 });
+
+test('published stories accept photo or video without a manual cover', async () => {
+  const story = { id: 'story-media', type: 'story', status: 'published', title: 'Story', description: 'Description', publishedAt: '2026-11-29T00:00:00Z' };
+  const video = await validate({ version: 1, items: [{ ...story, mediaUrl: 'assets/uploads/story.mp4' }] });
+  assert.equal(video.items[0].image, '');
+  assert.equal(video.items[0].mediaUrl, 'assets/uploads/story.mp4');
+  await validate({ version: 1, items: [{ ...story, image: 'assets/uploads/story.jpg' }] });
+  await assert.rejects(validate({ version: 1, items: [story] }));
+  await assert.rejects(validate({ version: 1, items: [{ ...story, mediaUrl: 'assets/uploads/not-video.jpg' }] }));
+});
