@@ -37,3 +37,32 @@ html[data-age-page] .catalog-controls{display:none}
 .age-format-options button:active{background:#e7e7f4}
 @media(hover:none) and (pointer:coarse){#age-format-trigger:focus-visible{outline:none}}
 @media(max-width:350px){.age-landing-art{top:34cqw}}
+
+@media(min-width:600px){
+  html[data-age-page] .catalog-page{padding-top:24px;box-shadow:none}
+  html[data-age-page] .age-landing-hero{height:320px;border-radius:32px}
+  .age-landing-header{height:80px;padding:24px 64px 0}
+  .age-landing-header h1{font-size:32px}
+  .age-landing-header a{left:24px;bottom:8px}
+  .age-landing-art{top:32px;left:auto;right:64px;width:340px;height:300px;transform:none}
+  .age-landing-circle{top:28px;left:46px;width:248px}
+  .age-portrait-mask{-webkit-mask-image:none;mask-image:none}
+  .age-portrait-mask img{bottom:-8px;left:calc(50% + var(--age-portrait-x));width:360px}
+  #age-landing-label{top:156px;bottom:auto;left:64px;max-width:52%;padding:12px 20px;border-radius:24px 3px 24px 3px;font-size:34px;transform:rotate(-2.5deg)}
+  html[data-age-page] .catalog-content{min-height:0;margin-top:0;padding:28px 0 64px;border-radius:0}
+  html[data-age-page] .age-content-toolbar{margin-bottom:28px}
+  .age-content-toolbar h2{font-size:36px}
+  .age-format-popover{width:280px}
+}
+
+@media(min-width:600px) and (max-width:1099px){
+  html[data-age-page] .catalog-page{padding-top:16px}
+  html[data-age-page] .age-landing-hero{height:280px;border-radius:28px}
+  .age-landing-header{height:72px;padding-top:20px}
+  .age-landing-header h1{font-size:28px}
+  .age-landing-art{top:24px;right:8px;width:280px;height:260px}
+  .age-landing-circle{top:28px;left:28px;width:224px}
+  .age-portrait-mask img{width:310px}
+  #age-landing-label{top:152px;left:24px;max-width:48%;padding:10px 16px;font-size:26px;white-space:normal}
+  .age-content-toolbar h2{font-size:32px}
+}

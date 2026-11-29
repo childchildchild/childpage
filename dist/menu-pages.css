@@ -70,3 +70,14 @@ body.info-open{overflow:hidden}
 }
 @media(max-width:360px){.info-screen{padding-inline:16px}.info-intro h3{font-size:28px}.about-hero{height:175px;padding:20px}.about-hero img{width:170px;height:170px;right:-35px;bottom:-60px}.setting-row strong{font-size:16px}.setting-row small{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.info-screen[open]{animation:none}.setting-switch,.setting-switch::after{transition:none}}
+
+@media(min-width:600px){
+  .info-screen{inset:0;width:calc(100% - 96px);max-width:760px;height:calc(100dvh - 64px);max-height:calc(100dvh - 64px);margin:auto;padding:24px 36px;border-radius:32px}
+  .info-header{margin-bottom:28px}
+  .info-copy{font-size:18px;line-height:1.55}
+  .info-intro h3{text-align:center}
+}
+
+@media(min-width:600px) and (max-width:1099px){
+  .info-screen{width:calc(100% - 32px);height:calc(100dvh - 32px);max-height:calc(100dvh - 32px);padding:24px;border-radius:28px}
+}
