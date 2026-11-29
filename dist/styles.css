@@ -347,7 +347,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #315dca;outline-offset:3p
   .first-screen .content-tile.wide .tile-art{width:min(110px,100%)}
 }
 
-@media(min-width:768px) and (max-width:1099px) and (orientation:landscape){
+@media(min-width:768px) and (max-width:1099px){
   .below-fold .ages{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
   .below-fold .age-card,.below-fold .age-card:last-child{grid-column:auto;width:100%;aspect-ratio:1.85;min-height:200px}
   .below-fold .age-copy{padding:16px 0 16px 16px}
@@ -355,10 +355,12 @@ a:focus-visible,button:focus-visible{outline:3px solid #315dca;outline-offset:3p
   .below-fold .age-copy h3{font-size:clamp(16px,1.8vw,20px)}
   .below-fold .age-copy p{font-size:14px;max-width:58cqw}
   .below-fold .age-copy .age-link{width:108px;font-size:16px}
+}
+@media(min-width:768px) and (max-width:1099px) and (orientation:landscape){
   .below-fold .latest-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 16px}
 }
 
-@media(min-width:600px) and (max-width:1099px) and (orientation:portrait){
+@media(min-width:600px) and (max-width:767px) and (orientation:portrait){
   .below-fold .age-card,.below-fold .age-card:last-child{aspect-ratio:auto;height:200px;min-height:200px}
   .below-fold .age-copy{grid-template-rows:auto minmax(0,1fr) 40px;padding:16px 0 16px 20px}
   .below-fold .age-copy h3{margin-bottom:8px}
