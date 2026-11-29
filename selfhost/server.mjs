@@ -82,7 +82,7 @@ async function currentContent() {
 async function atomicWrite(path, bytes) {
   await mkdir(dirname(path), {recursive:true});
   const temp = `${path}.${randomUUID()}.tmp`;
-  try { await writeFile(temp, bytes, {flag:'wx'}); await rename(temp, path); }
+  try { await writeFile(temp, bytes, {flag:'wx',mode:0o600}); await rename(temp, path); }
   catch (error) { await unlink(temp).catch(() => {}); throw error; }
 }
 async function build() {
