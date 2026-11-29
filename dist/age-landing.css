@@ -44,9 +44,11 @@ html[data-age-page] .catalog-controls{display:none}
   .age-landing-header{height:80px;padding:24px 64px 0}
   .age-landing-header h1{font-size:32px}
   .age-landing-header a{left:24px;bottom:8px}
-  .age-landing-art{top:32px;left:auto;right:64px;width:340px;height:300px;transform:none}
+  .age-landing-art{top:32px;left:50%;right:auto;width:340px;height:300px;transform:translateX(-50%)}
   .age-landing-circle{top:28px;left:46px;width:248px}
-  .age-portrait-mask{-webkit-mask-image:none;mask-image:none}
+  .age-portrait-mask{--portrait-radius:124px;--portrait-center-x:170px;--portrait-center-y:152px;--portrait-head-x:50%;--portrait-head-y:30%;--portrait-head-rx:21%;--portrait-head-ry:37%;-webkit-mask-image:radial-gradient(circle var(--portrait-radius) at var(--portrait-center-x) var(--portrait-center-y),#000 99%,transparent 100%),radial-gradient(ellipse var(--portrait-head-rx) var(--portrait-head-ry) at var(--portrait-head-x) var(--portrait-head-y),#000 99%,transparent 100%);mask-image:radial-gradient(circle var(--portrait-radius) at var(--portrait-center-x) var(--portrait-center-y),#000 99%,transparent 100%),radial-gradient(ellipse var(--portrait-head-rx) var(--portrait-head-ry) at var(--portrait-head-x) var(--portrait-head-y),#000 99%,transparent 100%)}
+  html[data-age-page=blue] .age-portrait-mask{--portrait-head-x:40%;--portrait-head-y:28%;--portrait-head-rx:25%;--portrait-head-ry:42%}
+  html[data-age-page=red] .age-portrait-mask{--portrait-head-x:74%;--portrait-head-y:28%;--portrait-head-rx:20%;--portrait-head-ry:34%}
   .age-portrait-mask img{bottom:-8px;left:calc(50% + var(--age-portrait-x));width:360px}
   #age-landing-label{top:156px;bottom:auto;left:64px;max-width:52%;padding:12px 20px;border-radius:24px 3px 24px 3px;font-size:34px;transform:rotate(-2.5deg)}
   html[data-age-page] .catalog-content{min-height:0;margin-top:0;padding:28px 0 64px;border-radius:0}
@@ -60,8 +62,9 @@ html[data-age-page] .catalog-controls{display:none}
   html[data-age-page] .age-landing-hero{height:280px;border-radius:28px}
   .age-landing-header{height:72px;padding-top:20px}
   .age-landing-header h1{font-size:28px}
-  .age-landing-art{top:24px;right:8px;width:280px;height:260px}
+  .age-landing-art{top:24px;width:280px;height:260px}
   .age-landing-circle{top:28px;left:28px;width:224px}
+  .age-portrait-mask{--portrait-radius:112px;--portrait-center-x:140px;--portrait-center-y:140px}
   .age-portrait-mask img{width:310px}
   #age-landing-label{top:152px;left:24px;max-width:48%;padding:10px 16px;font-size:26px;white-space:normal}
   .age-content-toolbar h2{font-size:32px}
