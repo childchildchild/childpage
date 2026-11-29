@@ -306,12 +306,6 @@ menuSearchSlot.addEventListener('click', () => {
 });
 document.querySelectorAll('[data-menu-target]').forEach(button => {
   button.addEventListener('click', () => {
-    if (button.closest('.menu-categories')) {
-      const index = Number(button.dataset.menuTarget.match(/nth-child\((\d+)\)/)?.[1]) - 1;
-      const categories = ['cartoons', 'games', 'for_all', 'tales', 'medicine', 'all'];
-      window.location.href = `/catalog?category=${categories[index] || 'all'}`;
-      return;
-    }
     const target = document.querySelector(button.dataset.menuTarget);
     if (!target) { window.location.href = '/#latest-title'; return; }
     closeMenu(() => {
@@ -320,15 +314,13 @@ document.querySelectorAll('[data-menu-target]').forEach(button => {
     });
   });
 });
-document.querySelectorAll('.content-tile').forEach((button, index) => {
-  const categories = ['cartoons', 'games', 'for_all', 'tales', 'medicine', 'all'];
+document.querySelectorAll('[data-category]').forEach(button => {
   button.addEventListener('click', () => {
-    if (button.hasAttribute('data-open-menu')) {
-      openMenu(button);
-      return;
-    }
-    window.location.href = `/catalog?category=${categories[index]}`;
+    window.location.href = `/catalog?category=${encodeURIComponent(button.dataset.category)}`;
   });
+});
+document.querySelectorAll('[data-open-menu]').forEach(button => {
+  button.addEventListener('click', () => openMenu(button));
 });
 const menuHeader = document.querySelector('.menu-header');
 menuHeader.addEventListener('touchstart', event => {

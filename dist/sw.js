@@ -1,4 +1,4 @@
-const CACHE_NAME = 'childpage-shell-20261129-1';
+const CACHE_NAME = 'childpage-shell-20261129-empty-flower1';
 const SHELL = [
   './',
   'styles.css',
@@ -29,6 +29,12 @@ const SHELL = [
   'assets/optimized/games.webp',
   'assets/optimized/for_all.webp',
   'assets/optimized/storytales.webp',
+  'assets/optimized/comics.webp',
+  'assets/optimized/help_ideas.webp',
+  'assets/optimized/techno.webp',
+  'assets/optimized/history_russia.webp',
+  'assets/optimized/music.webp',
+  'assets/optimized/logic.webp',
   'assets/optimized/medicine.webp',
   'assets/optimized/more.webp',
   'assets/optimized/age-baby.webp',

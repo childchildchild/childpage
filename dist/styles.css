@@ -136,6 +136,7 @@ body.menu-open{overflow:hidden}
 .menu-categories button{position:relative;aspect-ratio:1;border:0;border-radius:min(22px,5.1cqw);overflow:hidden;background:#f4f4f4;padding:0;text-align:left;cursor:pointer}
 .menu-categories button>span:first-child{position:absolute;z-index:1;left:16px;top:16px;font-size:14px;line-height:1.05;font-weight:500}
 .menu-categories img{position:absolute;bottom:5px;left:8%;width:84%;height:65%;object-fit:contain}
+.menu-categories img:is([src*="comics."],[src*="help_ideas."],[src*="techno."],[src*="history_russia."],[src*="music."],[src*="logic."]){left:auto;right:7%;object-position:right bottom}
 .menu-categories img[src*="cartoons."]{bottom:2px}
 .menu-categories img[src*="games."]{left:22%}
 .menu-categories img[src*="for_all."]{left:0;bottom:0;width:100%;height:58%;object-fit:cover;object-position:center top}

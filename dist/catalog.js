@@ -1,8 +1,11 @@
 const params = new URLSearchParams(location.search);
 let category = params.get('category') || 'all';
-const names = { all: 'Все материалы', cartoons: 'Мультики', games: 'Игры', for_all: 'Интересно всем', tales: 'Сказки на ночь', medicine: 'Медицина', more: 'Больше' };
+const names = { all: 'Все материалы', cartoons: 'Мультики', games: 'Игры', for_all: 'Интересно всем', tales: 'Сказки на ночь', medicine: 'Медицина', comics: 'Комиксы', help_ideas: 'Полезные советы', techno: 'Технологии', history_russia: 'История России', music: 'Музыка', logic: 'Логика', more: 'Больше' };
 const kinds = { article: 'Статья', story: 'Сторис', video: 'Видео', audio: 'Аудио', game: 'Игра' };
 if (!Object.hasOwn(names, category)) category = 'all';
+const isCategoryPage = category !== 'all' && category !== 'more';
+document.querySelector('.catalog-controls').hidden = isCategoryPage;
+document.querySelector('#catalog-empty').classList.toggle('is-category-empty', isCategoryPage);
 const ageNames = { '0-3': 'Для малышей 0–3 лет', '4-12': 'Для детей 4–12 лет', '13+': 'Для подростков 13+' };
 const ageLanding = {
   '0-3': {title:'Первые шаги',label:'0–3 ГОДА',theme:'orange',portrait:'age-baby.webp'},
@@ -17,6 +20,14 @@ ageToolbar.innerHTML = '<button class="icon-button" id="age-format-trigger" type
 document.querySelector('.catalog-content').prepend(ageToolbar);
 const ageFilter = document.querySelector('#age-filter');
 const typeFilter = document.querySelector('#type-filter');
+for (const category of ['comics', 'help_ideas', 'techno', 'history_russia', 'music', 'logic']) {
+  typeFilter.add(new Option(names[category], `category:${category}`));
+}
+function matchesFormat(item, format) {
+  if (format === 'all') return true;
+  if (format.startsWith('category:')) return item.category === format.slice('category:'.length);
+  return item.type === format;
+}
 const formatTrigger = document.querySelector('#age-format-trigger');
 const formatPopover = document.querySelector('#age-format-popover');
 const formatOptions = formatPopover.querySelector('.age-format-options');
@@ -117,8 +128,8 @@ function enhanceFilter(select) {
 document.addEventListener('pointerdown', event => { if (openFilter && !openFilter.field.contains(event.target)) closeFilter(); });
 document.addEventListener('focusin', event => { if (openFilter && !openFilter.field.contains(event.target)) closeFilter(); });
 window.addEventListener('resize', closeFilter);
-if ([...ageFilter.options].some(option => option.value === params.get('age'))) ageFilter.value = params.get('age');
-if ([...typeFilter.options].some(option => option.value === params.get('type'))) typeFilter.value = params.get('type');
+if (!isCategoryPage && [...ageFilter.options].some(option => option.value === params.get('age'))) ageFilter.value = params.get('age');
+if (!isCategoryPage && [...typeFilter.options].some(option => option.value === params.get('type'))) typeFilter.value = params.get('type');
 const grid = document.querySelector('#catalog-grid');
 const agePanelColors = {orange:'#5b382d', blue:'#202d49', red:'#4b2022'};
 function updateAgeChrome() {
@@ -168,7 +179,7 @@ function render() {
   }
   history.replaceState(null, '', url);
   const available = (window.siteContent || []).filter(item => item.status === 'published' && (category === 'all' || category === 'more' || item.category === category) && (!landing || item.type !== 'story'));
-  const items = available.filter(item => (age === 'all' || !item.ages?.length || item.ages.includes(age)) && (type === 'all' || item.type === type)).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+  const items = available.filter(item => (age === 'all' || !item.ages?.length || item.ages.includes(age)) && matchesFormat(item, type)).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   for (const item of items) {
     const card = document.createElement('article'); card.className = 'catalog-card';
     const link = document.createElement('a'); link.href = item.type === 'story' ? `/?story=${encodeURIComponent(item.id)}` : item.url;
@@ -182,9 +193,11 @@ function render() {
     link.append(visual, ...(item.type === 'story' ? [kind] : []), title, description); card.append(link); grid.append(card);
   }
   document.querySelector('#catalog-empty').hidden = items.length > 0;
-  document.querySelector('#catalog-empty-message').textContent = available.length
-    ? 'Для этого возраста и формата пока нет материалов. Попробуйте другой выбор.'
-    : 'В этом разделе пока нет материалов. В других разделах уже есть что почитать и посмотреть.';
+  document.querySelector('#catalog-empty-message').textContent = isCategoryPage
+    ? 'Загляни немного позже'
+    : available.length
+      ? 'Для этого возраста и формата пока нет материалов. Попробуйте другой выбор.'
+      : 'В этом разделе пока нет материалов. В других разделах уже есть что почитать и посмотреть.';
   document.querySelector('#catalog-reset').hidden = !available.length || (age === 'all' && type === 'all');
   updateAgeChrome();
 }

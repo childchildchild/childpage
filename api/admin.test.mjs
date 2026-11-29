@@ -2,6 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { validImageBytes, validStoryVideoBytes, validate, validMaterialUrl } from './admin.js';
 
+test('preserves the newly opened categories when saving materials', async () => {
+  for (const category of ['comics', 'help_ideas', 'techno', 'history_russia', 'music', 'logic']) {
+    const saved = await validate({ version: 1, items: [{ id: 'category-example', type: 'article', status: 'draft', category }] });
+    assert.equal(saved.items[0].category, category);
+  }
+});
+
 test('allows unfinished drafts while keeping published and planned cards complete', async () => {
   const item = { id: 'unfinished-draft', type: 'article', status: 'draft', title: '', description: '', body: '', mediaUrl: 'unfinished link' };
   const result = await validate({ version: 1, items: [item] });
