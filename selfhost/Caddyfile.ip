@@ -6,7 +6,8 @@
     Referrer-Policy strict-origin-when-cross-origin
     Permissions-Policy "camera=(), microphone=(), geolocation=()"
   }
-  header /sw.js Cache-Control "no-cache"
+  @changing path / /index.html /catalog.html /read/* /content-data.js /articles-data.js /sw.js
+  header @changing Cache-Control "no-cache"
   handle /api/admin* {
     reverse_proxy 127.0.0.1:3000 {
       header_up X-Real-IP {remote_host}
