@@ -1,0 +1,31 @@
+@font-face{font-family:Arco;src:url('../arco.ttf') format('truetype');font-display:swap}
+@font-face{font-family:Roboto;src:url('../Roboto.ttf') format('truetype');font-display:swap}
+:root{font-family:Roboto,Arial,sans-serif;color:#050505;background:#e4ecff;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+button,a{touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #315dca;outline-offset:3px}
+.game-page{position:relative;width:100%;height:100svh;height:100dvh;margin:0;overflow:hidden}
+.game-header{position:absolute;z-index:4;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.game-controls{display:flex;gap:6px;pointer-events:auto}
+.game-back,.game-pause{width:48px;height:48px;border:0;border-radius:16px;background:#fffdfbf0;display:grid;place-items:center;color:#050505;text-decoration:none;font-size:27px;pointer-events:auto}
+.game-score{position:absolute;z-index:2;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-height:48px;padding:8px 16px;border-radius:18px;background:#fffdfbf0;color:#202d49;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none}
+.game-score img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated}
+.flight-stage{position:absolute;inset:0;overflow:hidden;background:#e4ecff;isolation:isolate}
+.flight-stage canvas{display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated}
+.flight-overlay{position:absolute;z-index:3;inset:0;display:grid;place-items:center;padding:18px;background:#e4ecffb8}
+.flight-overlay[hidden]{display:none}
+.flight-message{width:min(100%,360px);padding:24px 18px;border-radius:26px;background:#fffdfbf5;text-align:center;box-shadow:0 8px 28px #315dca12}
+.flight-bird{width:85px;height:55px;object-fit:contain;image-rendering:pixelated}
+.flight-message h2{margin:12px 0 10px;color:#315dca;font:400 30px/1.1 Arco,Roboto,sans-serif}
+.flight-message p{margin:0 0 20px;font-size:16px;line-height:1.45;color:#595959}
+.game-primary{width:100%;border:0;border-radius:24px;min-height:54px;padding:14px 18px;background:#cbcced;font-size:17px;font-weight:700}
+.game-primary:active{filter:brightness(.97)}
+.game-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(min-width:768px) and (hover:hover) and (pointer:fine){
+  body{display:grid;place-items:center;background:#fffdfb}
+  .game-page{width:calc(100% - 64px);max-width:1040px;height:100dvh;border-radius:0;box-shadow:0 0 40px #202d4918}
+}
+@media(max-width:360px){.game-back,.game-pause{width:44px;height:44px}.game-score{gap:6px;min-height:44px;padding:6px 10px;font-size:22px}.game-score img{width:28px;height:28px}}
+@media(orientation:landscape) and (max-height:500px){.flight-message{padding:16px}.flight-message p{margin-bottom:12px}.flight-bird{display:none}.flight-message h2{font-size:24px;margin:0 0 8px}}

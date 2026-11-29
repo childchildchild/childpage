@@ -689,7 +689,7 @@ function renderPreviewPage(doc, item) {
   } else if (item.type === 'audio' && media) {
     const player = doc.createElement('audio'); player.className = 'content-audio'; player.controls = true; player.preload = 'metadata'; player.src = media; body.append(player);
   } else if (item.type === 'game' && item.gameUrl) {
-    const game = doc.createElement('a'); game.className = 'article-home'; game.href = item.gameUrl; game.textContent = 'Открыть игру'; game.target = '_blank'; game.rel = 'noopener noreferrer'; body.append(game);
+    const game = doc.createElement('a'); game.className = 'article-home'; game.href = item.gameUrl.startsWith('assets/') ? `../${item.gameUrl}` : item.gameUrl; game.textContent = 'Открыть игру'; game.target = '_blank'; game.rel = 'noopener noreferrer'; body.append(game);
   }
   const text = doc.createElement('div'); text.className = 'article-text';
   if (Array.isArray(item.bodyBlocks)) renderPreviewRichBody(doc, text, item.bodyBlocks);

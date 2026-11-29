@@ -1,6 +1,19 @@
-const CACHE_NAME = 'childpage-shell-20261130-animals1';
+const CACHE_NAME = 'childpage-shell-20261130-bird-columns1';
 const SHELL = [
   './',
+  'catalog',
+  'catalog.js',
+  'catalog.css',
+  'age-landing.css',
+  'assets/games/bird.html',
+  'assets/games/bird.js',
+  'assets/games/game-audio.mjs',
+  'assets/games/bird-world.mjs',
+  'assets/games/pixel-art.mjs',
+  'assets/games/pixel-bird.svg',
+  'assets/games/pixel-star.svg',
+  'assets/games/games.css',
+  'assets/games/bird-cover.svg',
   'styles.css',
   'menu-pages.css',
   'menu-pages.js',

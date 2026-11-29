@@ -40,6 +40,8 @@ const safePath = value => {
   return '';
 };
 const urlFor = item => item.id === 'handwashing' ? 'handwashing' : `read/${item.slug}`;
+// Built-in games open directly; their ordinary material page remains available.
+const publicUrlFor = item => item.type === 'game' && /^assets\/games\/[a-z0-9-]+\.html$/.test(item.gameUrl || '') ? item.gameUrl : urlFor(item);
 const published = source.items.filter(item => item.status === 'published');
 const publicItems = source.items.filter(item => item.status === 'published' || item.status === 'planned').map(item => ({
   id: item.id,
@@ -58,7 +60,7 @@ const publicItems = source.items.filter(item => item.status === 'published' || i
   label: item.label || '',
   linkedId: item.linkedId || '',
   publishedAt: item.publishedAt || '',
-  url: item.type === 'story' ? '' : item.status === 'published' ? urlFor(item) : '',
+  url: item.type === 'story' ? '' : item.status === 'published' ? publicUrlFor(item) : '',
 }));
 
 const linked = new Map(publicItems.filter(item => item.status === 'published').map(item => [item.id, item]));
@@ -105,7 +107,7 @@ function renderRelated(item, prefix) {
     const image = safePath(candidate.image);
     const [label, icon] = types[materialType(candidate)] || types.article;
     const status = candidate.cardStatus === 'new' ? ['Новое','sparkle'] : candidate.cardStatus === 'interesting' ? ['Интересно','fire'] : null;
-    return `<li class="related-card"><a href="${prefix}${escape(urlFor(candidate))}"><div class="related-image card-visual">${image ? `<img src="${escape(image.startsWith('assets/') ? prefix + image : image)}" alt="" loading="lazy" decoding="async">` : ''}<span class="card-type-badge"><i class="ph-bold ph-${icon}" aria-hidden="true"></i><span>${label}</span></span>${status ? `<span class="card-status-badge card-status-${candidate.cardStatus}"><i class="ph-bold ph-${status[1]}" aria-hidden="true"></i><span>${status[0]}</span></span>` : ''}</div><h3>${escape(candidate.title)}</h3><p>${escape(candidate.description || '')}</p></a></li>`;
+    return `<li class="related-card"><a href="${prefix}${escape(publicUrlFor(candidate))}"><div class="related-image card-visual">${image ? `<img src="${escape(image.startsWith('assets/') ? prefix + image : image)}" alt="" loading="lazy" decoding="async">` : ''}<span class="card-type-badge"><i class="ph-bold ph-${icon}" aria-hidden="true"></i><span>${label}</span></span>${status ? `<span class="card-status-badge card-status-${candidate.cardStatus}"><i class="ph-bold ph-${status[1]}" aria-hidden="true"></i><span>${status[0]}</span></span>` : ''}</div><h3>${escape(candidate.title)}</h3><p>${escape(candidate.description || '')}</p></a></li>`;
   }).join('');
   return `<section class="related-section" aria-labelledby="related-title"><header class="related-heading"><h2 id="related-title">Похожее</h2><div class="related-controls" hidden><button type="button" class="carousel-button" data-related-previous aria-label="Предыдущие материалы" aria-controls="related-track"><i class="ph-bold ph-caret-left" aria-hidden="true"></i></button><button type="button" class="carousel-button" data-related-next aria-label="Следующие материалы" aria-controls="related-track"><i class="ph-bold ph-caret-right" aria-hidden="true"></i></button></div></header><ul class="related-track" id="related-track" tabindex="0" aria-label="Похожие материалы">${cards}</ul></section>`;
 }
