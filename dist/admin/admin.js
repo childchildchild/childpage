@@ -1,7 +1,7 @@
 import { initUI, syncSelects, ask } from './ui.js?v=20261127-4';
 import { initEmojiPicker } from './emoji-picker.js?v=20261127-2';
 import { initPhotoCarousel } from '../article-carousel.js?v=20261127-2';
-import { cropImage } from './crop.js?v=20261127-2';
+import { cropImage } from './crop.js?v=20261129-gif1';
 import { normalizeTags } from '../content-tags.js?v=20261127-1';
 import { slugify } from '../content-slugs.js?v=20261129-1';
 import { createTagInput } from './tag-input.js?v=20261127-3';

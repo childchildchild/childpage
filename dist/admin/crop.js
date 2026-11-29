@@ -69,6 +69,20 @@ async function decodeWithTimeout(image, milliseconds) {
     ]);
   } finally { clearTimeout(timer); }
 }
+async function loadImageBlob(source) {
+  if (source instanceof Blob) return source;
+  const url = new URL(source, document.baseURI);
+  if (url.protocol === 'https:' && url.origin !== location.origin) {
+    const response = await fetch('/api/admin?action=image-source', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'image-source', url: url.href }) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Не удалось получить фото по ссылке.');
+    const bytes = Uint8Array.from(atob(data.base64), character => character.charCodeAt(0));
+    return new Blob([bytes], { type: data.mime });
+  }
+  const response = await fetch(url.href);
+  if (!response.ok) throw new Error('Не удалось загрузить изображение для кадрирования.');
+  return response.blob();
+}
 async function makeCroppedFile() {
   const state = current;
   if (state.isGif) return makeCroppedGif(state);
@@ -90,7 +104,7 @@ async function makeCroppedFile() {
 }
 async function makeCroppedGif(state) {
   const {parseGIF,decompressFrames,GIFEncoder,quantize,applyPalette} = await import('./gif-codec.js?v=20261127-1');
-  const source = state.source instanceof Blob ? state.source : await (await fetch(state.url)).blob();
+  const source = state.sourceBlob || (state.sourceBlob = await loadImageBlob(state.source));
   const parsed = parseGIF(await source.arrayBuffer());
   const frames = decompressFrames(parsed, true);
   if (!frames.length || frames.length > 200) throw new Error('Этот GIF слишком длинный для кадрирования на телефоне. Оставьте его без изменений.');
@@ -133,6 +147,7 @@ async function makeCroppedGif(state) {
 
 export async function cropImage(source, options = {}) {
   if (current) throw new Error('Закройте предыдущее кадрирование.');
+  let sourceBlob = source instanceof Blob ? source : null;
   let ownsUrl = source instanceof Blob;
   let url = ownsUrl ? URL.createObjectURL(source) : source;
   const image = new Image();
@@ -145,11 +160,8 @@ export async function cropImage(source, options = {}) {
       throw new Error('Не удалось открыть фото для кадрирования. Попробуйте выбрать файл заново.');
     }
     try {
-      const response = await fetch('/api/admin?action=image-source', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'image-source', url: source }) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Не удалось получить фото по ссылке.');
-      const bytes = Uint8Array.from(atob(data.base64), character => character.charCodeAt(0));
-      url = URL.createObjectURL(new Blob([bytes], { type: data.mime }));
+      sourceBlob = await loadImageBlob(source);
+      url = URL.createObjectURL(sourceBlob);
       ownsUrl = true;
       image.removeAttribute('crossorigin');
       image.src = url;
@@ -165,7 +177,7 @@ export async function cropImage(source, options = {}) {
   }
   return new Promise(resolve => {
     const isGif = Boolean(options.animated || source instanceof File && source.type === 'image/gif' || /\.gif(?:$|[?#])/i.test(String(source)));
-    current = { source, url, ownsUrl, image, isGif, width: image.naturalWidth, height: image.naturalHeight, frameWidth: 0, frameHeight: 0, scale: 1, zoom: 1, offsetX: 0, offsetY: 0, resolve };
+    current = { source, sourceBlob, url, ownsUrl, image, isGif, width: image.naturalWidth, height: image.naturalHeight, frameWidth: 0, frameHeight: 0, scale: 1, zoom: 1, offsetX: 0, offsetY: 0, resolve };
     document.querySelector('#crop-caption').textContent = options.caption || 'Перемещайте фото пальцем. Масштаб меняется ползунком.';
     document.querySelector('#crop-warning').hidden = !isGif;
     ratioSelect.value = options.ratio || 'original';
