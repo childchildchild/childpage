@@ -177,9 +177,10 @@ function openSearch(trigger, fromMenu = false) {
   searchScreen.classList.toggle('from-menu', fromMenu);
   document.body.classList.add('search-open');
   document.documentElement.classList.add('search-open');
-  searchScreen.showModal();
+  const embedded = fromMenu && window.childpageMenuPanels?.open(searchScreen, backFromSearch);
+  if (!embedded) searchScreen.showModal();
   renderSearch();
-  if (source && !prefersLessMotion()) {
+  if (source && !embedded && !prefersLessMotion()) {
     animateMenuToSearch(source);
   }
   searchInput.focus({ preventScroll: true });

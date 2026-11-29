@@ -81,3 +81,10 @@ body.info-open{overflow:hidden}
 @media(min-width:600px) and (max-width:1099px){
   .info-screen{width:calc(100% - 32px);height:calc(100dvh - 32px);max-height:calc(100dvh - 32px);padding:24px;border-radius:28px}
 }
+
+/* These panels remain inside their already-open menu, including after resizing. */
+.menu-sheet.has-menu-panel>.menu-header,.menu-sheet.has-menu-panel>.menu-body{visibility:hidden;pointer-events:none}
+.menu-sheet>.menu-panel{position:absolute;inset:0;z-index:1;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:24px 32px;border-radius:inherit;box-shadow:none;animation:none}
+.menu-sheet>.search-screen.menu-panel[open]{display:flex;flex-direction:column}
+.menu-sheet>.search-screen.menu-panel>.search-header{flex-shrink:0}
+.menu-sheet>.search-screen.menu-panel>.search-results,.menu-sheet>.search-screen.menu-panel>.search-history{flex-shrink:0}

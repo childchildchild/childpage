@@ -8,6 +8,51 @@ const settingsFeedback = document.querySelector('#settings-feedback');
 const progressKey = 'childpage-first-steps-completed';
 const infoScreens = [settingsScreen, aboutScreen, supportScreen, installScreen];
 
+const menuPanelHost = document.querySelector('#menu-sheet');
+let embeddedMenuPanel = null;
+
+function restoreMenuPanel(screen) {
+  if (embeddedMenuPanel?.screen !== screen) return;
+  const { placeholder, inactive } = embeddedMenuPanel;
+  embeddedMenuPanel = null;
+  placeholder.replaceWith(screen);
+  screen.classList.remove('menu-panel');
+  menuPanelHost.classList.remove('has-menu-panel');
+  inactive.forEach(({ element, inert }) => { element.inert = inert; });
+}
+
+window.childpageMenuPanels = {
+  open(screen, back) {
+    if (!matchMedia('(min-width:600px)').matches || !menuPanelHost.open || embeddedMenuPanel) return false;
+    const placeholder = document.createComment('menu-panel-position');
+    const inactive = [...menuPanelHost.children].map(element => ({ element, inert: element.inert }));
+    screen.before(placeholder);
+    menuPanelHost.append(screen);
+    screen.classList.add('menu-panel');
+    menuPanelHost.classList.add('has-menu-panel');
+    inactive.forEach(({ element }) => { element.inert = true; });
+    embeddedMenuPanel = { screen, placeholder, inactive, back };
+    screen.show();
+    return true;
+  },
+};
+
+for (const screen of [...infoScreens, document.querySelector('#search-screen')]) {
+  screen.addEventListener('close', () => restoreMenuPanel(screen), { capture: true });
+}
+menuPanelHost.addEventListener('cancel', event => {
+  if (!embeddedMenuPanel) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  embeddedMenuPanel.back();
+}, { capture: true });
+menuPanelHost.addEventListener('close', event => {
+  if (event.target !== menuPanelHost || !embeddedMenuPanel) return;
+  const { screen } = embeddedMenuPanel;
+  screen.close();
+  restoreMenuPanel(screen);
+}, { capture: true });
+
 function lessMotion() {
   return window.childpagePreferences?.prefersReducedMotion() || matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
@@ -37,7 +82,7 @@ function openInfo(screen, trigger) {
   if (screen === settingsScreen) updateProgressSetting();
   document.documentElement.classList.add('info-open');
   document.body.classList.add('info-open');
-  screen.showModal();
+  if (!window.childpageMenuPanels.open(screen, () => closeInfo(screen))) screen.showModal();
   const heading = screen.querySelector('.info-header h2');
   heading.tabIndex = -1;
   heading.focus({ preventScroll: true });
@@ -46,7 +91,7 @@ function openInfo(screen, trigger) {
 async function closeInfo(screen) {
   if (!screen.open || screen.closing) return;
   screen.closing = true;
-  if (!lessMotion()) {
+  if (!lessMotion() && !screen.classList.contains('menu-panel')) {
     screen.getAnimations().forEach(animation => animation.cancel());
     await screen.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(100%)' }], {
       duration: 240, easing: 'cubic-bezier(.55,0,.9,.45)', fill: 'forwards',
