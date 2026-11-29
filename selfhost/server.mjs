@@ -17,6 +17,7 @@ const sessionAge = 12 * 60 * 60;
 const maxVideo = 50_000_000;
 const execFileAsync = promisify(execFile);
 let saveQueue = Promise.resolve();
+const loginFailures = new Map();
 
 function ready() {
   return Boolean(process.env.ADMIN_SESSION_SECRET && process.env.ADMIN_USER_ONE && process.env.ADMIN_PASSWORD_ONE);
@@ -59,6 +60,18 @@ function sameOrigin(req) {
     const origin = new URL(req.headers.origin);
     return origin.host === req.headers.host && (origin.protocol === 'https:' || (origin.protocol === 'http:' && /^(localhost|127\.0\.0\.1)(:|$)/.test(req.headers.host)));
   } catch { return false; }
+}
+function loginIp(req) {
+  return String(req.headers['x-real-ip'] || req.socket.remoteAddress || '').slice(0, 64);
+}
+function loginBlocked(ip) {
+  const now = Date.now();
+  for (const [address, attempt] of loginFailures) if (now - attempt.first > 15 * 60_000) loginFailures.delete(address);
+  return (loginFailures.get(ip)?.count || 0) >= 8;
+}
+function recordFailedLogin(ip) {
+  const previous = loginFailures.get(ip);
+  loginFailures.set(ip, {count:(previous?.count || 0) + 1,first:previous?.first || Date.now()});
 }
 async function body(req, maxBytes) {
   if (Number(req.headers['content-length']) > maxBytes) throw Object.assign(new Error('Файл слишком большой.'), {status:413});
@@ -116,12 +129,15 @@ async function handler(req, res) {
   try {
     if (action === 'capabilities' && req.method === 'GET') return json(res, 200, {localVideoUpload:true});
     if (action === 'login' && req.method === 'POST') {
+      const ip = loginIp(req);
+      if (loginBlocked(ip)) return json(res, 429, {error:'Слишком много попыток входа. Повторите через 15 минут.'});
       const input = await jsonBody(req);
       const user = String(input.user || '');
       const password = String(input.password || '');
       const first = equal(user, process.env.ADMIN_USER_ONE) && equal(password, process.env.ADMIN_PASSWORD_ONE);
       const second = Boolean(process.env.ADMIN_USER_TWO && process.env.ADMIN_PASSWORD_TWO) && equal(user, process.env.ADMIN_USER_TWO) && equal(password, process.env.ADMIN_PASSWORD_TWO);
-      if (!first && !second) return json(res, 401, {error:'Неверный логин или пароль.'});
+      if (!first && !second) { recordFailedLogin(ip); return json(res, 401, {error:'Неверный логин или пароль.'}); }
+      loginFailures.delete(ip);
       const encoded = Buffer.from(JSON.stringify({user,expires:Date.now()+sessionAge*1000})).toString('base64url');
       return json(res, 200, {user}, setCookie(`${encoded}.${signature(encoded)}`, sessionAge));
     }

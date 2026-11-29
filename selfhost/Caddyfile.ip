@@ -8,7 +8,9 @@
   }
   header /sw.js Cache-Control "no-cache"
   handle /api/admin* {
-    reverse_proxy 127.0.0.1:3000
+    reverse_proxy 127.0.0.1:3000 {
+      header_up X-Real-IP {remote_host}
+    }
   }
   handle /assets/uploads/* {
     root * /home/kidspage/site-data

@@ -42,6 +42,12 @@ try {
   assert.match((await video.json()).path,/^assets\/uploads\/.+\.mp4$/);
   const wrongOrigin = await fetch(`${base}?action=content`,{method:'POST',headers:{Cookie:cookie,'Origin':'https://other.example','Content-Type':'application/json'},body:'{}'});
   assert.equal(wrongOrigin.status,403);
+  for (let i=0;i<8;i++) {
+    const badLogin = await fetch(`${base}?action=login`,{method:'POST',headers:{'Content-Type':'application/json','Origin':`http://127.0.0.1:${port}`},body:JSON.stringify({user:'tester',password:'wrong'})});
+    assert.equal(badLogin.status,401);
+  }
+  const blockedLogin = await fetch(`${base}?action=login`,{method:'POST',headers:{'Content-Type':'application/json','Origin':`http://127.0.0.1:${port}`},body:JSON.stringify({user:'tester',password:'test-password'})});
+  assert.equal(blockedLogin.status,429);
   console.log('PASS: local admin login, content, save, conflict, upload checks');
 } finally {
   server.kill();
