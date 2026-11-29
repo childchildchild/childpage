@@ -6,6 +6,7 @@ test('allows unfinished drafts while keeping published and planned cards complet
   const item = { id: 'unfinished-draft', type: 'article', status: 'draft', title: '', description: '', body: '', mediaUrl: 'unfinished link' };
   const result = await validate({ version: 1, items: [item] });
   assert.equal(result.items[0].title, '');
+  assert.equal(result.items[0].slug, '');
   for (const status of ['published', 'planned']) await assert.rejects(validate({ version: 1, items: [{ ...item, status }] }));
 });
 

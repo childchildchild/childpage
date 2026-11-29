@@ -9,6 +9,7 @@ const SHELL = [
   'card-badges.js',
   'card-badges.css',
   'content-data.js',
+  'content-slugs.js',
   'articles-data.js',
   'stories.css',
   'stories.js',

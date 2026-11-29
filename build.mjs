@@ -4,14 +4,17 @@ import { fileURLToPath } from 'node:url';
 import { normalizeRichBlocks, renderRichBody } from './content/rich-content.mjs';
 import { materialType, relatedMaterials } from './content/related-content.mjs';
 import { normalizeTags } from './content/tags.mjs';
+import { assignSlugs } from './content/slugs.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, 'dist');
 const source = JSON.parse(await readFile(process.env.CONTENT_FILE || join(root, 'content', 'content.json'), 'utf8'));
 await writeFile(join(dist, 'content-tags.js'), await readFile(join(root, 'content', 'tags.mjs'), 'utf8'));
+await writeFile(join(dist, 'content-slugs.js'), await readFile(join(root, 'content', 'slugs.mjs'), 'utf8'));
 await writeFile(join(dist, 'tag-suggestions.js'), (await readFile(join(root, 'content', 'tag-suggestions.mjs'), 'utf8')).replace("from './tags.mjs'", "from './content-tags.js?v=20261127-1'"));
 const optimizedImages = JSON.parse(await readFile(join(root, 'content', 'optimized-images.json'), 'utf8'));
 if (source.version !== 1 || !Array.isArray(source.items)) throw new Error('Invalid content/content.json');
+source.items = assignSlugs(source.items);
 
 const types = new Set(['article', 'story', 'video', 'audio', 'game']);
 const statuses = new Set(['draft', 'planned', 'published', 'trashed']);
@@ -36,10 +39,11 @@ const safePath = value => {
   if (/^https:\/\//.test(path)) return path;
   return '';
 };
-const urlFor = item => item.id === 'handwashing' ? 'handwashing' : `read/${item.id}`;
+const urlFor = item => item.id === 'handwashing' ? 'handwashing' : `read/${item.slug}`;
 const published = source.items.filter(item => item.status === 'published');
 const publicItems = source.items.filter(item => item.status === 'published' || item.status === 'planned').map(item => ({
   id: item.id,
+  slug: item.slug,
   type: item.type,
   cardType: item.cardType || (item.type === 'article' && item.category === 'tales' ? 'tale' : cardTypes.has(item.type) ? item.type : 'article'),
   cardStatus: item.cardStatus || '',
@@ -141,6 +145,10 @@ for (const filename of await readdir(join(dist, 'read'))) {
 await unlink(join(dist, 'handwashing.html')).catch(error => { if (error.code !== 'ENOENT') throw error; });
 for (const item of published.filter(item => item.type !== 'story')) {
   await writeFile(join(dist, `${urlFor(item)}.html`), renderPage(item));
+  if (item.id !== item.slug && item.id !== 'handwashing') {
+    const target = `./${escape(item.slug)}`;
+    await writeFile(join(dist, 'read', `${item.id}.html`), `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${target}"><link rel="canonical" href="${target}"><script>location.replace(${JSON.stringify(target)}+location.search+location.hash)</script><title>Переход к материалу</title></head><body><a href="${target}">Открыть материал</a></body></html>`);
+  }
 }
 // Keep the catalog's menu, search, and information dialogs identical to the home page.
 const homeHtml = await readFile(join(dist, 'index.html'), 'utf8');

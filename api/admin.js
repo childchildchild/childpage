@@ -149,6 +149,7 @@ export function validMaterialUrl(value, mp4 = false) {
 export async function validate(input) {
   const { hasRichText, normalizeRichBlocks } = await import('../content/rich-content.mjs');
   const { normalizeTags } = await import('../content/tags.mjs');
+  const { assignSlugs } = await import('../content/slugs.mjs');
   if (!input || input.version !== 1 || !Array.isArray(input.items) || input.items.length > 500) throw new Error('Неверный формат материалов.');
   const seen = new Set();
   const items = input.items.map(item => {
@@ -159,6 +160,7 @@ export async function validate(input) {
     if (item.cardStatus && !cardStatuses.has(item.cardStatus)) throw new Error(`Выберите одну наклейку карточки: ${item.id}`);
     const normalized = {
       id: item.id,
+      slug: typeof item.slug === 'string' ? item.slug : '',
       type: item.type,
       cardType: item.cardType || '',
       cardStatus: item.cardStatus || '',
@@ -195,7 +197,7 @@ export async function validate(input) {
     if (item.status === 'published' && item.type === 'game' && !validMaterialUrl(normalized.gameUrl)) throw new Error(`Добавьте ссылку на игру: ${item.id}`);
     return normalized;
   });
-  return { version: 1, items };
+  return { version: 1, items: assignSlugs(items) };
 }
 
 export default async function handler(req, res) {

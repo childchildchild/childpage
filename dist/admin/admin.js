@@ -3,6 +3,7 @@ import { initEmojiPicker } from './emoji-picker.js?v=20261127-2';
 import { initPhotoCarousel } from '../article-carousel.js?v=20261127-2';
 import { cropImage } from './crop.js?v=20261127-2';
 import { normalizeTags } from '../content-tags.js?v=20261127-1';
+import { slugify } from '../content-slugs.js?v=20261129-1';
 import { createTagInput } from './tag-input.js?v=20261127-3';
 
 const apiUrl = '/api/admin';
@@ -193,7 +194,7 @@ function imageSource(path) {
 function contentUrl(item) {
   if (item.status !== 'published') return '';
   if (item.type === 'story') return '../';
-  return item.id === 'handwashing' ? '../handwashing' : `../read/${item.id}`;
+  return item.id === 'handwashing' ? '../handwashing' : `../read/${item.slug || slugify(item.title)}`;
 }
 function statusBadge(status) {
   const badge = document.createElement('span');
@@ -769,6 +770,7 @@ function readForm(status) {
   return {
     ...old,
     id: old.id || `item-${crypto.randomUUID()}`,
+    slug: old.slug || '',
     type: get('type'),
     cardType: get('cardType'),
     cardStatus: get('cardStatus'),
