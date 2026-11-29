@@ -921,23 +921,12 @@ async function uploadStoryVideo(file, fieldName = 'storyVideoUrl') {
   notice('Загружаю видео…');
   const transfer = (async () => {
     if (file.size > 2_500_000) {
-      const capabilities = await fetch(`${apiUrl}?action=capabilities`, {credentials:'same-origin'}).then(response => response.ok ? response.json() : null).catch(() => null);
-      if (capabilities?.localVideoUpload) {
-        const response = await fetch(`${apiUrl}?action=video-upload`, {
-          method:'POST', credentials:'same-origin', headers:{'Content-Type':'video/mp4'}, body:file,
-        });
-        const result = await response.json().catch(() => null);
-        if (!response.ok || !result?.path) throw new Error(result?.error || 'Не удалось загрузить видео.');
-        return result;
-      }
-      const {upload} = await import('./blob-client.js?v=20261127-1');
-      const result = await upload(`videos/${crypto.randomUUID()}.mp4`, file, {
-        access:'public',handleUploadUrl:'/api/admin?action=blob-upload',multipart:true,
-        onUploadProgress:({percentage}) => {
-          if (uploadId === storyVideoUploadId) $('#editor-save-state').textContent = `Загружаю видео: ${Math.round(percentage)} %`;
-        },
+      const response = await fetch(`${apiUrl}?action=video-upload`, {
+        method:'POST', credentials:'same-origin', headers:{'Content-Type':'video/mp4'}, body:file,
       });
-      return {path:result.url};
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.path) throw new Error(result?.error || 'Не удалось загрузить видео.');
+      return result;
     }
     const base64 = await new Promise((resolve, reject) => {
       const reader = new FileReader();

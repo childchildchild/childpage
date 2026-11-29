@@ -25,7 +25,7 @@ Initial deployment:
 4. Run `CONTENT_FILE=/home/kidspage/site-data/content.json node build.mjs`.
 5. Install `kidspage-admin.service` and `kidspage-update.{service,timer}` under
    `/etc/systemd/system/`, then enable the admin service and timer.
-6. Use `Caddyfile.ip` for IP-only checks. After the DNS A record points to the
-   VM and ports 80/443 are open, switch to `Caddyfile.domain` for HTTPS.
+6. Install `Caddyfile.domain` after the DNS A record points to the VM and ports
+   80/443 are open.
 
 Tests: `npm run test:selfhost` and `node api/admin.test.mjs`.
