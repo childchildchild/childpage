@@ -193,8 +193,9 @@ function imageSource(path) {
 }
 function contentUrl(item) {
   if (item.status !== 'published') return '';
-  if (item.type === 'story') return '../';
-  return item.id === 'handwashing' ? '../handwashing' : `../read/${item.slug || slugify(item.title)}`;
+  const publicRoot = location.hostname === 'admin.kidspage.ru' ? 'https://kidspage.ru/' : '../';
+  if (item.type === 'story') return publicRoot;
+  return item.id === 'handwashing' ? `${publicRoot}handwashing` : `${publicRoot}read/${item.slug || slugify(item.title)}`;
 }
 function statusBadge(status) {
   const badge = document.createElement('span');

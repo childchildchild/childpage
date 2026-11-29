@@ -29,3 +29,31 @@ kidspage.ru {
     file_server
   }
 }
+
+admin.kidspage.ru {
+  encode zstd gzip
+  header {
+    X-Content-Type-Options nosniff
+    X-Frame-Options DENY
+    Referrer-Policy strict-origin-when-cross-origin
+    Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    X-Robots-Tag "noindex, nofollow"
+    Cache-Control "no-store"
+  }
+  handle /api/admin* {
+    reverse_proxy 127.0.0.1:3000 {
+      header_up X-Real-IP {remote_host}
+    }
+  }
+  handle /assets/uploads/* {
+    root * /home/kidspage/site-data
+    file_server
+  }
+  handle {
+    root * /home/kidspage/app/dist
+    @adminHome path /
+    rewrite @adminHome /admin/index.html
+    try_files {path} /admin{path} {path}.html
+    file_server
+  }
+}

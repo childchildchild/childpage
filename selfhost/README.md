@@ -29,3 +29,14 @@ Initial deployment:
    80/443 are open.
 
 Tests: `npm run test:selfhost` and `node api/admin.test.mjs`.
+
+Admin subdomain:
+
+- Create a DNS A record `admin.kidspage.ru.` pointing to `81.26.188.206`.
+- Install the updated `Caddyfile.domain` as `/etc/caddy/Caddyfile`, validate it
+  with `caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`, then
+  reload Caddy. It obtains the HTTPS certificate automatically once DNS resolves.
+- `https://admin.kidspage.ru/` serves the existing admin panel; its API stays
+  on the same origin at `/api/admin`, with the existing login and host-only cookie.
+- The existing `https://kidspage.ru/admin/` remains available during transition.
+- The update timer deploys code but does not install changes to the Caddy config.
