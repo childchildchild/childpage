@@ -3,6 +3,7 @@
   "items": [
     {
       "id": "handwashing",
+      "slug": "kak-pravilno-myt-ruki",
       "type": "article",
       "cardType": "article",
       "cardStatus": "",
@@ -96,6 +97,7 @@
     },
     {
       "id": "story-hands",
+      "slug": "moem-ruki",
       "type": "story",
       "cardType": "",
       "cardStatus": "",
@@ -126,6 +128,7 @@
     },
     {
       "id": "story-tale",
+      "slug": "skolko-peska-na-zemle",
       "type": "story",
       "cardType": "",
       "cardStatus": "",
@@ -154,6 +157,7 @@
     },
     {
       "id": "story-stars",
+      "slug": "kak-spyat-zhivotnye",
       "type": "story",
       "cardType": "",
       "cardStatus": "",
@@ -180,6 +184,7 @@
     },
     {
       "id": "planned-dinosaurs",
+      "slug": "trehtsvetnye-koshki",
       "type": "article",
       "cardType": "article",
       "cardStatus": "",
@@ -368,6 +373,7 @@
     },
     {
       "id": "planned-stars",
+      "slug": "skolko-zvezd-na-nebe",
       "type": "article",
       "cardType": "article",
       "cardStatus": "",
@@ -468,6 +474,7 @@
     },
     {
       "id": "planned-animals",
+      "slug": "mir-glazami-zhivotnyh",
       "type": "article",
       "cardType": "article",
       "cardStatus": "",
@@ -499,6 +506,7 @@
     },
     {
       "id": "planned-geolocation",
+      "slug": "chto-takoe-geolokatsiya",
       "type": "article",
       "cardType": "article",
       "cardStatus": "",
@@ -530,6 +538,7 @@
     },
     {
       "id": "planned-watermelon",
+      "slug": "pochemu-arbuz-eto-yagoda",
       "type": "article",
       "cardType": "article",
       "cardStatus": "",
@@ -561,6 +570,7 @@
     },
     {
       "id": "planned-kolobok",
+      "slug": "skazka-kolobok",
       "type": "article",
       "cardType": "tale",
       "cardStatus": "",
@@ -591,6 +601,7 @@
     },
     {
       "id": "planned-anatomy",
+      "slug": "anatomiya-cheloveka",
       "type": "article",
       "cardType": "article",
       "cardStatus": "",
@@ -693,6 +704,7 @@
     },
     {
       "id": "planned-fire",
+      "slug": "kak-pokrasit-ogon",
       "type": "article",
       "cardType": "article",
       "cardStatus": "interesting",
@@ -788,6 +800,7 @@
     },
     {
       "id": "item-a6fde8f7-009a-4522-8d5b-8bbaa0144f92",
+      "slug": "ovcharki-vernye-druzya",
       "type": "article",
       "cardType": "article",
       "cardStatus": "",
@@ -1253,6 +1266,7 @@
     },
     {
       "id": "item-623e48c6-b3cf-41bb-9357-7d3238bc63f9",
+      "slug": "kak-spyat-zhivotnye-2",
       "type": "article",
       "cardType": "",
       "cardStatus": "interesting",
@@ -1493,6 +1507,7 @@
     },
     {
       "id": "item-8492c54c-2a39-4c35-b31c-805444f8ae57",
+      "slug": "kak-delayut-shokolad",
       "type": "article",
       "cardType": "",
       "cardStatus": "",
@@ -1755,6 +1770,7 @@
     },
     {
       "id": "item-cf23f1e4-8f0a-4183-94c2-02b28f525fba",
+      "slug": "pochemu-u-zhirafa-takaya-dlinnaya-sheya",
       "type": "article",
       "cardType": "",
       "cardStatus": "new",
@@ -1951,6 +1967,7 @@
     },
     {
       "id": "item-2f5d0c04-365a-4307-b443-6116745c7878",
+      "slug": "kak-rabotaet-smartfon",
       "type": "article",
       "cardType": "",
       "cardStatus": "new",
@@ -2203,6 +2220,7 @@
     },
     {
       "id": "item-1c6a9427-9f87-4342-97c0-a80572cde6f1",
+      "slug": "pochemu-nelzya-pereschitat-vse-peschinki",
       "type": "article",
       "cardType": "",
       "cardStatus": "interesting",
@@ -2464,6 +2482,7 @@
     },
     {
       "id": "item-a21c06b7-3d72-4fd3-9d2b-4aec405f1b33",
+      "slug": "kak-delayut-shokolad-2",
       "type": "story",
       "cardType": "",
       "cardStatus": "",
@@ -2489,6 +2508,1387 @@
       "linkedId": "item-8492c54c-2a39-4c35-b31c-805444f8ae57",
       "publishedAt": "2026-11-27T16:49:47.522Z",
       "updatedAt": "2026-11-27T16:49:47.522Z"
+    },
+    {
+      "id": "healthy-eating-guide",
+      "slug": "zdorovoe-pitanie",
+      "type": "article",
+      "cardType": "article",
+      "cardStatus": "new",
+      "status": "published",
+      "title": "Что нужно знать о здоровом питании",
+      "description": "Как собирать разнообразную тарелку, выбирать перекус и дружить с едой без строгих запретов",
+      "category": "medicine",
+      "ages": [
+        "4-12",
+        "13+"
+      ],
+      "tags": [
+        "здоровье",
+        "питание",
+        "еда",
+        "полезные привычки"
+      ],
+      "image": "assets/articles/november-2026/nutrition.jpg",
+      "imageAlt": "Разноцветные овощи, фрукты, ягоды и орехи на столе",
+      "label": "Здоровье",
+      "body": "",
+      "mediaUrl": "",
+      "gameUrl": "",
+      "linkedId": "",
+      "publishedAt": "2026-11-29T12:01:00+03:00",
+      "updatedAt": "2026-11-29T12:01:00+03:00",
+      "bodyBlocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Здоровое питание — это не список «идеальных» продуктов и не строгий запрет на сладкое. Главное — "
+            },
+            {
+              "text": "разнообразие, регулярность и вода",
+              "marks": [
+                "bold"
+              ]
+            },
+            {
+              "text": ". Организму нужны разные вещества, поэтому одна-единственная «самая полезная» еда не заменит целый рацион."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Как собрать разнообразный приём пищи"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            [
+              {
+                "text": "Добавь овощ или фрукт.",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " Свежий, замороженный или приготовленный — подойдут разные варианты."
+              }
+            ],
+            [
+              {
+                "text": "Выбери источник энергии.",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " Например, кашу, хлеб, макароны, картофель или рис."
+              }
+            ],
+            [
+              {
+                "text": "Не забудь про белок.",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " Это могут быть яйца, рыба, мясо, фасоль, чечевица, творог или другой привычный продукт."
+              }
+            ],
+            [
+              {
+                "text": "Возьми воду.",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " Особенно если хочется пить после прогулки или спорта."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "carousel",
+          "images": [
+            {
+              "src": "assets/articles/november-2026/vegetables.jpg",
+              "alt": "Овощи разных цветов на деревянном столе"
+            },
+            {
+              "src": "assets/articles/november-2026/fruit-selection.jpg",
+              "alt": "Фрукты, салаты и овощи на школьной раздаче"
+            },
+            {
+              "src": "assets/articles/november-2026/nutrition.jpg",
+              "alt": "Разнообразные овощи, фрукты и орехи"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Три спокойных правила"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": false,
+          "items": [
+            [
+              {
+                "text": "Не дели еду на «хорошую» и «плохую».",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " Есть продукты на каждый день и те, которыми приятно иногда угощаться."
+              }
+            ],
+            [
+              {
+                "text": "Замечай голод и сытость.",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " Необязательно доедать через силу. Если режим питания определил врач, следуй его советам."
+              }
+            ],
+            [
+              {
+                "text": "Пробуй новое понемногу.",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " Вкус может понравиться не с первого раза — и это нормально."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Важно: ",
+              "marks": [
+                "bold"
+              ],
+              "color": "#2962c8"
+            },
+            {
+              "text": "при аллергии, болезни или лечебной диете меню нужно обсуждать со взрослым и врачом. Не меняй назначенное питание самостоятельно."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Мини-задание: радуга на тарелке"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "В течение дня отметь, продукты скольких цветов ты попробовал. Это не соревнование: цель — просто заметить разнообразие и найти новый цвет, который захочется добавить в следующий раз."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Проверенные источники"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "ВОЗ: здоровое питание",
+              "marks": [
+                "underline"
+              ],
+              "href": "https://www.who.int/en/news-room/fact-sheets/detail/healthy-diet"
+            },
+            {
+              "text": " · "
+            },
+            {
+              "text": "ВОЗ: ответы о сбалансированном рационе",
+              "marks": [
+                "underline"
+              ],
+              "href": "https://www.who.int/news-room/questions-and-answers/item/healthy-diet-keys-to-eating-well"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Фото: formulatehealth, CC BY 2.0; Pixel.la, CC0; U.S. Department of Agriculture, общественное достояние.",
+              "marks": [
+                "italic"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "calm-day-in-hospital",
+      "slug": "skuchnyj-den-v-bolnice",
+      "type": "article",
+      "cardType": "article",
+      "cardStatus": "new",
+      "status": "published",
+      "title": "Как пережить скучный день в больнице",
+      "description": "Тихие игры, мягкое дыхание и способы вернуть себе немного спокойствия",
+      "category": "medicine",
+      "ages": [
+        "4-12",
+        "13+"
+      ],
+      "tags": [
+        "больница",
+        "спокойствие",
+        "игры",
+        "эмоции"
+      ],
+      "image": "assets/articles/november-2026/pencils.jpg",
+      "imageAlt": "Набор цветных карандашей",
+      "label": "Спокойствие",
+      "body": "",
+      "mediaUrl": "",
+      "gameUrl": "",
+      "linkedId": "",
+      "publishedAt": "2026-11-29T12:02:00+03:00",
+      "updatedAt": "2026-11-29T12:02:00+03:00",
+      "bodyBlocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "В больнице время иногда тянется медленно, а тревога мешает отдыхать. Скучать, сердиться или волноваться в такой ситуации — нормально. Вот идеи, которые можно попробовать, "
+            },
+            {
+              "text": "если врач или медсестра разрешают",
+              "marks": [
+                "bold"
+              ]
+            },
+            {
+              "text": "."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "1. Игры, для которых почти ничего не нужно"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": false,
+          "items": [
+            [
+              {
+                "text": "Охота за цветом.",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " Выбери цвет и найди вокруг пять предметов такого оттенка."
+              }
+            ],
+            [
+              {
+                "text": "История по кругу.",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " Один человек начинает предложение, другой продолжает. Чем неожиданнее — тем веселее."
+              }
+            ],
+            [
+              {
+                "text": "Алфавит комнаты.",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " Ищи предметы на А, Б, В и дальше. Пропускать сложные буквы можно."
+              }
+            ],
+            [
+              {
+                "text": "Рисунок из линии.",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " Проведи случайную линию и преврати её в персонажа или карту."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "carousel",
+          "images": [
+            {
+              "src": "assets/articles/november-2026/pencils.jpg",
+              "alt": "Цветные карандаши для рисования"
+            },
+            {
+              "src": "assets/articles/november-2026/origami.jpg",
+              "alt": "Бумажные журавлики оригами"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "2. Дыхание без усилий"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Положи ладонь на живот или просто устройся удобно. Сделай обычный спокойный вдох, а выдыхай чуть медленнее, будто тихо остужаешь чай. Повтори несколько раз. "
+            },
+            {
+              "text": "Не задерживай дыхание и не старайся вдохнуть как можно глубже.",
+              "marks": [
+                "bold"
+              ]
+            },
+            {
+              "text": " Если кружится голова, больно или неприятно — остановись и скажи взрослому."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "3. Маленький план на день"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            [
+              {
+                "text": "Выбери одно тихое занятие на ближайшие 15 минут."
+              }
+            ],
+            [
+              {
+                "text": "Отметь процедуру или отдых, который будет дальше."
+              }
+            ],
+            [
+              {
+                "text": "После него придумай маленькую приятную вещь: звонок близкому, музыка, рисунок или новая глава книги."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Важно: ",
+              "marks": [
+                "bold"
+              ],
+              "color": "#2962c8"
+            },
+            {
+              "text": "двигайся по палате и пользуйся материалами только с разрешения персонала. Если страшно, больно или очень грустно, не оставайся с этим один — позови взрослого, которому доверяешь."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Проверенные источники"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "UNICEF: как помочь ребёнку справляться со стрессом",
+              "marks": [
+                "underline"
+              ],
+              "href": "https://www.unicef.org/lac/media/25816/file/%20Tips%20to%20help%20young%20children%20cope%20in%20stressful%20situations%20.pdf"
+            },
+            {
+              "text": " · "
+            },
+            {
+              "text": "Royal College of Nursing: игра в детской больнице",
+              "marks": [
+                "underline"
+              ],
+              "href": "https://www.rcn.org.uk/-/media/Royal-College-Of-Nursing/Documents/Publications/2022/November/009-925.pdf"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Фото: Pinakpani, CC BY-SA 4.0; Laitche, общественное достояние.",
+              "marks": [
+                "italic"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "why-snowflakes-differ",
+      "slug": "pochemu-snezhinki-raznye",
+      "type": "article",
+      "cardType": "article",
+      "cardStatus": "interesting",
+      "status": "published",
+      "title": "Почему снежинки все разные?",
+      "description": "Как водяной пар превращается в шестилучевые узоры и почему путь каждой снежинки важен",
+      "category": "for_all",
+      "ages": [
+        "4-12"
+      ],
+      "tags": [
+        "снег",
+        "зима",
+        "погода",
+        "наука"
+      ],
+      "image": "assets/articles/november-2026/snowflake.jpg",
+      "imageAlt": "Настоящая снежинка с шестью ажурными лучами",
+      "label": "Наука",
+      "body": "",
+      "mediaUrl": "",
+      "gameUrl": "",
+      "linkedId": "",
+      "publishedAt": "2026-11-29T12:03:00+03:00",
+      "updatedAt": "2026-11-29T12:03:00+03:00",
+      "bodyBlocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Снежинка начинается высоко в облаке. Водяной пар оседает на крошечной частице и замерзает. Молекулы воды соединяются так, что у кристалла появляется "
+            },
+            {
+              "text": "шестигранная основа",
+              "marks": [
+                "bold"
+              ]
+            },
+            {
+              "text": " — поэтому у сложных снежинок обычно шесть лучей."
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "src": "assets/articles/november-2026/snowflake-detail.jpg",
+          "alt": "Макрофотография настоящей снежинки на голубом фоне"
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Путешествие сквозь облако"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Пока кристалл падает, вокруг него меняются температура и влажность. В одном слое на лучах быстро растут ответвления, в другом рост замедляется. Даже соседние снежинки летят немного разными маршрутами — так получаются разные узоры."
+            }
+          ]
+        },
+        {
+          "type": "carousel",
+          "images": [
+            {
+              "src": "assets/articles/november-2026/snowflakes-history.jpg",
+              "alt": "Историческая коллекция фотографий снежинок Уилсона Бентли"
+            },
+            {
+              "src": "assets/articles/november-2026/snowflake.jpg",
+              "alt": "Ажурный снежный кристалл"
+            },
+            {
+              "src": "assets/articles/november-2026/snowflake-detail.jpg",
+              "alt": "Шестилучевой снежный кристалл крупным планом"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Правда ли нет двух одинаковых?"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "У сложных снежинок столько деталей, что найти полностью одинаковую пару невероятно трудно. Но простые маленькие кристаллы могут быть очень похожи. Поэтому точнее сказать так: "
+            },
+            {
+              "text": "почти каждая большая узорчатая снежинка получает собственную историю роста",
+              "marks": [
+                "bold"
+              ]
+            },
+            {
+              "text": "."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Наблюдение на улице"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            [
+              {
+                "text": "Возьми тёмную варежку или кусок картона и охлади его на улице."
+              }
+            ],
+            [
+              {
+                "text": "Поймай несколько снежинок, не касаясь их пальцами."
+              }
+            ],
+            [
+              {
+                "text": "Рассмотри лучи через лупу и быстро зарисуй узор: в тепле снежинка растает."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Береги глаза: ",
+              "marks": [
+                "bold"
+              ],
+              "color": "#2962c8"
+            },
+            {
+              "text": "не стой лицом к сильному ветру и возвращайся в тепло, если замёрз."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Проверенный источник"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "NOAA: как образуются снежинки",
+              "marks": [
+                "underline"
+              ],
+              "href": "https://www.noaa.gov/stories/how-do-snowflakes-form-science-behind-snow"
+            },
+            {
+              "text": " · "
+            },
+            {
+              "text": "NOAA NESDIS: лёд и снег",
+              "marks": [
+                "underline"
+              ],
+              "href": "https://www.nesdis.noaa.gov/about/k-12-education/ice-snow/how-do-snowflakes-form"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Фото: Alexey Kljatov, CC BY 2.0 и CC BY-SA 4.0; Wilson Bentley, общественное достояние.",
+              "marks": [
+                "italic"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unusual-jobs",
+      "slug": "neobychnye-professii-mira",
+      "type": "article",
+      "cardType": "article",
+      "cardStatus": "interesting",
+      "status": "published",
+      "title": "Самые необычные профессии мира",
+      "description": "Кто управляет глубоководным роботом, слушает китов и спасает старинные картины",
+      "category": "for_all",
+      "ages": [
+        "4-12",
+        "13+"
+      ],
+      "tags": [
+        "профессии",
+        "технологии",
+        "океан",
+        "искусство"
+      ],
+      "image": "assets/articles/november-2026/deep-sea-robot.jpg",
+      "imageAlt": "Подводный робот берёт пробу рядом с вулканом на дне океана",
+      "label": "Профессии",
+      "body": "",
+      "mediaUrl": "",
+      "gameUrl": "",
+      "linkedId": "",
+      "publishedAt": "2026-11-29T12:04:00+03:00",
+      "updatedAt": "2026-11-29T12:04:00+03:00",
+      "bodyBlocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Не вся работа проходит за обычным столом. Некоторые специалисты управляют машинами на дне океана, другие изучают голоса животных или помогают людям «увидеть» фильм через слова."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Пилот подводного робота"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Он управляет аппаратом ROV с борта исследовательского судна. Камеры показывают глубоководный мир, а механические руки берут пробы. Пилоту нужны точность, знания техники и умение работать в команде."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Биоакустик"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Такой учёный записывает и анализирует звуки животных: например, песни китов. По звуку можно узнать, где находятся животные и как шум судов влияет на океан."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Реставратор произведений искусства"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Реставратор исследует материалы картины, укрепляет повреждённые участки и подбирает способ сохранения. Его задача — не нарисовать всё заново, а бережно сохранить настоящее произведение."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Автор тифлокомментариев"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Он описывает важные детали фильма или спектакля между репликами: выражения лиц, костюмы, движения. Благодаря этому незрячие и слабовидящие зрители лучше понимают происходящее."
+            }
+          ]
+        },
+        {
+          "type": "carousel",
+          "images": [
+            {
+              "src": "assets/articles/november-2026/deep-sea-robot.jpg",
+              "alt": "Глубоководный дистанционно управляемый аппарат"
+            },
+            {
+              "src": "assets/articles/november-2026/robot-team.jpg",
+              "alt": "Инженеры готовят подводный робот к погружению"
+            },
+            {
+              "src": "assets/articles/november-2026/conservation.jpg",
+              "alt": "Реставраторы работают со старинной японской картиной"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Какая работа могла бы подойти тебе?"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": false,
+          "items": [
+            [
+              {
+                "text": "Любишь собирать механизмы — присмотрись к инженерным профессиям."
+              }
+            ],
+            [
+              {
+                "text": "Замечаешь звуки и закономерности — исследуй акустику и биологию."
+              }
+            ],
+            [
+              {
+                "text": "Терпеливо работаешь с мелкими деталями — узнай о реставрации."
+              }
+            ],
+            [
+              {
+                "text": "Умеешь точно рассказывать — попробуй описать короткую сцену, не называя героев."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Источники"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "MBARI: работа с подводными роботами",
+              "marks": [
+                "underline"
+              ],
+              "href": "https://www.mbari.org/news/diving-into-the-deep-to-explore-a-submarine-volcano/"
+            },
+            {
+              "text": " · "
+            },
+            {
+              "text": "NOAA: как учёные изучают звуки китов",
+              "marks": [
+                "underline"
+              ],
+              "href": "https://oceanservice.noaa.gov/facts/whalesounds.html"
+            },
+            {
+              "text": " · "
+            },
+            {
+              "text": "National Gallery of Art: реставрация живописи",
+              "marks": [
+                "underline"
+              ],
+              "href": "https://www.nga.gov/research/conservation/painting-conservation"
+            },
+            {
+              "text": " · "
+            },
+            {
+              "text": "RNIB: аудиодескрипция",
+              "marks": [
+                "underline"
+              ],
+              "href": "https://www.rnib.org.uk/living-with-sight-loss/assistive-aids-and-technology/tv-audio-and-gaming/audio-description-ad/"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Фото: NOAA и National Science Foundation, общественное достояние; Macc1297, CC BY-SA 4.0.",
+              "marks": [
+                "italic"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "where-clouds-go",
+      "slug": "kuda-plyvut-oblaka",
+      "type": "article",
+      "cardType": "article",
+      "cardStatus": "interesting",
+      "status": "published",
+      "title": "Куда плывут облака?",
+      "description": "Почему облака движутся, меняют форму и иногда исчезают прямо в небе",
+      "category": "for_all",
+      "ages": [
+        "4-12"
+      ],
+      "tags": [
+        "облака",
+        "ветер",
+        "погода",
+        "наука"
+      ],
+      "image": "assets/articles/november-2026/clouds.jpg",
+      "imageAlt": "Кучевые и слоисто-кучевые облака в голубом небе",
+      "label": "Погода",
+      "body": "",
+      "mediaUrl": "",
+      "gameUrl": "",
+      "linkedId": "",
+      "publishedAt": "2026-11-29T12:05:00+03:00",
+      "updatedAt": "2026-11-29T12:05:00+03:00",
+      "bodyBlocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Облако кажется лёгким белым кораблём, но у него нет руля и пункта назначения. Оно состоит из множества крошечных капель воды или кристалликов льда, а переносит их "
+            },
+            {
+              "text": "движущийся воздух — ветер",
+              "marks": [
+                "bold"
+              ]
+            },
+            {
+              "text": "."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Почему облака на разной высоте движутся не одинаково"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Ветер меняется с высотой: у земли он может дуть в одну сторону, а выше — быстрее или немного иначе. Поэтому два слоя облаков иногда словно пересекают небо разными маршрутами."
+            }
+          ]
+        },
+        {
+          "type": "carousel",
+          "images": [
+            {
+              "src": "assets/articles/november-2026/clouds.jpg",
+              "alt": "Кучевые облака над побережьем"
+            },
+            {
+              "src": "assets/articles/november-2026/cirrus.jpg",
+              "alt": "Тонкие перистые облака высоко в небе"
+            },
+            {
+              "src": "assets/articles/november-2026/overcast.jpg",
+              "alt": "Низкое серое облачное небо над зимним пейзажем"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Куда облако исчезает?"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Облако не обязательно уплывает целиком. В сухом или более тёплом воздухе его капли испаряются, а в другом месте новые капли могут появиться. Поэтому форма всё время меняется. А туман — это облако, которое образовалось прямо у поверхности земли."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Опыт наблюдателя"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            [
+              {
+                "text": "Выбери безопасное место с хорошим обзором и неподвижный ориентир: крышу или дерево."
+              }
+            ],
+            [
+              {
+                "text": "Зарисуй одно облако и отметь его положение."
+              }
+            ],
+            [
+              {
+                "text": "Через пять минут сравни форму и расстояние до ориентира."
+              }
+            ],
+            [
+              {
+                "text": "Посмотри, одинаково ли движутся высокие тонкие и низкие плотные облака."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Помни: ",
+              "marks": [
+                "bold"
+              ],
+              "color": "#2962c8"
+            },
+            {
+              "text": "по одному облаку нельзя точно предсказать погоду. Для прогноза метеорологи собирают много данных."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Проверенный источник"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "NASA: что такое облака",
+              "marks": [
+                "underline"
+              ],
+              "href": "https://www.nasa.gov/learning-resources/for-kids-and-students/what-are-clouds-grades-5-8/"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Фото: W.carter, ADARSHluck и Marius Vassnes, CC BY-SA 4.0.",
+              "marks": [
+                "italic"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "where-sun-sleeps",
+      "slug": "gde-solnyshko-nochyu",
+      "type": "article",
+      "cardType": "article",
+      "cardStatus": "interesting",
+      "status": "published",
+      "title": "Где живёт солнышко ночью?",
+      "description": "Простое объяснение дня и ночи для маленьких исследователей",
+      "category": "for_all",
+      "ages": [
+        "0-3"
+      ],
+      "tags": [
+        "солнце",
+        "день и ночь",
+        "космос",
+        "малышам"
+      ],
+      "image": "assets/articles/november-2026/sunset.jpg",
+      "imageAlt": "Оранжевое солнце садится за тёмный горизонт",
+      "label": "Малышам",
+      "body": "",
+      "mediaUrl": "",
+      "gameUrl": "",
+      "linkedId": "",
+      "publishedAt": "2026-11-29T12:06:00+03:00",
+      "updatedAt": "2026-11-29T12:06:00+03:00",
+      "bodyBlocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Ночью Солнце не прячется и не засыпает. Оно продолжает светить, а наша Земля медленно поворачивается."
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "src": "assets/articles/november-2026/sunset.jpg",
+          "alt": "Яркий закат над горизонтом"
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Земля — как большой мяч"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Одна сторона Земли смотрит на Солнце — там светло и идёт день. Другая сторона отвернулась — там ночь. Потом Земля поворачивается дальше, и утро приходит снова."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Покажи день и ночь дома"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            [
+              {
+                "text": "Возьми мяч и попроси взрослого включить фонарик."
+              }
+            ],
+            [
+              {
+                "text": "Фонарик — это Солнце, а мяч — Земля."
+              }
+            ],
+            [
+              {
+                "text": "Поверни мяч: освещённая сторона будет днём, тёмная — ночью."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Важно: ",
+              "marks": [
+                "bold"
+              ],
+              "color": "#2962c8"
+            },
+            {
+              "text": "не свети фонариком в глаза и никогда не смотри прямо на Солнце — даже через тёмные очки или игрушечный телескоп."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Вопрос для малыша"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Что ты видишь утром, а что появляется на небе вечером? Попробуйте вместе нарисовать дневную и ночную стороны Земли."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Источники"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Lunar and Planetary Institute: день и ночь",
+              "marks": [
+                "underline"
+              ],
+              "href": "https://www.lpi.usra.edu/education/skytellers/day_night/index.shtml"
+            },
+            {
+              "text": " · "
+            },
+            {
+              "text": "NASA: факты о Земле",
+              "marks": [
+                "underline"
+              ],
+              "href": "https://science.nasa.gov/earth/facts/"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Фото: Shadowmeld Photography, CC BY-SA 4.0.",
+              "marks": [
+                "italic"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "what-hands-can-do",
+      "slug": "chto-umeyut-ruki",
+      "type": "article",
+      "cardType": "article",
+      "cardStatus": "new",
+      "status": "published",
+      "title": "Что умеют делать наши руки?",
+      "description": "Руки помогают чувствовать, создавать, общаться и исследовать мир",
+      "category": "for_all",
+      "ages": [
+        "0-3"
+      ],
+      "tags": [
+        "руки",
+        "чувства",
+        "игры",
+        "малышам"
+      ],
+      "image": "assets/articles/november-2026/hands-play.jpg",
+      "imageAlt": "Руки ребёнка соединяют яркие детали конструктора",
+      "label": "Играем вместе",
+      "body": "",
+      "mediaUrl": "",
+      "gameUrl": "",
+      "linkedId": "",
+      "publishedAt": "2026-11-29T12:07:00+03:00",
+      "updatedAt": "2026-11-29T12:07:00+03:00",
+      "bodyBlocks": [
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Ладошки, пальцы и ногти — всё это части наших рук. Руки помогают нам держать ложку, строить башню, гладить мягкую игрушку и махать «привет». Каждый человек делает это "
+            },
+            {
+              "text": "по-своему",
+              "marks": [
+                "bold"
+              ]
+            },
+            {
+              "text": "."
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "src": "assets/articles/november-2026/hands-play.jpg",
+          "alt": "Ребёнок играет крупными разноцветными деталями"
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Ладошки чувствуют"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Кожа замечает, что предмет гладкий или шершавый, тёплый или прохладный. Она помогает понять, насколько крепко держать кубик и где находится пальчик, даже если мы на него не смотрим."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Три игры со взрослым"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            [
+              {
+                "text": "Мягкое и гладкое.",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " Потрогайте полотенце, деревянную ложку и мягкую игрушку. На что они похожи?"
+              }
+            ],
+            [
+              {
+                "text": "Пальчиковый оркестр.",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " Постучите по столу одним пальцем, двумя, всей ладошкой. Где звук тише?"
+              }
+            ],
+            [
+              {
+                "text": "Башня.",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " Сложите крупные кубики, а затем осторожно разберите постройку по одному."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Безопасная игра: ",
+              "marks": [
+                "bold"
+              ],
+              "color": "#2962c8"
+            },
+            {
+              "text": "используйте крупные чистые предметы без острых краёв. Маленькие детали малышу давайте только под постоянным присмотром взрослого."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "runs": [
+            {
+              "text": "Руки умеют говорить"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Можно помахать, показать направление, обнять близкого — если он не против, — или общаться на жестовом языке. А если руками пользоваться трудно, человек может находить другие удобные способы играть, рисовать и общаться."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "runs": [
+            {
+              "text": "Фото: Shixart1985, CC BY 2.0.",
+              "marks": [
+                "italic"
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }
