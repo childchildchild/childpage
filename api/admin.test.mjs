@@ -3,7 +3,7 @@ import test from 'node:test';
 import { validImageBytes, validStoryVideoBytes, validate, validMaterialUrl } from './admin.js';
 
 test('preserves the newly opened categories when saving materials', async () => {
-  for (const category of ['comics', 'help_ideas', 'techno', 'history_russia', 'music', 'logic']) {
+  for (const category of ['comics', 'help_ideas', 'techno', 'history_russia', 'music', 'logic', 'animals']) {
     const saved = await validate({ version: 1, items: [{ id: 'category-example', type: 'article', status: 'draft', category }] });
     assert.equal(saved.items[0].category, category);
   }

@@ -1,6 +1,6 @@
 const params = new URLSearchParams(location.search);
 let category = params.get('category') || 'all';
-const names = { all: 'Все материалы', cartoons: 'Мультики', games: 'Игры', for_all: 'Интересно всем', tales: 'Сказки на ночь', medicine: 'Медицина', comics: 'Комиксы', help_ideas: 'Полезные советы', techno: 'Технологии', history_russia: 'История России', music: 'Музыка', logic: 'Логика', more: 'Больше' };
+const names = { all: 'Все материалы', cartoons: 'Мультики', games: 'Игры', for_all: 'Интересно всем', tales: 'Сказки на ночь', medicine: 'Медицина', comics: 'Комиксы', help_ideas: 'Полезные советы', techno: 'Технологии', history_russia: 'История России', music: 'Музыка', logic: 'Логика', animals: 'Животные', more: 'Больше' };
 const kinds = { article: 'Статья', story: 'Сторис', video: 'Видео', audio: 'Аудио', game: 'Игра' };
 if (!Object.hasOwn(names, category)) category = 'all';
 const isCategoryPage = category !== 'all' && category !== 'more';
@@ -20,7 +20,7 @@ ageToolbar.innerHTML = '<button class="icon-button" id="age-format-trigger" type
 document.querySelector('.catalog-content').prepend(ageToolbar);
 const ageFilter = document.querySelector('#age-filter');
 const typeFilter = document.querySelector('#type-filter');
-for (const category of ['comics', 'help_ideas', 'techno', 'history_russia', 'music', 'logic']) {
+for (const category of ['comics', 'help_ideas', 'techno', 'history_russia', 'music', 'logic', 'animals']) {
   typeFilter.add(new Option(names[category], `category:${category}`));
 }
 function matchesFormat(item, format) {
