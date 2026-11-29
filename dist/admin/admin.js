@@ -474,6 +474,7 @@ function renderList() {
       row.className = 'item-row';
       const thumb = document.createElement('span');
       thumb.className = 'item-thumb';
+      thumb.classList.toggle('item-thumb--story', item.type === 'story');
       const image = imageSource(item.image);
       if (image) { const img = document.createElement('img'); img.src = image; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; thumb.append(img); }
       else thumb.textContent = '◦';
@@ -506,6 +507,7 @@ function renderList() {
     row.addEventListener('click', () => openEditor(item.id));
     const thumb = document.createElement('span');
     thumb.className = 'item-thumb';
+    thumb.classList.toggle('item-thumb--story', item.type === 'story');
     const image = imageSource(item.image);
     if (image) { const img = document.createElement('img'); img.src = image; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; thumb.append(img); }
     else thumb.textContent = '◦';
