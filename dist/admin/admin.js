@@ -6,6 +6,7 @@ import { normalizeTags } from '../content-tags.js?v=20261127-1';
 import { slugify } from '../content-slugs.js?v=20261129-1';
 import { createTagInput } from './tag-input.js?v=20261127-3';
 import { firstVideoFrame } from './video-frame.js?v=20261129-1';
+import { initVideoPlayer } from '../video-player.js?v=20261130-1';
 
 const apiUrl = '/api/admin';
 const $ = selector => document.querySelector(selector);
@@ -615,7 +616,7 @@ function previewDocument(stylesheet) {
   const doc = frame.contentDocument;
   const css = new URL(`../${stylesheet}`, location.href).href;
   doc.open();
-  doc.write(`<!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${new URL("../playlist.css?v=20261130-1", location.href).href}"><link rel="stylesheet" href="${new URL("../video-card.css?v=20261130-1", location.href).href}"><link rel="stylesheet" href="${new URL("../card-badges.css?v=20261127-3", location.href).href}"><link rel="stylesheet" href="${new URL("../assets/phosphor/bold/style.css", location.href).href}"><link rel="stylesheet" href="${new URL("preview.css?v=20261127-3", location.href).href}"></head><body></body></html>`);
+  doc.write(`<!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${new URL("../video-player.css?v=20261130-1", location.href).href}"><link rel="stylesheet" href="${new URL("../playlist.css?v=20261130-1", location.href).href}"><link rel="stylesheet" href="${new URL("../video-card.css?v=20261130-1", location.href).href}"><link rel="stylesheet" href="${new URL("../card-badges.css?v=20261127-3", location.href).href}"><link rel="stylesheet" href="${new URL("../assets/phosphor/bold/style.css", location.href).href}"><link rel="stylesheet" href="${new URL("preview.css?v=20261127-3", location.href).href}"></head><body></body></html>`);
   doc.close();
   return doc;
 }
@@ -756,7 +757,9 @@ function renderPreviewPage(doc, item) {
   body.append(text);
   const home = doc.createElement('a'); home.className = 'article-home'; home.href = '#preview-card'; home.textContent = 'Вернуться к карточке';
   home.addEventListener('click', event => { event.preventDefault(); previewMode = 'card'; updatePreview(); });
-  body.append(home); article.append(body); page.append(header, article); doc.body.append(page);
+  body.append(home);
+  for (const video of body.querySelectorAll('video.content-player')) body.prepend(initVideoPlayer(video));
+  article.append(body); page.append(header, article); doc.body.append(page);
   page.querySelectorAll('[data-carousel]').forEach(initPhotoCarousel);
 }
 function schedulePreview() {

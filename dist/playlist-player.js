@@ -1,6 +1,8 @@
+import {initVideoPlayer} from './video-player.js?v=20261130-1';
 const playlist = document.querySelector('[data-playlist]');
 if (playlist) {
   const player = playlist.querySelector('video');
+  initVideoPlayer(player);
   const episodes = [...playlist.querySelectorAll('[data-episode-id]')];
   const previous = playlist.querySelector('[data-episode-prev]');
   const next = playlist.querySelector('[data-episode-next]');
