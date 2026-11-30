@@ -5,10 +5,10 @@ import { cropImage } from './crop.js?v=20261129-gif1';
 import { normalizeTags } from '../content-tags.js?v=20261127-1';
 import { slugify } from '../content-slugs.js?v=20261129-1';
 import { createTagInput } from './tag-input.js?v=20261127-3';
-import { firstVideoFrame } from './video-frame.js?v=20261129-1';
+import { firstVideoFrame, videoCoverFrames } from './video-frame.js?v=20261130-covers1';
 import { initVideoPlayer } from '../video-player.js?v=20261130-clean-seek1';
-import { initCartoonEditor } from './cartoon-editor.js?v=20261130-1';
-import { renderCartoonPage } from '../cartoon-page.js?v=20261130-related-edge1';
+import { initCartoonEditor } from './cartoon-editor.js?v=20261130-cover-choice1';
+import { renderCartoonPage } from '../cartoon-page.js?v=20261130-cover-choice1';
 import { initPlaylistPlayer } from '../playlist-player.js?v=20261130-cartoon-shared1';
 
 const apiUrl = '/api/admin';
@@ -36,15 +36,17 @@ let mediaOperation = 0;
 const cartoonEditor = initCartoonEditor($('#cartoon-editor'), {
   onChange: () => schedulePreview(),
   isBusy: () => mutationBusy,
+  uploadCover: file => uploadImageFile(file),
   track: task => {richUploads.add(task);updateSaveState();task.finally(()=>{richUploads.delete(task);updateSaveState();});},
   upload: async file => {
     const local=URL.createObjectURL(file);
     try {
-      const poster=await firstVideoFrame(local);
+      const frames=await videoCoverFrames(local);
       const response=await fetch(`${apiUrl}?action=video-upload`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'video/mp4'},body:file});
       const result=await response.json().catch(()=>null);
       if(!response.ok||!result?.path)throw new Error(result?.error||'Не удалось загрузить серию.');
-      result.image=await uploadImageFile(poster);
+      result.image=await uploadImageFile(frames[1].file);
+      result.frames=frames;
       return result;
     } finally {URL.revokeObjectURL(local);}
   },
@@ -107,6 +109,7 @@ function endMutation() {
   releaseMutation?.();
   releaseMutation = null;
   mutationBusy = false;
+  cartoonEditor.refreshBusy();
   $('#crop-cover').disabled = !contentForm.elements.image.value.trim();
   updateSaveState();
 }
@@ -636,7 +639,7 @@ function previewDocument(stylesheet) {
   const doc = frame.contentDocument;
   const css = new URL(`../${stylesheet}?v=20261130-related1`, location.href).href;
   doc.open();
-  doc.write(`<!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="${new URL("../styles.css?v=20261130-fixed-search1", location.href).href}"><link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${new URL("../cartoon.css?v=20261130-related-edge1", location.href).href}"><link rel="stylesheet" href="${new URL("../video-player.css?v=20261130-clean-seek1", location.href).href}"><link rel="stylesheet" href="${new URL("../playlist.css?v=20261130-1", location.href).href}"><link rel="stylesheet" href="${new URL("../video-card.css?v=20261130-1", location.href).href}"><link rel="stylesheet" href="${new URL("../card-badges.css?v=20261127-3", location.href).href}"><link rel="stylesheet" href="${new URL("../assets/phosphor/bold/style.css", location.href).href}"><link rel="stylesheet" href="${new URL("../assets/phosphor/fill/style.css", location.href).href}"><link rel="stylesheet" href="${new URL("preview.css?v=20261127-3", location.href).href}"></head><body></body></html>`);
+  doc.write(`<!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="${new URL("../styles.css?v=20261130-fixed-search1", location.href).href}"><link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${new URL("../cartoon.css?v=20261130-cover-choice1", location.href).href}"><link rel="stylesheet" href="${new URL("../video-player.css?v=20261130-clean-seek1", location.href).href}"><link rel="stylesheet" href="${new URL("../playlist.css?v=20261130-1", location.href).href}"><link rel="stylesheet" href="${new URL("../video-card.css?v=20261130-1", location.href).href}"><link rel="stylesheet" href="${new URL("../card-badges.css?v=20261127-3", location.href).href}"><link rel="stylesheet" href="${new URL("../assets/phosphor/bold/style.css", location.href).href}"><link rel="stylesheet" href="${new URL("../assets/phosphor/fill/style.css", location.href).href}"><link rel="stylesheet" href="${new URL("preview.css?v=20261127-3", location.href).href}"></head><body></body></html>`);
   doc.close();
   return doc;
 }
