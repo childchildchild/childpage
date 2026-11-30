@@ -1,13 +1,5 @@
-const icons = {
-  play:'<path d="m9 5 11 7-11 7z"/>', pause:'<path d="M8 5v14M16 5v14"/>',
-  back:'<path d="M4 8a9 9 0 1 1-1 8M4 3v5h5"/><text x="12" y="16" fill="currentColor" stroke="none" text-anchor="middle" font-size="8" font-family="Arial">10</text>', forward:'<path d="M20 8a9 9 0 1 0 1 8M20 3v5h-5"/><text x="12" y="16" fill="currentColor" stroke="none" text-anchor="middle" font-size="8" font-family="Arial">10</text>',
-  sound:'<path d="m11 4-6 5H2v6h3l6 5zM15 8a6 6 0 0 1 0 8M18 4a11 11 0 0 1 0 16"/>', mute:'<path d="m11 4-6 5H2v6h3l6 5zM16 9l6 6M22 9l-6 6"/>',
-  full:'<path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/>', exit:'<path d="M3 8h5V3M21 8h-5V3M8 21v-5H3M16 21v-5h5"/>',
-  settings:'<path d="m9 3-.6 2.3-2 .9-2.2-.7-2 3.5 1.6 1.7-.2 2.2L2 14.5 4 18l2.3-.5 1.8 1.3.5 2.2h4l.7-2.2 2-1 2.2.6 2-3.5-1.6-1.7.2-2.2 1.7-1.6-2-3.5-2.3.5-1.8-1.3L13 3z"/><circle cx="11" cy="12" r="3"/>',
-  pip:'<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/>',
-  close:'<path d="m6 6 12 12M18 6 6 18"/>',
-};
-const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
+const icons = {play:'play',pause:'pause',back:'arrow-counter-clockwise',forward:'arrow-clockwise',sound:'speaker-high',mute:'speaker-slash',full:'arrows-out',exit:'arrows-in',settings:'gear',pip:'picture-in-picture',close:'x'};
+const icon = name => `<i class="${['play','pause'].includes(name) ? 'ph-fill' : 'ph-bold'} ph-${icons[name]}" aria-hidden="true"></i>${['back','forward'].includes(name) ? '<span class="site-video-skip-count" aria-hidden="true">10</span>' : ''}`;
 export function formatVideoTime(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
   const whole = Math.floor(seconds), hours = Math.floor(whole / 3600), minutes = Math.floor(whole / 60) % 60;
@@ -21,7 +13,7 @@ export function initVideoPlayer(video) {
   const stage = doc.createElement('div'); stage.className = 'site-video-stage';
   const controls = doc.createElement('div'); controls.className = 'site-video-controls';
   const button = (action, label, glyph, extra = '') => `<button type="button" data-player="${action}" aria-label="${label}" title="${label}" ${extra}>${icon(glyph)}</button>`;
-  stage.innerHTML = `<div class="site-video-transport">${button('back','Назад на 10 секунд','back')}<button type="button" class="site-video-start" aria-label="Воспроизвести видео">${icon('play')}</button>${button('forward','Вперёд на 10 секунд','forward')}</div><span class="site-video-loading" role="status" hidden>Загрузка…</span>`;
+  stage.innerHTML = `<div class="site-video-transport">${button('back','Назад на 10 секунд','back')}<button type="button" class="site-video-start" aria-label="Воспроизвести видео">${icon('play')}</button>${button('forward','Вперёд на 10 секунд','forward')}</div><span class="site-video-loading" role="status" aria-label="Загрузка видео" hidden></span>`;
   controls.innerHTML = `<label class="site-video-seek"><span class="site-video-sr">Позиция видео</span><input type="range" data-player="seek" min="0" max="100" step="0.1" value="0" disabled></label><div class="site-video-main">${button('play','Воспроизвести','play')}<div class="site-video-sound">${button('mute','Выключить звук','sound')}<label class="site-video-volume"><span class="site-video-sr">Громкость</span><input type="range" data-player="volume" min="0" max="1" step="0.05" value="1"></label></div><span class="site-video-time"><span data-player="elapsed">0:00</span><span class="site-video-divider"> / </span><span data-player="duration">0:00</span></span><span class="site-video-spacer"></span>${button('pip','Картинка в картинке','pip')}${button('settings','Настройки','settings','aria-expanded="false"')}${button('fullscreen','На весь экран','full')}</div>`;
   const menu = doc.createElement('div'); menu.className = 'site-video-menu'; menu.hidden = true; menu.setAttribute('role','group'); menu.setAttribute('aria-label','Настройки воспроизведения');
   menu.innerHTML = `<div class="site-video-menu-heading"><strong>Скорость воспроизведения</strong>${button('close-settings','Закрыть настройки','close')}</div><div class="site-video-rates">${[.5,.75,1,1.25,1.5,2].map(rate=>`<button type="button" data-player-speed="${rate}" aria-pressed="${rate===1}">${String(rate).replace('.',',')}×</button>`).join('')}</div>`;
@@ -53,6 +45,7 @@ export function initVideoPlayer(video) {
     get('elapsed').textContent = formatVideoTime(video.currentTime); get('duration').textContent = formatVideoTime(duration);
     const muted = video.muted || video.volume === 0;
     get('mute').innerHTML = icon(muted ? 'mute' : 'sound'); get('mute').setAttribute('aria-label',muted ? 'Включить звук' : 'Выключить звук'); get('mute').setAttribute('aria-pressed',String(muted)); volume.value = video.muted ? 0 : video.volume;
+    volume.style.setProperty('--volume', `${Number(volume.value) * 100}%`);
     for (const option of menu.querySelectorAll('[data-player-speed]')) option.setAttribute('aria-pressed',String(Number(option.dataset.playerSpeed)===preferredRate));
   }
   async function toggle() {
