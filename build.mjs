@@ -7,6 +7,8 @@ import { normalizeTags } from './content/tags.mjs';
 import { assignSlugs } from './content/slugs.mjs';
 import { gameUrl } from './content/game-url.mjs';
 import { normalizeEpisodeIds, playlistEpisodes } from './content/playlists.mjs';
+import { normalizeCartoonEpisodes } from './content/cartoons.mjs';
+import { renderCartoonPage } from './content/cartoon-page.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, 'dist');
@@ -14,6 +16,7 @@ const source = JSON.parse(await readFile(process.env.CONTENT_FILE || join(root, 
 await writeFile(join(dist, 'content-tags.js'), await readFile(join(root, 'content', 'tags.mjs'), 'utf8'));
 await writeFile(join(dist, 'content-slugs.js'), await readFile(join(root, 'content', 'slugs.mjs'), 'utf8'));
 await writeFile(join(dist, 'tag-suggestions.js'), (await readFile(join(root, 'content', 'tag-suggestions.mjs'), 'utf8')).replace("from './tags.mjs'", "from './content-tags.js?v=20261127-1'"));
+await writeFile(join(dist, 'cartoon-page.js'), await readFile(join(root, 'content', 'cartoon-page.mjs'), 'utf8'));
 const optimizedImages = JSON.parse(await readFile(join(root, 'content', 'optimized-images.json'), 'utf8'));
 if (source.version !== 1 || !Array.isArray(source.items)) throw new Error('Invalid content/content.json');
 source.items = assignSlugs(source.items);
@@ -22,7 +25,7 @@ for (const item of source.items) {
   if (item.category === 'comics') item.category = 'creativity';
 }
 
-const types = new Set(['article', 'story', 'video', 'playlist', 'audio', 'game']);
+const types = new Set(['article', 'story', 'video', 'playlist', 'cartoon', 'audio', 'game']);
 const statuses = new Set(['draft', 'planned', 'published', 'trashed']);
 const cardTypes = new Set(['video', 'article', 'tale', 'game', 'audio']);
 const cardStatuses = new Set(['new', 'interesting']);
@@ -37,6 +40,7 @@ for (const item of source.items) {
   if (item.status === 'published' && !Number.isFinite(Date.parse(item.publishedAt))) throw new Error(`Published item needs a date: ${item.id}`);
   if (item.bodyBlocks !== undefined) item.bodyBlocks = normalizeRichBlocks(item.bodyBlocks);
   if (item.type === 'playlist') item.episodeIds = normalizeEpisodeIds(item.episodeIds);
+  if (item.type === 'cartoon') { item.episodes = normalizeCartoonEpisodes(item.episodes, item.status === 'published'); item.category = 'cartoons'; }
 }
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
@@ -46,7 +50,7 @@ const safePath = value => {
   if (/^https:\/\//.test(path)) return path;
   return '';
 };
-const imageFor = item => item.image || (item.type === 'playlist' ? playlistEpisodes(item, source.items)[0]?.image || '' : '');
+const imageFor = item => item.image || (['playlist','cartoon'].includes(item.type) ? playlistEpisodes(item, source.items)[0]?.image || '' : '');
 const urlFor = item => item.id === 'handwashing' ? 'handwashing' : `read/${item.slug}`;
 // Built-in games open directly; their ordinary material page remains available.
 const publicUrlFor = item => item.type === 'game' && /^assets\/games\/[a-z0-9-]+$/.test(item.gameUrl || '') ? item.gameUrl : urlFor(item);
@@ -55,7 +59,7 @@ const publicItems = source.items.filter(item => item.status === 'published' || i
   id: item.id,
   slug: item.slug,
   type: item.type,
-  cardType: item.cardType || (item.type === 'playlist' ? 'video' : item.type === 'article' && item.category === 'tales' ? 'tale' : cardTypes.has(item.type) ? item.type : 'article'),
+  cardType: item.cardType || (['playlist','cartoon'].includes(item.type) ? 'video' : item.type === 'article' && item.category === 'tales' ? 'tale' : cardTypes.has(item.type) ? item.type : 'article'),
   cardStatus: item.cardStatus || '',
   status: item.status,
   title: item.title,
@@ -120,6 +124,11 @@ function renderRelated(item, prefix) {
   return `<section class="related-section" aria-labelledby="related-title"><header class="related-heading"><h2 id="related-title">Похожее</h2><div class="related-controls" hidden><button type="button" class="carousel-button" data-related-previous aria-label="Предыдущие материалы" aria-controls="related-track"><i class="ph-bold ph-caret-left" aria-hidden="true"></i></button><button type="button" class="carousel-button" data-related-next aria-label="Следующие материалы" aria-controls="related-track"><i class="ph-bold ph-caret-right" aria-hidden="true"></i></button></div></header><ul class="related-track" id="related-track" tabindex="0" aria-label="Похожие материалы">${cards}</ul></section>`;
 }
 
+function renderCartoon(item, prefix) {
+  const path = value => { const url = safePath(value); return url.startsWith('assets/') ? prefix + url : url; };
+  return renderCartoonPage(item, {episodes:playlistEpisodes(item, source.items), cover:safePath(imageFor(item)), path, related:renderRelated(item, prefix)});
+}
+
 function renderPlaylist(item, prefix, heading) {
   const episodes = playlistEpisodes(item, source.items);
   if (!episodes.length) return heading + '<p class="playlist-unavailable">Серии скоро появятся.</p>';
@@ -130,7 +139,7 @@ function renderPlaylist(item, prefix, heading) {
 }
 
 function renderPage(item) {
-  const kind = { article: 'Статья', video: 'Видео', playlist: 'Плейлист', audio: 'Аудио', game: 'Игра' }[item.type];
+  const kind = { article: 'Статья', video: 'Видео', playlist: 'Плейлист', cartoon: 'Мультфильм', audio: 'Аудио', game: 'Игра' }[item.type];
   const title = escape(item.title);
   const image = safePath(imageFor(item));
   const media = safePath(item.mediaUrl);
@@ -140,8 +149,8 @@ function renderPage(item) {
   const blocks = item.bodyBlocks?.map(block => block.type === 'image'
     ? { ...block, src: safePath(block.src) }
     : block.type === 'carousel' ? { ...block, images: block.images.map(image => ({ ...image, src: safePath(image.src) })) } : block);
-  const body = Array.isArray(blocks) ? renderRichBody(blocks, prefix, published.filter(video => ['video', 'playlist'].includes(video.type)).map(video => ({...video, image:safePath(imageFor(video)), url:`/${urlFor(video)}`}))) : renderBody(item.body);
-  const photo = image && !['video', 'playlist'].includes(item.type) ? `<img class="article-photo${item.id === 'planned-kolobok' ? ' article-photo--kolobok' : ''}" src="${escape(imageUrl)}" alt="${escape(item.imageAlt || '')}">` : '';
+  const body = Array.isArray(blocks) ? renderRichBody(blocks, prefix, published.filter(video => ['video', 'playlist', 'cartoon'].includes(video.type)).map(video => ({...video, image:safePath(imageFor(video)), url:`/${urlFor(video)}`}))) : renderBody(item.body);
+  const photo = image && !['video', 'playlist', 'cartoon'].includes(item.type) ? `<img class="article-photo${item.id === 'planned-kolobok' ? ' article-photo--kolobok' : ''}" src="${escape(imageUrl)}" alt="${escape(item.imageAlt || '')}">` : '';
   const photoCredit = item.image === 'assets/articles/kolobok.jpg'
     ? '<p class="article-photo-credit">Фото: <a href="https://commons.wikimedia.org/wiki/File:Kolobok_(Gingerbreadman)_and_Fox.jpg" target="_blank" rel="noopener noreferrer">Oleksiy M</a>, <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a></p>'
     : '';
@@ -154,9 +163,9 @@ function renderPage(item) {
   return `<!doctype html>
 <html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name="color-scheme" content="light"><meta name="theme-color" content="#cbcced"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Детская"><link rel="manifest" href="${prefix}manifest.webmanifest"><link rel="apple-touch-icon" href="${prefix}assets/apple-touch-icon.png?v=20261129-icon1"><link rel="icon" type="image/png" sizes="192x192" href="${prefix}assets/icon-192.png?v=20261129-icon1"><link rel="icon" type="image/svg+xml" sizes="any" href="${prefix}assets/icon.svg?v=20261129-icon1"><script src="${prefix}preferences.js?v=20261122-1"></script><script src="${prefix}article-navigation.js?v=20261127-1"></script>
 <meta name="article:published" content="${escape(item.publishedAt)}"><meta name="article:title" content="${title}"><meta name="article:description" content="${escape(item.description || '')}"><meta name="article:image" content="${escape(image)}">
-<title>${title} — Детская страница</title><link rel="stylesheet" href="${prefix}content-page.css?v=20261130-video1"><link rel="stylesheet" href="${prefix}video-card.css?v=20261130-1"><link rel="stylesheet" href="${prefix}playlist.css?v=20261130-1"><link rel="stylesheet" href="${prefix}video-player.css?v=20261130-clean-seek1"><link rel="stylesheet" href="${prefix}preferences.css?v=20261127-1"><link rel="stylesheet" href="${prefix}assets/phosphor/bold/style.css"><link rel="stylesheet" href="${prefix}assets/phosphor/fill/style.css"><link rel="stylesheet" href="${prefix}card-badges.css?v=20261127-3"></head>
-<body><main class="article-page"><header class="article-header"><a class="article-back" href="/" aria-label="На главную"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5 5 20l15 15M6 20h30"/></svg></a><span>${escape(item.label || kind)}</span></header>
-<article>${photo}${photoCredit}<div class="article-body">${item.type === 'playlist' ? player : item.type === 'video' ? player + heading : heading + player}<div class="article-text">${body}</div><a class="article-home" href="/">На главную</a>${renderRelated(item, prefix)}</div></article></main><script src="${prefix}video-player.js?v=20261130-clean-seek1" type="module"></script><script src="${prefix}playlist-player.js?v=20261130-clean-seek1" type="module"></script><script src="${prefix}article-carousel.js?v=20261127-2" type="module"></script><script src="${prefix}related-content.js?v=20261127-1" type="module"></script></body></html>`;
+<title>${title} — Детская страница</title><link rel="stylesheet" href="${prefix}content-page.css?v=20261130-video1"><link rel="stylesheet" href="${prefix}video-card.css?v=20261130-1"><link rel="stylesheet" href="${prefix}playlist.css?v=20261130-1"><link rel="stylesheet" href="${prefix}cartoon.css?v=20261130-1"><link rel="stylesheet" href="${prefix}video-player.css?v=20261130-clean-seek1"><link rel="stylesheet" href="${prefix}preferences.css?v=20261127-1"><link rel="stylesheet" href="${prefix}assets/phosphor/bold/style.css"><link rel="stylesheet" href="${prefix}assets/phosphor/fill/style.css"><link rel="stylesheet" href="${prefix}card-badges.css?v=20261127-3"></head>
+<body>${item.type === 'cartoon' ? renderCartoon(item, prefix) : `<main class="article-page"><header class="article-header"><a class="article-back" href="/" aria-label="На главную"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5 5 20l15 15M6 20h30"/></svg></a><span>${escape(item.label || kind)}</span></header>
+<article>${photo}${photoCredit}<div class="article-body">${['playlist','cartoon'].includes(item.type) ? player : item.type === 'video' ? player + heading : heading + player}<div class="article-text">${body}</div><a class="article-home" href="/">На главную</a>${renderRelated(item, prefix)}</div></article></main>`}<script src="${prefix}video-player.js?v=20261130-clean-seek1" type="module"></script><script src="${prefix}playlist-player.js?v=20261130-cartoon1" type="module"></script><script src="${prefix}article-carousel.js?v=20261127-2" type="module"></script><script src="${prefix}related-content.js?v=20261127-1" type="module"></script></body></html>`;
 }
 
 await mkdir(join(dist, 'read'), { recursive: true });

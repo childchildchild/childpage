@@ -6,6 +6,7 @@ export function normalizeEpisodeIds(value = []) {
 }
 
 export function playlistEpisodes(playlist, items) {
+  if (playlist.type === 'cartoon') return (playlist.episodes || []).filter(episode => episode.title && episode.mediaUrl);
   const videos = new Map(items.filter(item => item.type === 'video' && item.status === 'published' && item.mediaUrl).map(item => [item.id, item]));
   return normalizeEpisodeIds(playlist.episodeIds).map(id => videos.get(id)).filter(Boolean);
 }

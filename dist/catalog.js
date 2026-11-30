@@ -29,7 +29,7 @@ if (!isCategoryPage && formats.some(([value]) => value === params.get('type'))) 
 function matchesFormat(item, format) {
   if (format === 'all') return true;
   if (format.startsWith('category:')) return item.category === format.slice('category:'.length);
-  return item.type === format || (format === 'video' && item.type === 'playlist');
+  return item.type === format || (format === 'video' && ['playlist','cartoon'].includes(item.type));
 }
 const formatTrigger = document.querySelector('#age-format-trigger');
 const formatPopover = document.querySelector('#age-format-popover');

@@ -80,7 +80,7 @@ const normalizeSearch = value => value.toLocaleLowerCase('ru').replaceAll('ё', 
 const searchableItems = (window.siteContent || []).filter(item => item.status === 'published' && item.type !== 'story').map(item => ({
   id: `content:${item.id}`,
   image: item.image || '',
-  kind: item.cardType === 'tale' ? 'Сказка' : ({article:'Статья', story:'Сторис', video:'Видео',playlist:'Плейлист', audio:'Аудио', game:'Игра'}[item.type] || 'Материал'),
+  kind: item.cardType === 'tale' ? 'Сказка' : ({article:'Статья', story:'Сторис', video:'Видео',playlist:'Плейлист',cartoon:'Мультфильм', audio:'Аудио', game:'Игра'}[item.type] || 'Материал'),
   title: item.title,
   description: item.description,
   text: normalizeSearch(`${item.title} ${item.description}`),

@@ -3,8 +3,9 @@ import { request as httpsRequest } from 'node:https';
 import { isIP } from 'node:net';
 import { gameUrl } from '../content/game-url.mjs';
 import { normalizeEpisodeIds } from '../content/playlists.mjs';
+import { normalizeCartoonEpisodes } from '../content/cartoons.mjs';
 
-const kinds = new Set(['article', 'story', 'video', 'playlist', 'audio', 'game']);
+const kinds = new Set(['article', 'story', 'video', 'playlist', 'cartoon', 'audio', 'game']);
 const cardTypes = new Set(['video', 'article', 'tale', 'game', 'audio']);
 const cardStatuses = new Set(['new', 'interesting']);
 const activeStatuses = new Set(['draft', 'planned', 'published']);
@@ -144,6 +145,11 @@ export async function validate(input) {
     if (item.type === 'playlist') {
       normalized.episodeIds = normalizeEpisodeIds(item.episodeIds);
       if (item.status === 'published' && !normalized.episodeIds.length) throw new Error(`Добавьте серии в плейлист: ${item.id}`);
+    }
+    if (item.type === 'cartoon') {
+      normalized.category = 'cartoons';
+      normalized.cardType = item.cardType || 'video';
+      normalized.episodes = normalizeCartoonEpisodes(item.episodes, item.status === 'published');
     }
     if (['published', 'planned'].includes(item.status) && (!normalized.title || !normalized.description)) throw new Error(`Заполните название и описание: ${item.id}`);
     if (['published', 'planned'].includes(item.status) && normalized.image && !validMaterialUrl(normalized.image)) throw new Error(`Проверьте HTTPS-ссылку или путь обложки: ${item.id}`);

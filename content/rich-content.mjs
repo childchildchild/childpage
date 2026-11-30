@@ -108,7 +108,7 @@ function renderRuns(runs) {
 export function renderRichBody(blocks, prefix = '', videos = []) {
   return normalizeRichBlocks(blocks).map(block => {
     if (block.type === 'video') {
-      const video = videos.find(item => item.id === block.videoId && ['video', 'playlist'].includes(item.type) && item.status === 'published');
+      const video = videos.find(item => item.id === block.videoId && ['video', 'playlist', 'cartoon'].includes(item.type) && item.status === 'published');
       if (!video) return '';
       const url = safeLink(video.url);
       const poster = video.image ? safeMediaSource(video.image) : '';

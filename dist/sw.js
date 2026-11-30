@@ -1,4 +1,4 @@
-const CACHE_NAME = 'childpage-shell-20261130-clean-seek1';
+const CACHE_NAME = 'childpage-shell-20261130-cartoon1';
 const SHELL = [
   './',
   'catalog',
@@ -6,6 +6,7 @@ const SHELL = [
   'catalog.css',
   'video-card.css',
   'playlist.css',
+  'cartoon.css',
   'playlist-player.js',
   'video-player.js',
   'video-player.css',

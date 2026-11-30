@@ -1,7 +1,7 @@
 import { normalizeTags } from './tags.mjs';
 
 export function materialType(item) {
-  return item.cardType || (item.type === 'playlist' ? 'video' : item.type === 'article' && item.category === 'tales' ? 'tale' : item.type);
+  return item.cardType || (['playlist','cartoon'].includes(item.type) ? 'video' : item.type === 'article' && item.category === 'tales' ? 'tale' : item.type);
 }
 
 export function relatedMaterials(items, current, limit = 6) {
