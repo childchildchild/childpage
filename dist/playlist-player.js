@@ -1,4 +1,4 @@
-import {initVideoPlayer} from './video-player.js?v=20261130-player-polish1';
+import {initVideoPlayer} from './video-player.js?v=20261130-clean-seek1';
 const playlist = document.querySelector('[data-playlist]');
 if (playlist) {
   const player = playlist.querySelector('video');

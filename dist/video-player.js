@@ -1,5 +1,5 @@
 const icons = {play:'play',pause:'pause',back:'arrow-counter-clockwise',forward:'arrow-clockwise',sound:'speaker-high',mute:'speaker-slash',full:'arrows-out',exit:'arrows-in',settings:'gear',pip:'picture-in-picture',close:'x'};
-const icon = name => `<i class="${['play','pause'].includes(name) ? 'ph-fill' : 'ph-bold'} ph-${icons[name]}" aria-hidden="true"></i>${['back','forward'].includes(name) ? '<span class="site-video-skip-count" aria-hidden="true">10</span>' : ''}`;
+const icon = name => `<i class="${['play','pause'].includes(name) ? 'ph-fill' : 'ph-bold'} ph-${icons[name]}" aria-hidden="true"></i>`;
 export function formatVideoTime(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
   const whole = Math.floor(seconds), hours = Math.floor(whole / 3600), minutes = Math.floor(whole / 60) % 60;
