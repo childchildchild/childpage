@@ -2,6 +2,21 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { hasRichText, normalizeRichBlocks, renderRichBody } from './rich-content.mjs';
 
+test('video blocks reference published video pages with escaped metadata and a play button', () => {
+  const blocks = [{type:'video', videoId:'sample-video'}];
+  assert.deepEqual(normalizeRichBlocks(blocks), blocks);
+  const video = {id:'sample-video', type:'video', status:'published', title:'Кот <и> пёс', description:'Описание "видео"', url:'/read/kot', image:'assets/poster.jpg'};
+  const html = renderRichBody(blocks, '../', [video]);
+  assert.match(html, /href="\/read\/kot#video-player"/);
+  assert.match(html, /src="\.\.\/assets\/poster.jpg"/);
+  assert.match(html, /Кот &lt;и&gt; пёс/);
+  assert.match(html, /article-video-play/);
+  for (const status of ['draft','trashed','planned']) assert.equal(renderRichBody(blocks, '', [{...video, status}]), '');
+  assert.equal(renderRichBody(blocks), '');
+  for (const videoId of ['', '../file', '<script>', null]) assert.throws(() => normalizeRichBlocks([{type:'video',videoId}]));
+  assert.throws(() => renderRichBody(blocks, '', [{...video, url:'javascript:alert(1)'}]));
+});
+
 test('normalizes formatted text, links, images, and carousels', () => {
   const blocks = normalizeRichBlocks([
     { type: 'paragraph', runs: [{ text: 'Пример', marks: ['bold', 'italic'], color: '#2962c8', href: 'https://example.com' }] },

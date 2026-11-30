@@ -1,6 +1,6 @@
 const colors = new Set(['#222334', '#d73c3c', '#e77b1e', '#c69a00', '#25834a', '#2962c8', '#7a4da3']);
 const marks = new Set(['bold', 'italic', 'underline', 'strike']);
-const blockTypes = new Set(['paragraph', 'heading', 'list', 'image', 'carousel']);
+const blockTypes = new Set(['paragraph', 'heading', 'list', 'image', 'carousel', 'video']);
 
 function boundedText(value, maxLength) {
   if (typeof value !== 'string' || value.length > maxLength) throw new Error('Проверьте текст статьи.');
@@ -51,6 +51,10 @@ export function normalizeRichBlocks(value) {
   const total = { value: 0 };
   return value.map(block => {
     if (!blockTypes.has(block?.type)) throw new Error('Неизвестный блок статьи.');
+    if (block.type === 'video') {
+      if (typeof block.videoId !== 'string' || !/^[a-z0-9][a-z0-9-]{1,63}$/.test(block.videoId)) throw new Error('Выберите видео для статьи.');
+      return { type: 'video', videoId: block.videoId };
+    }
     if (block.type === 'paragraph' || block.type === 'heading') {
       return { type: block.type, runs: normalizeRuns(block.runs, total) };
     }
@@ -101,8 +105,16 @@ function renderRuns(runs) {
   }).join('');
 }
 
-export function renderRichBody(blocks, prefix = '') {
+export function renderRichBody(blocks, prefix = '', videos = []) {
   return normalizeRichBlocks(blocks).map(block => {
+    if (block.type === 'video') {
+      const video = videos.find(item => item.id === block.videoId && ['video', 'playlist'].includes(item.type) && item.status === 'published');
+      if (!video) return '';
+      const url = safeLink(video.url);
+      const poster = video.image ? safeMediaSource(video.image) : '';
+      const src = poster.startsWith('assets/') ? prefix + poster : poster;
+      return `<figure class="article-video"><a class="article-video-link" href="${escapeHtml(url)}#video-player" aria-label="Смотреть видео: ${escapeHtml(video.title)}"><span class="article-video-poster">${src ? `<img src="${escapeHtml(src)}" alt="" loading="lazy">` : ''}<span class="article-video-play" aria-hidden="true">▶</span><span class="article-video-label">Смотреть видео</span></span><span class="article-video-title">${escapeHtml(video.title)}</span><span class="article-video-description">${escapeHtml(video.description || '')}</span></a></figure>`;
+    }
     if (block.type === 'paragraph') return `<p>${renderRuns(block.runs)}</p>`;
     if (block.type === 'heading') return `<h2>${renderRuns(block.runs)}</h2>`;
     if (block.type === 'list') {

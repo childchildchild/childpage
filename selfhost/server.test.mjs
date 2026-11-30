@@ -48,6 +48,12 @@ try {
   const video = await fetch(`${base}?action=video-upload`,{method:'POST',headers:{Cookie:cookie,'Content-Type':'video/mp4','Origin':`http://127.0.0.1:${port}`},body:tinyMp4});
   assert.equal(video.status,200);
   assert.match((await video.json()).path,/^assets\/uploads\/.+\.mp4$/);
+  const largeMp4 = Buffer.alloc(75_000_000);
+  tinyMp4.copy(largeMp4);
+  const largeVideo = await fetch(`${base}?action=video-upload`,{method:'POST',headers:{Cookie:cookie,'Content-Type':'video/mp4','Origin':`http://127.0.0.1:${port}`},body:largeMp4});
+  assert.equal(largeVideo.status,200,await largeVideo.text());
+  const oversizedVideo = await fetch(`${base}?action=video-upload`,{method:'POST',headers:{Cookie:cookie,'Content-Type':'video/mp4','Origin':`http://127.0.0.1:${port}`},body:Buffer.alloc(100_000_001)});
+  assert.equal(oversizedVideo.status,413);
   const wrongOrigin = await fetch(`${base}?action=content`,{method:'POST',headers:{Cookie:cookie,'Origin':'https://other.example','Content-Type':'application/json'},body:'{}'});
   assert.equal(wrongOrigin.status,403);
   for (let i=0;i<8;i++) {

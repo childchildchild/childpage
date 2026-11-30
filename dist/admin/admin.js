@@ -9,7 +9,7 @@ import { firstVideoFrame } from './video-frame.js?v=20261129-1';
 
 const apiUrl = '/api/admin';
 const $ = selector => document.querySelector(selector);
-const labels = { article: 'Статья', story: 'Сторис', video: 'Видео', audio: 'Аудио', game: 'Игра' };
+const labels = { article: 'Статья', story: 'Сторис', video: 'Видео', playlist: 'Плейлист', audio: 'Аудио', game: 'Игра' };
 const states = { published: 'Опубликовано', draft: 'Черновик', planned: 'Заготовка', trashed: 'В корзине' };
 const contentForm = $('#content-form');
 const articleEditor = $('#article-editor');
@@ -31,7 +31,7 @@ let previewRevision = 0;
 let mediaOperation = 0;
 let listScrollY = 0;
 let loadingContent = false;
-const filterTitles = { all: 'Все материалы', article: 'Статьи', story: 'Сторис', video: 'Видео', audio: 'Аудио', game: 'Игры', trash: 'Корзина' };
+const filterTitles = { all: 'Все материалы', article: 'Статьи', story: 'Сторис', video: 'Видео', playlist: 'Плейлист', audio: 'Аудио', game: 'Игры', trash: 'Корзина' };
 
 function editorOpen() { return !$('#app-view').hidden && !$('#editor-view').hidden; }
 function editorSnapshot() {
@@ -253,12 +253,55 @@ function appendRichRuns(doc, parent, runs) {
 function editorImageSource(source) {
   return imageSource(source);
 }
+function readEpisodeIds() {
+  return JSON.parse(contentForm.elements.episodeIds.value || '[]');
+}
+function renderEpisodeEditor() {
+  const ids = readEpisodeIds();
+  const select = $('#playlist-video-select');
+  select.replaceChildren(new Option('Выберите опубликованное видео', ''));
+  for (const video of content.items.filter(item => item.type === 'video' && item.status === 'published' && !ids.includes(item.id))) select.add(new Option(video.title, video.id));
+  $('#playlist-add-video').disabled = true;
+  $('#playlist-no-episodes').hidden = Boolean(ids.length);
+  const list = $('#playlist-episode-list'); list.replaceChildren();
+  ids.forEach((id, index) => {
+    const episode = content.items.find(item => item.id === id && item.type === 'video');
+    const row = document.createElement('li');
+    const title = document.createElement('strong'); title.textContent = episode ? episode.title + (episode.status !== 'published' ? ' (не опубликовано)' : '') : 'Видео недоступно'; row.append(title);
+    for (const [action, text, label] of [['up','↑','Переместить выше'],['down','↓','Переместить ниже'],['remove','×','Убрать из плейлиста']]) {
+      const button = document.createElement('button'); button.type = 'button'; button.textContent = text; button.setAttribute('aria-label', label); button.dataset.episodeAction = action; button.dataset.episodeIndex = index;
+      button.disabled = action === 'up' && index === 0 || action === 'down' && index === ids.length - 1;
+      row.append(button);
+    }
+    list.append(row);
+  });
+  syncSelects();
+}
+function createVideoCard(doc, video) {
+  const link = doc.createElement('a'); link.className = 'article-video-link';
+  link.href = `${contentUrl(video)}#video-player`; link.target = '_blank'; link.rel = 'noopener';
+  link.setAttribute('aria-label', `Смотреть видео: ${video.title}`);
+  const poster = doc.createElement('span'); poster.className = 'article-video-poster';
+  if (video.image) { const img = doc.createElement('img'); img.src = imageSource(video.image); img.alt = ''; poster.append(img); }
+  const play = doc.createElement('span'); play.className = 'article-video-play'; play.textContent = '▶'; play.setAttribute('aria-hidden', 'true');
+  const label = doc.createElement('span'); label.className = 'article-video-label'; label.textContent = 'Смотреть видео';
+  poster.append(play, label);
+  const title = doc.createElement('span'); title.className = 'article-video-title'; title.textContent = video.title;
+  const description = doc.createElement('span'); description.className = 'article-video-description'; description.textContent = video.description || '';
+  link.append(poster, title, description); return link;
+}
 function createRichMediaBlock(block) {
   const figure = document.createElement('figure');
   figure.className = block.type === 'carousel' ? 'rich-media-block rich-carousel-block' : 'rich-media-block';
   figure.dataset.richType = block.type;
   figure.contentEditable = 'false';
-  const images = block.type === 'carousel' ? block.images : [block];
+  const images = block.type === 'video' ? [] : block.type === 'carousel' ? block.images : [block];
+  if (block.type === 'video') {
+    figure.dataset.videoId = block.videoId;
+    const video = content.items.find(item => item.id === block.videoId && ['video', 'playlist'].includes(item.type));
+    if (video) { const card = createVideoCard(document, video); card.removeAttribute('href'); figure.append(card); }
+    else { const message = document.createElement('p'); message.textContent = 'Видео недоступно. Выберите другое видео.'; figure.append(message); }
+  }
   const strip = document.createElement('div'); strip.className = 'rich-media-strip';
   for (const image of images) {
     const item = document.createElement('div');
@@ -285,7 +328,7 @@ function createRichMediaBlock(block) {
     actions.append(move);
   }
   const remove = document.createElement('button');
-  remove.type = 'button'; remove.dataset.removeRichBlock = ''; remove.setAttribute('aria-label', 'Удалить изображение'); remove.title = 'Удалить изображение';
+  remove.type = 'button'; remove.dataset.removeRichBlock = ''; remove.setAttribute('aria-label', 'Удалить блок'); remove.title = 'Удалить блок';
   remove.innerHTML = '<i class="ph-bold ph-trash" aria-hidden="true"></i>';
   actions.append(remove); figure.append(actions);
   return figure;
@@ -335,6 +378,7 @@ function readRichBlocks() {
     if (node.nodeType !== Node.ELEMENT_NODE) return;
     const tag = node.tagName.toLowerCase();
     if (tag === 'figure' && node.dataset.richType) {
+      if (node.dataset.richType === 'video') { blocks.push({type:'video', videoId:node.dataset.videoId}); return; }
       const images = [...node.querySelectorAll('img')].map(img => ({ src: img.dataset.src || img.getAttribute('src')?.replace(/^\.\.\//, ''), alt: img.dataset.alt || img.alt || '' }));
       if (node.dataset.richType === 'carousel') blocks.push({ type: 'carousel', images });
       else if (images[0]) blocks.push({ type: 'image', ...images[0] });
@@ -374,7 +418,7 @@ function setRichEditor(item) {
   articleEditor.replaceChildren();
   const blocks = Array.isArray(item.bodyBlocks) ? item.bodyBlocks : parseLegacyBody(item.body);
   for (const block of blocks) {
-    if (block.type === 'image' || block.type === 'carousel') {
+    if (['image', 'carousel', 'video'].includes(block.type)) {
       articleEditor.append(createRichMediaBlock(block));
       continue;
     }
@@ -534,7 +578,7 @@ function renderList() {
     if (button.dataset.filter === typeFilter) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   });
-  for (const type of ['article', 'story', 'video', 'audio', 'game']) $(`#count-${type}`).textContent = content.items.filter(item => item.type === type && item.status !== 'trashed').length;
+  for (const type of ['article', 'story', 'video', 'playlist', 'audio', 'game']) $(`#count-${type}`).textContent = content.items.filter(item => item.type === type && item.status !== 'trashed').length;
   $('#count-all').textContent = content.items.filter(item => item.status !== 'trashed').length;
   $('#count-trash').textContent = content.items.filter(item => item.status === 'trashed').length;
   $('#stat-published').textContent = content.items.filter(item => item.status === 'published').length;
@@ -548,7 +592,7 @@ function updateTypeFields() {
   $('#cover-section-title').textContent = story ? 'Фото или видео сторис' : 'Обложка и оформление';
   $('#image-upload-label').textContent = story ? 'Загрузить фото или видео' : 'Загрузить фото';
   $('#image-upload').accept = `image/jpeg,image/png,image/webp,image/avif,image/gif${story ? ',video/mp4,.mp4' : ''}`;
-  $('#image-upload-hint').textContent = story ? 'Фото или GIF до 2,5 МБ, MP4 до 50 МБ. Для видео миниатюра создаётся из первого кадра автоматически.' : 'Перетащите JPG, PNG, WebP, AVIF или GIF на область обложки. До 2,5 МБ.';
+  $('#image-upload-hint').textContent = story ? 'Фото или GIF до 2,5 МБ, MP4 до 100 МБ. Для видео миниатюра создаётся из первого кадра автоматически.' : 'Перетащите JPG, PNG, WebP, AVIF или GIF на область обложки. До 2,5 МБ.';
   $('#image-preview').setAttribute('aria-label', story ? 'Загрузить фото или видео сторис' : 'Выбрать обложку');
   $('#editor-title').textContent = `${currentId ? 'Редактирование' : 'Новый материал'}: ${labels[type].toLocaleLowerCase('ru')}`;
   updatePreview();
@@ -571,7 +615,7 @@ function previewDocument(stylesheet) {
   const doc = frame.contentDocument;
   const css = new URL(`../${stylesheet}`, location.href).href;
   doc.open();
-  doc.write(`<!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${new URL("../card-badges.css?v=20261127-3", location.href).href}"><link rel="stylesheet" href="${new URL("../assets/phosphor/bold/style.css", location.href).href}"><link rel="stylesheet" href="${new URL("preview.css?v=20261127-3", location.href).href}"></head><body></body></html>`);
+  doc.write(`<!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${new URL("../playlist.css?v=20261130-1", location.href).href}"><link rel="stylesheet" href="${new URL("../video-card.css?v=20261130-1", location.href).href}"><link rel="stylesheet" href="${new URL("../card-badges.css?v=20261127-3", location.href).href}"><link rel="stylesheet" href="${new URL("../assets/phosphor/bold/style.css", location.href).href}"><link rel="stylesheet" href="${new URL("preview.css?v=20261127-3", location.href).href}"></head><body></body></html>`);
   doc.close();
   return doc;
 }
@@ -627,6 +671,9 @@ function renderPreviewRichBody(doc, container, blocks) {
       const list = doc.createElement(block.ordered ? 'ol' : 'ul');
       for (const runs of block.items) { const item = doc.createElement('li'); appendRichRuns(doc, item, runs); list.append(item); }
       container.append(list);
+    } else if (block.type === 'video') {
+      const video = content.items.find(item => item.id === block.videoId && ['video', 'playlist'].includes(item.type) && item.status === 'published');
+      if (video) { const figure = doc.createElement('figure'); figure.className = 'article-video'; figure.append(createVideoCard(doc, video)); container.append(figure); }
     } else if (block.type === 'image') {
       const figure = doc.createElement('figure'); figure.className = 'article-media';
       const img = doc.createElement('img'); img.src = imageSource(block.src); img.alt = block.alt; figure.append(img); container.append(figure);
@@ -676,7 +723,7 @@ function renderPreviewPage(doc, item) {
   header.append(back, label);
   const article = doc.createElement('article');
   const image = imageSource(item.image);
-  if (image) { const photo = doc.createElement('img'); photo.className = 'article-photo'; photo.src = image; photo.alt = item.imageAlt || ''; article.append(photo); }
+  if (image && !['video', 'playlist'].includes(item.type)) { const photo = doc.createElement('img'); photo.className = 'article-photo'; photo.src = image; photo.alt = item.imageAlt || ''; article.append(photo); }
   const body = doc.createElement('div'); body.className = 'article-body';
   const title = doc.createElement('h1'); title.textContent = item.title || 'Название материала';
   const intro = doc.createElement('p'); intro.className = 'article-intro'; intro.textContent = item.description || 'Короткое описание материала';
@@ -688,6 +735,18 @@ function renderPreviewPage(doc, item) {
     body.append(player);
   } else if (item.type === 'audio' && media) {
     const player = doc.createElement('audio'); player.className = 'content-audio'; player.controls = true; player.preload = 'metadata'; player.src = media; body.append(player);
+  } else if (item.type === 'playlist') {
+    const episodes = (item.episodeIds || []).map(id => content.items.find(video => video.id === id && video.type === 'video' && video.status === 'published')).filter(Boolean);
+    if (episodes[0]) {
+      const first = episodes[0], player = doc.createElement('video'); player.className = 'content-player'; player.controls = true; player.playsInline = true; player.preload = 'metadata'; player.src = imageSource(first.mediaUrl); player.poster = imageSource(first.image || ''); body.append(player);
+      const list = doc.createElement('ol'); list.className = 'playlist-episodes';
+      for (const [index, episode] of episodes.entries()) {
+        const row = doc.createElement('li'), button = doc.createElement('button'); button.className = 'playlist-episode'; button.type = 'button'; button.textContent = `${index + 1}. ${episode.title}`;
+        button.addEventListener('click', () => { player.src = imageSource(episode.mediaUrl); player.poster = imageSource(episode.image || ''); player.play().catch(() => {}); });
+        row.append(button); list.append(row);
+      }
+      body.append(list);
+    }
   } else if (item.type === 'game' && item.gameUrl) {
     const game = doc.createElement('a'); game.className = 'article-home'; game.href = item.gameUrl.startsWith('assets/') ? `../${item.gameUrl}` : item.gameUrl; game.textContent = 'Открыть игру'; game.target = '_blank'; game.rel = 'noopener noreferrer'; body.append(game);
   }
@@ -751,6 +810,8 @@ async function openEditor(id = '', type = 'article', force = false) {
     if (item[key] !== undefined && contentForm.elements[key]) contentForm.elements[key].value = item[key];
   }
   contentForm.elements.storyVideoUrl.value = item.type === 'story' ? item.mediaUrl || '' : '';
+  contentForm.elements.episodeIds.value = JSON.stringify(item.episodeIds || []);
+  renderEpisodeEditor();
   tagsControl.load(item.tags || []);
   setRichEditor(item);
   savedEditorRange = null;
@@ -786,7 +847,7 @@ function readForm(status) {
     id: old.id || `item-${crypto.randomUUID()}`,
     slug: old.slug || '',
     type: get('type'),
-    cardType: get('cardType'),
+    cardType: get('cardType') || (get('type') === 'playlist' ? 'video' : ''),
     cardStatus: get('cardStatus'),
     status,
     title: get('title'),
@@ -795,6 +856,7 @@ function readForm(status) {
     ages: [...contentForm.querySelectorAll('input[name="ages"]:checked')].map(input => input.value),
     tags: tagsControl.values(),
     image: get('image'), imageAlt: get('imageAlt'), label: get('label'), body: get('body'),
+    episodeIds: get('type') === 'playlist' ? readEpisodeIds() : undefined,
     bodyBlocks: contentForm.elements.type.value === 'article' ? readRichBlocks() : old.bodyBlocks,
     linkedId: get('linkedId'), mediaUrl: get('type') === 'story' ? get('storyVideoUrl') : get('mediaUrl'), gameUrl: get('gameUrl'),
     publishedAt: status === 'published' ? old.publishedAt || now : old.publishedAt || '',
@@ -817,6 +879,7 @@ function validateItem(item) {
   if (!item.description) return { message: 'Добавьте короткое описание для карточки.', field: 'description' };
   if (item.image && !validMaterialUrl(item.image)) return { message: 'Обложка должна быть файлом из assets/ или корректной HTTPS-ссылкой.', field: 'image' };
   if (item.status !== 'published') return null;
+  if (item.type === 'playlist' && !item.episodeIds?.length) return {message:'Добавьте серии в плейлист.', field:'episodeIds'};
   if (item.type === 'article' && !item.bodyBlocks?.some(block => {
     const runs = block.type === 'list' ? block.items.flat() : block.runs || [];
     return runs.some(run => run.text.trim());
@@ -922,7 +985,7 @@ async function uploadImageFile(file, previewUrl = '') {
 }
 async function uploadStoryVideo(file, fieldName = 'storyVideoUrl') {
   if (!file || mutationBusy) return;
-  if (file.type !== 'video/mp4' || file.size > 50_000_000 || !file.size) { notice('Выберите MP4 до 50 МБ.', true); return; }
+  if (file.type !== 'video/mp4' || file.size > 100_000_000 || !file.size) { notice('Выберите MP4 до 100 МБ.', true); return; }
   const uploadId = ++storyVideoUploadId;
   const localUrl = URL.createObjectURL(file);
   const field = contentForm.elements[fieldName];
@@ -933,7 +996,7 @@ async function uploadStoryVideo(file, fieldName = 'storyVideoUrl') {
   updateSaveState();
   notice('Загружаю видео…');
   const transfer = (async () => {
-    const poster = fieldName === 'storyVideoUrl' ? await firstVideoFrame(localUrl) : null;
+    const poster = fieldName === 'storyVideoUrl' || !contentForm.elements.image.value ? await firstVideoFrame(localUrl) : null;
     if (uploadId !== storyVideoUploadId) return null;
     let result;
     if (file.size > 2_500_000) {
@@ -960,7 +1023,7 @@ async function uploadStoryVideo(file, fieldName = 'storyVideoUrl') {
     if (uploadId !== storyVideoUploadId) { localVideoUrls.delete(localUrl); URL.revokeObjectURL(localUrl); return; }
     localVideoUrls.set(result.path, localUrl);
     field.value = result.path;
-    if (fieldName === 'storyVideoUrl') {
+    if (result.image) {
       coverUploadId++;
       pendingCoverUrl = '';
       contentForm.elements.image.value = result.image;
@@ -1166,7 +1229,7 @@ $('#new-item').addEventListener('click', () => {
   if (mutationBusy) return;
   const dialog = $('#type-dialog'); dialog.returnValue = 'cancel'; dialog.showModal();
 });
-$('#type-dialog').addEventListener('close', event => { if (['article', 'story', 'video', 'audio'].includes(event.currentTarget.returnValue)) openEditor('', event.currentTarget.returnValue); });
+$('#type-dialog').addEventListener('close', event => { if (['article', 'story', 'video', 'playlist', 'audio'].includes(event.currentTarget.returnValue)) openEditor('', event.currentTarget.returnValue); });
 $('#back-list').addEventListener('click', () => showList());
 $('#item-type').addEventListener('change', updateTypeFields);
 contentForm.addEventListener('input', event => {
@@ -1279,6 +1342,35 @@ $('#rich-insert-image').addEventListener('mousedown', event => event.preventDefa
 $('#rich-insert-image').addEventListener('click', () => { rememberEditorSelection(); $('#media-dialog').showModal(); });
 $('#rich-insert-carousel').addEventListener('mousedown', event => event.preventDefault());
 $('#rich-insert-carousel').addEventListener('click', () => { rememberEditorSelection(); $('#carousel-dialog').showModal(); });
+$('#rich-insert-video').addEventListener('mousedown', event => event.preventDefault());
+$('#playlist-video-select').addEventListener('change', event => { $('#playlist-add-video').disabled = !event.target.value; });
+$('#playlist-add-video').addEventListener('click', () => {
+  const id = $('#playlist-video-select').value, ids = readEpisodeIds();
+  if (!id || ids.includes(id) || ids.length >= 200) return;
+  contentForm.elements.episodeIds.value = JSON.stringify([...ids, id]); renderEpisodeEditor(); updatePreview();
+});
+$('#playlist-episode-list').addEventListener('click', event => {
+  const button = event.target.closest('[data-episode-action]'); if (!button) return;
+  const index = Number(button.dataset.episodeIndex), ids = readEpisodeIds(), action = button.dataset.episodeAction;
+  if (action === 'remove') ids.splice(index, 1);
+  else { const next = index + (action === 'up' ? -1 : 1); if (next < 0 || next >= ids.length) return; [ids[index], ids[next]] = [ids[next], ids[index]]; }
+  contentForm.elements.episodeIds.value = JSON.stringify(ids); renderEpisodeEditor(); updatePreview();
+});
+$('#rich-insert-video').addEventListener('click', () => {
+  rememberEditorSelection();
+  const videos = content.items.filter(item => ['video', 'playlist'].includes(item.type) && item.status === 'published' && (item.mediaUrl || item.episodeIds?.length));
+  const select = $('#rich-video-id');
+  select.replaceChildren(new Option(videos.length ? 'Выберите видео' : 'Сначала опубликуйте видео', ''));
+  for (const video of videos) select.add(new Option(video.title, video.id));
+  $('#rich-video-confirm').disabled = true;
+  syncSelects(); $('#video-dialog').showModal();
+});
+$('#rich-video-id').addEventListener('change', event => { $('#rich-video-confirm').disabled = !event.target.value; });
+$('#rich-video-confirm').addEventListener('click', () => {
+  const videoId = $('#rich-video-id').value;
+  if (!content.items.some(item => item.id === videoId && ['video', 'playlist'].includes(item.type) && item.status === 'published')) return;
+  insertRichBlock({type:'video', videoId}); $('#video-dialog').close();
+});
 $('#rich-media-confirm').addEventListener('click', insertRichImage);
 $('#rich-carousel-confirm').addEventListener('click', insertRichCarousel);
 document.querySelectorAll('[data-close-dialog]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));

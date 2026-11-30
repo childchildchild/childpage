@@ -1,9 +1,12 @@
-const CACHE_NAME = 'childpage-shell-20261130-category-pages1';
+const CACHE_NAME = 'childpage-shell-20261130-playlist1';
 const SHELL = [
   './',
   'catalog',
   'catalog.js',
   'catalog.css',
+  'video-card.css',
+  'playlist.css',
+  'playlist-player.js',
   'age-landing.css',
   'assets/games/tower',
   'assets/games/tower.js',

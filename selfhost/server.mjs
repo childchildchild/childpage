@@ -14,7 +14,7 @@ const uploadDir = join(dataDir, 'assets', 'uploads');
 const port = Number(process.env.PORT || 3000);
 const cookieName = 'childpage_admin';
 const sessionAge = 12 * 60 * 60;
-const maxVideo = 50_000_000;
+const maxVideo = 100_000_000;
 const execFileAsync = promisify(execFile);
 let saveQueue = Promise.resolve();
 const loginFailures = new Map();
@@ -173,7 +173,7 @@ async function handler(req, res) {
     if (action === 'video-upload' && req.method === 'POST') {
       if (req.headers['content-type']?.split(';')[0] !== 'video/mp4') throw Object.assign(new Error('Выберите MP4.'), {status:400});
       const bytes = await body(req, maxVideo);
-      if (!validMp4(bytes)) throw Object.assign(new Error('Проверьте формат MP4 (до 50 МБ).'), {status:400});
+      if (!validMp4(bytes)) throw Object.assign(new Error('Проверьте формат MP4 (до 100 МБ).'), {status:400});
       return json(res, 200, await upload(bytes, 'mp4'));
     }
     if (action === 'image-source' && req.method === 'POST') {

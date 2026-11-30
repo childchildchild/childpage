@@ -6,6 +6,7 @@ import { materialType, relatedMaterials } from './content/related-content.mjs';
 import { normalizeTags } from './content/tags.mjs';
 import { assignSlugs } from './content/slugs.mjs';
 import { gameUrl } from './content/game-url.mjs';
+import { normalizeEpisodeIds, playlistEpisodes } from './content/playlists.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, 'dist');
@@ -21,7 +22,7 @@ for (const item of source.items) {
   if (item.category === 'comics') item.category = 'creativity';
 }
 
-const types = new Set(['article', 'story', 'video', 'audio', 'game']);
+const types = new Set(['article', 'story', 'video', 'playlist', 'audio', 'game']);
 const statuses = new Set(['draft', 'planned', 'published', 'trashed']);
 const cardTypes = new Set(['video', 'article', 'tale', 'game', 'audio']);
 const cardStatuses = new Set(['new', 'interesting']);
@@ -35,6 +36,7 @@ for (const item of source.items) {
   item.tags = normalizeTags(item.tags);
   if (item.status === 'published' && !Number.isFinite(Date.parse(item.publishedAt))) throw new Error(`Published item needs a date: ${item.id}`);
   if (item.bodyBlocks !== undefined) item.bodyBlocks = normalizeRichBlocks(item.bodyBlocks);
+  if (item.type === 'playlist') item.episodeIds = normalizeEpisodeIds(item.episodeIds);
 }
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
@@ -44,6 +46,7 @@ const safePath = value => {
   if (/^https:\/\//.test(path)) return path;
   return '';
 };
+const imageFor = item => item.image || (item.type === 'playlist' ? playlistEpisodes(item, source.items)[0]?.image || '' : '');
 const urlFor = item => item.id === 'handwashing' ? 'handwashing' : `read/${item.slug}`;
 // Built-in games open directly; their ordinary material page remains available.
 const publicUrlFor = item => item.type === 'game' && /^assets\/games\/[a-z0-9-]+$/.test(item.gameUrl || '') ? item.gameUrl : urlFor(item);
@@ -52,7 +55,7 @@ const publicItems = source.items.filter(item => item.status === 'published' || i
   id: item.id,
   slug: item.slug,
   type: item.type,
-  cardType: item.cardType || (item.type === 'article' && item.category === 'tales' ? 'tale' : cardTypes.has(item.type) ? item.type : 'article'),
+  cardType: item.cardType || (item.type === 'playlist' ? 'video' : item.type === 'article' && item.category === 'tales' ? 'tale' : cardTypes.has(item.type) ? item.type : 'article'),
   cardStatus: item.cardStatus || '',
   status: item.status,
   title: item.title,
@@ -60,7 +63,7 @@ const publicItems = source.items.filter(item => item.status === 'published' || i
   category: item.category || 'more',
   ages: item.ages || [],
   tags: item.tags,
-  image: safePath(item.image),
+  image: safePath(imageFor(item)),
   mediaUrl: item.type === 'story' ? safePath(item.mediaUrl) : '',
   label: item.label || '',
   linkedId: item.linkedId || '',
@@ -117,10 +120,19 @@ function renderRelated(item, prefix) {
   return `<section class="related-section" aria-labelledby="related-title"><header class="related-heading"><h2 id="related-title">Похожее</h2><div class="related-controls" hidden><button type="button" class="carousel-button" data-related-previous aria-label="Предыдущие материалы" aria-controls="related-track"><i class="ph-bold ph-caret-left" aria-hidden="true"></i></button><button type="button" class="carousel-button" data-related-next aria-label="Следующие материалы" aria-controls="related-track"><i class="ph-bold ph-caret-right" aria-hidden="true"></i></button></div></header><ul class="related-track" id="related-track" tabindex="0" aria-label="Похожие материалы">${cards}</ul></section>`;
 }
 
+function renderPlaylist(item, prefix) {
+  const episodes = playlistEpisodes(item, source.items);
+  if (!episodes.length) return '<p class="playlist-unavailable">Серии скоро появятся.</p>';
+  const mediaPath = value => { const path = safePath(value); return path.startsWith('assets/') ? prefix + path : path; };
+  const first = episodes[0];
+  const rows = episodes.map((episode, index) => `<li><button type="button" class="playlist-episode" data-episode-id="${escape(episode.id)}" data-src="${escape(mediaPath(episode.mediaUrl))}" data-poster="${escape(mediaPath(episode.image))}" data-title="${escape(episode.title)}" data-description="${escape(episode.description || '')}" ${index === 0 ? 'aria-current="true"' : ''}><span class="playlist-number">${index + 1}</span><span><strong>${escape(episode.title)}</strong><small>${escape(episode.description || '')}</small></span><span aria-hidden="true">▶</span></button></li>`).join('');
+  return `<section class="playlist-player" data-playlist aria-label="Просмотр серий"><video id="video-player" class="content-player" controls playsinline preload="metadata" poster="${escape(mediaPath(first.image))}" src="${escape(mediaPath(first.mediaUrl))}"></video><div class="playlist-now" aria-live="polite"><p data-episode-count>Серия 1 из ${episodes.length}</p><h2 data-episode-title>${escape(first.title)}</h2><p data-episode-description>${escape(first.description || '')}</p></div><div class="playlist-navigation"><button type="button" data-episode-prev disabled>← Предыдущая</button><button type="button" data-episode-next ${episodes.length === 1 ? 'disabled' : ''}>Следующая →</button></div><h2>Все серии</h2><ol class="playlist-episodes">${rows}</ol><p data-playlist-message role="status"></p></section>`;
+}
+
 function renderPage(item) {
-  const kind = { article: 'Статья', video: 'Видео', audio: 'Аудио', game: 'Игра' }[item.type];
+  const kind = { article: 'Статья', video: 'Видео', playlist: 'Плейлист', audio: 'Аудио', game: 'Игра' }[item.type];
   const title = escape(item.title);
-  const image = safePath(item.image);
+  const image = safePath(imageFor(item));
   const media = safePath(item.mediaUrl);
   const link = safePath(item.gameUrl);
   const prefix = item.id === 'handwashing' ? '' : '../';
@@ -128,21 +140,22 @@ function renderPage(item) {
   const blocks = item.bodyBlocks?.map(block => block.type === 'image'
     ? { ...block, src: safePath(block.src) }
     : block.type === 'carousel' ? { ...block, images: block.images.map(image => ({ ...image, src: safePath(image.src) })) } : block);
-  const body = Array.isArray(blocks) ? renderRichBody(blocks, prefix) : renderBody(item.body);
-  const photo = image ? `<img class="article-photo${item.id === 'planned-kolobok' ? ' article-photo--kolobok' : ''}" src="${escape(imageUrl)}" alt="${escape(item.imageAlt || '')}">` : '';
+  const body = Array.isArray(blocks) ? renderRichBody(blocks, prefix, published.filter(video => ['video', 'playlist'].includes(video.type)).map(video => ({...video, image:safePath(imageFor(video)), url:`/${urlFor(video)}`}))) : renderBody(item.body);
+  const photo = image && !['video', 'playlist'].includes(item.type) ? `<img class="article-photo${item.id === 'planned-kolobok' ? ' article-photo--kolobok' : ''}" src="${escape(imageUrl)}" alt="${escape(item.imageAlt || '')}">` : '';
   const photoCredit = item.image === 'assets/articles/kolobok.jpg'
     ? '<p class="article-photo-credit">Фото: <a href="https://commons.wikimedia.org/wiki/File:Kolobok_(Gingerbreadman)_and_Fox.jpg" target="_blank" rel="noopener noreferrer">Oleksiy M</a>, <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a></p>'
     : '';
   let player = '';
-  if (item.type === 'video' && media) player = `<video class="content-player" controls playsinline preload="metadata" ${image ? `poster="${escape(imageUrl)}"` : ''} src="${escape(media.startsWith('assets/') ? prefix + media : media)}"></video>`;
+  if (item.type === 'video' && media) player = `<video id="video-player" class="content-player" controls playsinline preload="metadata" ${image ? `poster="${escape(imageUrl)}"` : ''} src="${escape(media.startsWith('assets/') ? prefix + media : media)}"></video>`;
+  if (item.type === 'playlist') player = renderPlaylist(item, prefix);
   if (item.type === 'audio' && media) player = `<audio class="content-audio" controls preload="metadata" src="${escape(media.startsWith('assets/') ? prefix + media : media)}"></audio>`;
   if (item.type === 'game' && link) player = `<a class="article-home" href="${escape(link.startsWith('assets/') ? prefix + link : link)}" ${link.startsWith('https://') ? 'target="_blank" rel="noopener noreferrer"' : ''}>Открыть игру</a>`;
   return `<!doctype html>
 <html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name="color-scheme" content="light"><meta name="theme-color" content="#cbcced"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Детская"><link rel="manifest" href="${prefix}manifest.webmanifest"><link rel="apple-touch-icon" href="${prefix}assets/apple-touch-icon.png?v=20261129-icon1"><link rel="icon" type="image/png" sizes="192x192" href="${prefix}assets/icon-192.png?v=20261129-icon1"><link rel="icon" type="image/svg+xml" sizes="any" href="${prefix}assets/icon.svg?v=20261129-icon1"><script src="${prefix}preferences.js?v=20261122-1"></script><script src="${prefix}article-navigation.js?v=20261127-1"></script>
 <meta name="article:published" content="${escape(item.publishedAt)}"><meta name="article:title" content="${title}"><meta name="article:description" content="${escape(item.description || '')}"><meta name="article:image" content="${escape(image)}">
-<title>${title} — Детская страница</title><link rel="stylesheet" href="${prefix}content-page.css?v=20261129-responsive1"><link rel="stylesheet" href="${prefix}preferences.css?v=20261127-1"><link rel="stylesheet" href="${prefix}assets/phosphor/bold/style.css"><link rel="stylesheet" href="${prefix}card-badges.css?v=20261127-3"></head>
+<title>${title} — Детская страница</title><link rel="stylesheet" href="${prefix}content-page.css?v=20261130-video1"><link rel="stylesheet" href="${prefix}video-card.css?v=20261130-1"><link rel="stylesheet" href="${prefix}playlist.css?v=20261130-1"><link rel="stylesheet" href="${prefix}preferences.css?v=20261127-1"><link rel="stylesheet" href="${prefix}assets/phosphor/bold/style.css"><link rel="stylesheet" href="${prefix}card-badges.css?v=20261127-3"></head>
 <body><main class="article-page"><header class="article-header"><a class="article-back" href="/" aria-label="На главную"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5 5 20l15 15M6 20h30"/></svg></a><span>${escape(item.label || kind)}</span></header>
-<article>${photo}${photoCredit}<div class="article-body"><h1>${title}</h1><p class="article-intro">${escape(item.description || '')}</p>${player}<div class="article-text">${body}</div><a class="article-home" href="/">На главную</a>${renderRelated(item, prefix)}</div></article></main><script src="${prefix}article-carousel.js?v=20261127-2" type="module"></script><script src="${prefix}related-content.js?v=20261127-1" type="module"></script></body></html>`;
+<article>${photo}${photoCredit}<div class="article-body"><h1>${title}</h1><p class="article-intro">${escape(item.description || '')}</p>${player}<div class="article-text">${body}</div><a class="article-home" href="/">На главную</a>${renderRelated(item, prefix)}</div></article></main><script src="${prefix}playlist-player.js?v=20261130-1" type="module"></script><script src="${prefix}article-carousel.js?v=20261127-2" type="module"></script><script src="${prefix}related-content.js?v=20261127-1" type="module"></script></body></html>`;
 }
 
 await mkdir(join(dist, 'read'), { recursive: true });

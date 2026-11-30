@@ -1,0 +1,20 @@
+.playlist-player{margin:24px 0 32px;min-width:0}
+.playlist-player .content-player{width:100%;margin:0 0 18px;aspect-ratio:16/9;object-fit:contain}
+.playlist-now h2{margin:6px 0 10px;font-size:23px;line-height:1.25;overflow-wrap:anywhere}
+.playlist-now p{margin:0 0 12px;line-height:1.45;color:#595959}
+.playlist-navigation{display:flex;gap:12px;margin:20px 0 32px}
+.playlist-navigation button{flex:1;min-height:48px;border:0;border-radius:16px;padding:12px;background:#cbcced;font:700 15px/1.3 Roboto,Arial,sans-serif;color:#202d49;cursor:pointer}
+.playlist-navigation button:disabled{opacity:.45;cursor:default}
+.playlist-episodes{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.playlist-episode{display:grid;grid-template-columns:32px minmax(0,1fr) 20px;align-items:center;gap:12px;width:100%;padding:15px;border:2px solid transparent;border-radius:18px;background:#f0edf8;text-align:left;font:400 16px/1.4 Roboto,Arial,sans-serif;color:#202d49;cursor:pointer}
+.playlist-episode[aria-current=true]{border-color:#315dca;background:#e5eafa}
+.playlist-episode strong,.playlist-episode small{display:block;overflow-wrap:anywhere}
+.playlist-episode small{margin-top:4px;color:#595959;font-size:14px}
+.playlist-number{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#fffdfb;font-weight:700}
+.playlist-player button:focus-visible{outline:3px solid #315dca;outline-offset:3px}
+.playlist-editor-list{list-style:none;padding:0;display:grid;gap:10px;counter-reset:episode}
+.playlist-editor-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;border:1px solid #ded9ed;border-radius:14px;counter-increment:episode}
+.playlist-editor-list li::before{content:counter(episode) ".";font-weight:700}
+.playlist-editor-list strong{flex:1;min-width:110px;overflow-wrap:anywhere}
+.playlist-editor-list button{min-width:42px;min-height:42px;border:0;border-radius:12px;padding:8px;background:#eeebf8;cursor:pointer}
+.playlist-editor-list button:disabled{opacity:.4}
