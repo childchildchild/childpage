@@ -1,4 +1,4 @@
-const CACHE_NAME = 'childpage-shell-20261130-menu-gap1';
+const CACHE_NAME = 'childpage-shell-20261130-fixed-search1';
 const SHELL = [
   './',
   'catalog',

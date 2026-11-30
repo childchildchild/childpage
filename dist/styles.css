@@ -123,13 +123,16 @@ body.menu-open{overflow:hidden}
 .menu-header .icon-button i{font-size:32px}
 .menu-header h2{margin:0;font-size:32px;line-height:1;font-weight:700}
 .menu-body{height:calc(100% - 86px);display:flex;flex-direction:column;overflow:hidden;padding:0 18px}
-.menu-body>.menu-shortcuts{flex-shrink:0}
+.menu-content{display:contents}
+.menu-shortcuts{flex-shrink:0}
 .menu-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:max(32px,env(safe-area-inset-bottom));scrollbar-width:none;-ms-overflow-style:none}
 .menu-scroll::-webkit-scrollbar{display:none}
 @media(max-width:599px){
-  .menu-body{display:block;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none}
-  .menu-body::-webkit-scrollbar{display:none}
-  .menu-search-slot{position:sticky;top:0;z-index:2;background:var(--paper);box-shadow:0 10px 0 var(--paper)}
+  .menu-body{display:flex;flex-direction:column;overflow:hidden}
+  .menu-search-slot{position:static;flex:none;margin-bottom:10px;background:var(--paper)}
+  .menu-content{display:block;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none}
+  .menu-content::-webkit-scrollbar{display:none}
+  .menu-content>.menu-shortcuts{margin-top:0}
   .menu-scroll{overflow:visible;min-height:auto}
 }
 .menu-shortcuts{display:flex;flex-wrap:wrap;gap:6px;margin:15px 0 22px}
