@@ -1,4 +1,4 @@
-const CACHE_NAME = 'childpage-shell-20261130-cartoon-shared1';
+const CACHE_NAME = 'childpage-shell-20261130-related1';
 const SHELL = [
   './',
   'catalog',
