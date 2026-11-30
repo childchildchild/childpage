@@ -49,13 +49,7 @@ export function initPlaylistPlayer(playlist, {preview = false} = {}) {
       player.pause();viewer.hidden=true;hero.hidden=false;hero.scrollIntoView({block:'start'});
       if (!preview) { const url=new URL(location.href);url.searchParams.delete('episode');history.replaceState(null,'',url); }
     });
-    const search=playlist.querySelector('[data-cartoon-search]'), rows=episodes.map(button=>button.closest('li')), list=playlist.querySelector('.cartoon-episodes');
-    search.addEventListener('input',()=>{const query=search.value.trim().toLocaleLowerCase('ru');rows.forEach((row,index)=>{row.hidden=!`${episodes[index].dataset.title} ${episodes[index].dataset.description}`.toLocaleLowerCase('ru').includes(query);});playlist.querySelector('[data-cartoon-empty]').hidden=rows.some(row=>!row.hidden);});
-    for (const kind of ['search','sort']) {
-      const toggle=playlist.querySelector(`[data-cartoon-${kind}-toggle]`),panel=playlist.querySelector(`[data-cartoon-${kind}-panel]`);
-      toggle.addEventListener('click',()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)panel.querySelector('input,select').focus();});
-    }
-    playlist.querySelector('[data-cartoon-sort]').addEventListener('change',event=>{const ordered=event.target.value==='reverse'?[...rows].reverse():rows;list.append(...ordered);});
+
   }
 }
 

@@ -17,6 +17,11 @@ await writeFile(join(dist, 'content-tags.js'), await readFile(join(root, 'conten
 await writeFile(join(dist, 'content-slugs.js'), await readFile(join(root, 'content', 'slugs.mjs'), 'utf8'));
 await writeFile(join(dist, 'tag-suggestions.js'), (await readFile(join(root, 'content', 'tag-suggestions.mjs'), 'utf8')).replace("from './tags.mjs'", "from './content-tags.js?v=20261127-1'"));
 await writeFile(join(dist, 'cartoon-page.js'), await readFile(join(root, 'content', 'cartoon-page.mjs'), 'utf8'));
+const homeHtml = await readFile(join(dist, 'index.html'), 'utf8');
+const panelsStart = homeHtml.indexOf('  <dialog class="menu-sheet"');
+const panelsEnd = homeHtml.indexOf('  <dialog class="story-screen"', panelsStart);
+if (panelsStart < 0 || panelsEnd < 0) throw new Error('Shared site panels not found');
+const sharedPanels = homeHtml.slice(panelsStart, panelsEnd).replaceAll('src="assets/', 'src="/assets/');
 const optimizedImages = JSON.parse(await readFile(join(root, 'content', 'optimized-images.json'), 'utf8'));
 if (source.version !== 1 || !Array.isArray(source.items)) throw new Error('Invalid content/content.json');
 source.items = assignSlugs(source.items);
@@ -163,9 +168,9 @@ function renderPage(item) {
   return `<!doctype html>
 <html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name="color-scheme" content="light"><meta name="theme-color" content="#cbcced"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Детская"><link rel="manifest" href="${prefix}manifest.webmanifest"><link rel="apple-touch-icon" href="${prefix}assets/apple-touch-icon.png?v=20261129-icon1"><link rel="icon" type="image/png" sizes="192x192" href="${prefix}assets/icon-192.png?v=20261129-icon1"><link rel="icon" type="image/svg+xml" sizes="any" href="${prefix}assets/icon.svg?v=20261129-icon1"><script src="${prefix}preferences.js?v=20261122-1"></script><script src="${prefix}article-navigation.js?v=20261127-1"></script>
 <meta name="article:published" content="${escape(item.publishedAt)}"><meta name="article:title" content="${title}"><meta name="article:description" content="${escape(item.description || '')}"><meta name="article:image" content="${escape(image)}">
-<title>${title} — Детская страница</title><link rel="stylesheet" href="${prefix}content-page.css?v=20261130-video1"><link rel="stylesheet" href="${prefix}video-card.css?v=20261130-1"><link rel="stylesheet" href="${prefix}playlist.css?v=20261130-1"><link rel="stylesheet" href="${prefix}cartoon.css?v=20261130-1"><link rel="stylesheet" href="${prefix}video-player.css?v=20261130-clean-seek1"><link rel="stylesheet" href="${prefix}preferences.css?v=20261127-1"><link rel="stylesheet" href="${prefix}assets/phosphor/bold/style.css"><link rel="stylesheet" href="${prefix}assets/phosphor/fill/style.css"><link rel="stylesheet" href="${prefix}card-badges.css?v=20261127-3"></head>
+<title>${title} — Детская страница</title>${item.type === 'cartoon' ? `<link rel="stylesheet" href="${prefix}styles.css?v=20261130-shared1"><link rel="stylesheet" href="${prefix}menu-pages.css?v=20261129-menu-panels1"><script src="${prefix}content-data.js" defer></script><script src="${prefix}script.js?v=20261130-shared1" defer></script><script src="${prefix}menu-pages.js?v=20261130-shared1" defer></script>` : ''}<link rel="stylesheet" href="${prefix}content-page.css?v=20261130-video1"><link rel="stylesheet" href="${prefix}video-card.css?v=20261130-1"><link rel="stylesheet" href="${prefix}playlist.css?v=20261130-1"><link rel="stylesheet" href="${prefix}cartoon.css?v=20261130-shared1"><link rel="stylesheet" href="${prefix}video-player.css?v=20261130-clean-seek1"><link rel="stylesheet" href="${prefix}preferences.css?v=20261127-1"><link rel="stylesheet" href="${prefix}assets/phosphor/bold/style.css"><link rel="stylesheet" href="${prefix}assets/phosphor/fill/style.css"><link rel="stylesheet" href="${prefix}card-badges.css?v=20261127-3"></head>
 <body>${item.type === 'cartoon' ? renderCartoon(item, prefix) : `<main class="article-page"><header class="article-header"><a class="article-back" href="/" aria-label="На главную"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5 5 20l15 15M6 20h30"/></svg></a><span>${escape(item.label || kind)}</span></header>
-<article>${photo}${photoCredit}<div class="article-body">${['playlist','cartoon'].includes(item.type) ? player : item.type === 'video' ? player + heading : heading + player}<div class="article-text">${body}</div><a class="article-home" href="/">На главную</a>${renderRelated(item, prefix)}</div></article></main>`}<script src="${prefix}video-player.js?v=20261130-clean-seek1" type="module"></script><script src="${prefix}playlist-player.js?v=20261130-cartoon1" type="module"></script><script src="${prefix}article-carousel.js?v=20261127-2" type="module"></script><script src="${prefix}related-content.js?v=20261127-1" type="module"></script></body></html>`;
+<article>${photo}${photoCredit}<div class="article-body">${['playlist','cartoon'].includes(item.type) ? player : item.type === 'video' ? player + heading : heading + player}<div class="article-text">${body}</div><a class="article-home" href="/">На главную</a>${renderRelated(item, prefix)}</div></article></main>`}${item.type === 'cartoon' ? sharedPanels : ''}<script src="${prefix}video-player.js?v=20261130-clean-seek1" type="module"></script><script src="${prefix}playlist-player.js?v=20261130-cartoon-shared1" type="module"></script><script src="${prefix}article-carousel.js?v=20261127-2" type="module"></script><script src="${prefix}related-content.js?v=20261127-1" type="module"></script></body></html>`;
 }
 
 await mkdir(join(dist, 'read'), { recursive: true });
@@ -181,11 +186,8 @@ for (const item of published.filter(item => item.type !== 'story')) {
   }
 }
 // Keep the catalog's menu, search, and information dialogs identical to the home page.
-const homeHtml = await readFile(join(dist, 'index.html'), 'utf8');
 const catalogFile = join(dist, 'catalog.html');
 const catalogHtml = await readFile(catalogFile, 'utf8');
-const panelsStart = homeHtml.indexOf('  <dialog class="menu-sheet"');
-const panelsEnd = homeHtml.indexOf('  <dialog class="story-screen"', panelsStart);
 const startMarker = '<!-- shared-panels:start -->';
 const endMarker = '<!-- shared-panels:end -->';
 const slotStart = catalogHtml.indexOf(startMarker);

@@ -35,6 +35,7 @@ backToTop?.addEventListener('click', () => {
 });
 
 const searchScreen = document.querySelector('#search-screen');
+if (document.querySelector('[data-cartoon]')) document.querySelector('#search-back').setAttribute('aria-label','Вернуться к мультфильму');
 const searchInput = document.querySelector('#search-input');
 const sharedSearchForm = document.querySelector('.search-form');
 const menuSearchSlot = document.querySelector('#menu-search');
@@ -79,12 +80,12 @@ function animateMenuToSearch(source) {
 const normalizeSearch = value => value.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
 const searchableItems = (window.siteContent || []).filter(item => item.status === 'published' && item.type !== 'story').map(item => ({
   id: `content:${item.id}`,
-  image: item.image || '',
+  image: item.image?.startsWith('assets/') ? `/${item.image}` : item.image || '',
   kind: item.cardType === 'tale' ? 'Сказка' : ({article:'Статья', story:'Сторис', video:'Видео',playlist:'Плейлист',cartoon:'Мультфильм', audio:'Аудио', game:'Игра'}[item.type] || 'Материал'),
   title: item.title,
   description: item.description,
   text: normalizeSearch(`${item.title} ${item.description}`),
-  url: item.type === 'story' ? `/?story=${encodeURIComponent(item.id)}` : item.url,
+  url: item.type === 'story' ? `/?story=${encodeURIComponent(item.id)}` : item.url ? new URL(item.url, location.origin + '/').href : '',
 }));
 
 // Store only IDs of opened results; resolve current names, images and links from site data.

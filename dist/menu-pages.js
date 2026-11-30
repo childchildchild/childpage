@@ -179,7 +179,7 @@ document.querySelector('#install-copy-button').addEventListener('click', async (
 });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
 
 const settings = [
