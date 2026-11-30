@@ -124,9 +124,9 @@ function renderRelated(item, prefix) {
   return `<section class="related-section" aria-labelledby="related-title"><header class="related-heading"><h2 id="related-title">Похожее</h2><div class="related-controls" hidden><button type="button" class="carousel-button" data-related-previous aria-label="Предыдущие материалы" aria-controls="related-track"><i class="ph-bold ph-caret-left" aria-hidden="true"></i></button><button type="button" class="carousel-button" data-related-next aria-label="Следующие материалы" aria-controls="related-track"><i class="ph-bold ph-caret-right" aria-hidden="true"></i></button></div></header><ul class="related-track" id="related-track" tabindex="0" aria-label="Похожие материалы">${cards}</ul></section>`;
 }
 
-function renderCartoon(item, prefix) {
+function renderCartoon(item, prefix, watch = false) {
   const path = value => { const url = safePath(value); return url.startsWith('assets/') ? prefix + url : url; };
-  return renderCartoonPage(item, {episodes:playlistEpisodes(item, source.items), cover:safePath(imageFor(item)), path, related:renderRelated(item, prefix)});
+  return renderCartoonPage(item, {episodes:playlistEpisodes(item, source.items), cover:safePath(imageFor(item)), path, related:renderRelated(item, prefix), watch, watchUrl:`/watch/${item.slug}`, detailUrl:`/${urlFor(item)}`});
 }
 
 function renderPlaylist(item, prefix, heading) {
@@ -138,7 +138,7 @@ function renderPlaylist(item, prefix, heading) {
   return `<section class="playlist-player" data-playlist aria-label="Просмотр серий"><video id="video-player" class="content-player" playsinline preload="metadata" poster="${escape(mediaPath(first.image))}" src="${escape(mediaPath(first.mediaUrl))}"></video>${heading}<div class="playlist-now" aria-live="polite"><p data-episode-count>Серия 1 из ${episodes.length}</p><h2 data-episode-title>${escape(first.title)}</h2><p data-episode-description>${escape(first.description || '')}</p></div><div class="playlist-navigation"><button type="button" data-episode-prev disabled>← Предыдущая</button><button type="button" data-episode-next ${episodes.length === 1 ? 'disabled' : ''}>Следующая →</button></div><h2>Все серии</h2><ol class="playlist-episodes">${rows}</ol><p data-playlist-message role="status"></p></section>`;
 }
 
-function renderPage(item) {
+function renderPage(item, watch = false) {
   const kind = { article: 'Статья', video: 'Видео', playlist: 'Плейлист', cartoon: 'Мультфильм', audio: 'Аудио', game: 'Игра' }[item.type];
   const title = escape(item.title);
   const image = safePath(imageFor(item));
@@ -161,20 +161,25 @@ function renderPage(item) {
   if (item.type === 'audio' && media) player = `<audio class="content-audio" controls preload="metadata" src="${escape(media.startsWith('assets/') ? prefix + media : media)}"></audio>`;
   if (item.type === 'game' && link) player = `<a class="article-home" href="${escape(link.startsWith('assets/') ? prefix + link : link)}" ${link.startsWith('https://') ? 'target="_blank" rel="noopener noreferrer"' : ''}>Открыть игру</a>`;
   return `<!doctype html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name="color-scheme" content="light"><meta name="theme-color" content="#cbcced"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Детская"><link rel="manifest" href="${prefix}manifest.webmanifest"><link rel="apple-touch-icon" href="${prefix}assets/apple-touch-icon.png?v=20261129-icon1"><link rel="icon" type="image/png" sizes="192x192" href="${prefix}assets/icon-192.png?v=20261129-icon1"><link rel="icon" type="image/svg+xml" sizes="any" href="${prefix}assets/icon.svg?v=20261129-icon1"><script src="${prefix}preferences.js?v=20261122-1"></script><script src="${prefix}article-navigation.js?v=20261127-1"></script>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name="color-scheme" content="light"><meta name="theme-color" content="#cbcced"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Детская"><link rel="manifest" href="${prefix}manifest.webmanifest"><link rel="apple-touch-icon" href="${prefix}assets/apple-touch-icon.png?v=20261129-icon1"><link rel="icon" type="image/png" sizes="192x192" href="${prefix}assets/icon-192.png?v=20261129-icon1"><link rel="icon" type="image/svg+xml" sizes="any" href="${prefix}assets/icon.svg?v=20261129-icon1"><script src="${prefix}preferences.js?v=20261122-1"></script>${watch ? '' : `<script src="${prefix}article-navigation.js?v=20261127-1"></script>`}
 <meta name="article:published" content="${escape(item.publishedAt)}"><meta name="article:title" content="${title}"><meta name="article:description" content="${escape(item.description || '')}"><meta name="article:image" content="${escape(image)}">
-<title>${title} — Детская страница</title>${item.type === 'cartoon' ? `<link rel="stylesheet" href="${prefix}styles.css?v=20261130-fixed-search1">` : ''}<link rel="stylesheet" href="${prefix}content-page.css?v=20261130-related1"><link rel="stylesheet" href="${prefix}video-card.css?v=20261130-1"><link rel="stylesheet" href="${prefix}playlist.css?v=20261130-1"><link rel="stylesheet" href="${prefix}cartoon.css?v=20261201-cartoon-title1"><link rel="stylesheet" href="${prefix}video-player.css?v=20261130-clean-seek1"><link rel="stylesheet" href="${prefix}preferences.css?v=20261127-1"><link rel="stylesheet" href="${prefix}assets/phosphor/bold/style.css"><link rel="stylesheet" href="${prefix}assets/phosphor/fill/style.css"><link rel="stylesheet" href="${prefix}card-badges.css?v=20261127-3"></head>
-<body>${item.type === 'cartoon' ? renderCartoon(item, prefix) : `<main class="article-page"><header class="article-header"><a class="article-back" href="/" aria-label="На главную"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5 5 20l15 15M6 20h30"/></svg></a><span>${escape(item.label || kind)}</span></header>
-<article>${photo}${photoCredit}<div class="article-body">${['playlist','cartoon'].includes(item.type) ? player : item.type === 'video' ? player + heading : heading + player}<div class="article-text">${body}</div><a class="article-home" href="/">На главную</a>${renderRelated(item, prefix)}</div></article></main>`}<script src="${prefix}video-player.js?v=20261130-clean-seek1" type="module"></script><script src="${prefix}playlist-player.js?v=20261201-cartoon-title1" type="module"></script><script src="${prefix}article-carousel.js?v=20261127-2" type="module"></script><script src="${prefix}related-content.js?v=20261127-1" type="module"></script></body></html>`;
+<title>${title} — Детская страница</title>${item.type === 'cartoon' ? `<link rel="stylesheet" href="${prefix}styles.css?v=20261130-fixed-search1">` : ''}<link rel="stylesheet" href="${prefix}content-page.css?v=20261130-related1"><link rel="stylesheet" href="${prefix}video-card.css?v=20261130-1"><link rel="stylesheet" href="${prefix}playlist.css?v=20261130-1"><link rel="stylesheet" href="${prefix}cartoon.css?v=20261201-episode-view1"><link rel="stylesheet" href="${prefix}video-player.css?v=20261130-clean-seek1"><link rel="stylesheet" href="${prefix}preferences.css?v=20261127-1"><link rel="stylesheet" href="${prefix}assets/phosphor/bold/style.css"><link rel="stylesheet" href="${prefix}assets/phosphor/fill/style.css"><link rel="stylesheet" href="${prefix}card-badges.css?v=20261127-3"></head>
+<body>${item.type === 'cartoon' ? renderCartoon(item, prefix, watch) : `<main class="article-page"><header class="article-header"><a class="article-back" href="/" aria-label="На главную"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5 5 20l15 15M6 20h30"/></svg></a><span>${escape(item.label || kind)}</span></header>
+<article>${photo}${photoCredit}<div class="article-body">${['playlist','cartoon'].includes(item.type) ? player : item.type === 'video' ? player + heading : heading + player}<div class="article-text">${body}</div><a class="article-home" href="/">На главную</a>${renderRelated(item, prefix)}</div></article></main>`}<script src="${prefix}video-player.js?v=20261130-clean-seek1" type="module"></script><script src="${prefix}playlist-player.js?v=20261201-episode-view1" type="module"></script><script src="${prefix}article-carousel.js?v=20261127-2" type="module"></script><script src="${prefix}related-content.js?v=20261127-1" type="module"></script></body></html>`;
 }
 
 await mkdir(join(dist, 'read'), { recursive: true });
 for (const filename of await readdir(join(dist, 'read'))) {
   if (filename.endsWith('.html')) await unlink(join(dist, 'read', filename));
 }
+await mkdir(join(dist, 'watch'), {recursive:true});
+for (const filename of await readdir(join(dist, 'watch'))) {
+  if (filename.endsWith('.html')) await unlink(join(dist, 'watch', filename));
+}
 await unlink(join(dist, 'handwashing.html')).catch(error => { if (error.code !== 'ENOENT') throw error; });
 for (const item of published.filter(item => item.type !== 'story')) {
   await writeFile(join(dist, `${urlFor(item)}.html`), renderPage(item));
+  if (item.type === 'cartoon') await writeFile(join(dist, 'watch', `${item.slug}.html`), renderPage(item, true));
   if (item.id !== item.slug && item.id !== 'handwashing') {
     const target = `./${escape(item.slug)}`;
     await writeFile(join(dist, 'read', `${item.id}.html`), `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${target}"><link rel="canonical" href="${target}"><script>location.replace(${JSON.stringify(target)}+location.search+location.hash)</script><title>Переход к материалу</title></head><body><a href="${target}">Открыть материал</a></body></html>`);

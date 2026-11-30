@@ -15,6 +15,7 @@ node_modules/
 
 # Generated public content (created by node build.mjs)
 dist/read/
+dist/watch/
 dist/handwashing.html
 dist/articles-data.js
 dist/content-data.js
