@@ -10,6 +10,8 @@
 .cartoon-watch{position:absolute;z-index:1;left:50%;bottom:42px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:12px 24px;border:0;border-radius:24px;background:white;color:var(--ink);font:700 18px/1.2 Roboto,Arial,sans-serif;cursor:pointer}
 .cartoon-watch i{font-size:22px}
 .cartoon-details{position:relative;z-index:1;margin-top:-21px;padding:32px 25px 60px;border-radius:min(34px,8cqw) min(34px,8cqw) 0 0;background:var(--paper)}
+.cartoon-details:has(+.cartoon-related){padding-bottom:0}
+.cartoon-related.article-body{padding-top:0}
 .cartoon-toolbar{margin-bottom:28px}
 .cartoon-description{margin:0;white-space:pre-line;overflow-wrap:anywhere}
 .cartoon-description p{margin:0}
