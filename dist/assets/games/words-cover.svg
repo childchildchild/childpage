@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="600" viewBox="0 0 720 600">
+<defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#f7f4ff"/><stop offset="1" stop-color="#e9e4f9"/></linearGradient><linearGradient id="tile" x2="1" y2="1"><stop stop-color="#e7e1fb"/><stop offset="1" stop-color="#c6beea"/></linearGradient></defs>
+<rect width="720" height="600" fill="url(#bg)"/>
+<rect x="257" y="72" width="206" height="198" rx="38" fill="#e1d4bf"/>
+<rect x="257" y="63" width="206" height="198" rx="38" fill="#fff4df" stroke="white" stroke-width="3"/>
+<g transform="translate(300 102)"><path d="M9 57 2 6 44 29Q60 21 76 29L118 6 111 57Q131 126 60 135-11 126 9 57" fill="#ffbe75"/><path d="m12 22 25 15-20 14Zm96 0L83 37l20 14Z" fill="#eea6a4"/><path d="m47 93 13 9 13-9" fill="#bf897e"/><path d="M60 102v11m0 0-13 5m13-5 13 5" stroke="#665159" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M35 71v9m50-9v9" stroke="#665159" stroke-width="6" stroke-linecap="round"/><path d="m6 91 25 4m-22 8 23-1m82-11-25 4m22 8-23-1" stroke="#e39b6d" stroke-width="4" stroke-linecap="round"/></g>
+<g fill="#fffdfb" stroke="#c8c1e6" stroke-width="3"><rect x="204" y="303" width="92" height="92" rx="17"/><rect x="314" y="303" width="92" height="92" rx="17"/><rect x="424" y="303" width="92" height="92" rx="17"/></g>
+<g fill="url(#tile)" stroke="#fffdfb" stroke-width="3"><rect x="260" y="440" width="92" height="92" rx="17" transform="rotate(-8 306 486)"/><rect x="370" y="440" width="92" height="92" rx="17" transform="rotate(7 416 486)"/></g>
+<g font-family="Arial,sans-serif" font-weight="700" font-size="58" text-anchor="middle" fill="#315dca"><text x="250" y="370">К</text><text x="360" y="370">О</text><text x="470" y="370">Т</text><text x="306" y="507" fill="#686080">А</text><text x="416" y="507" fill="#686080">М</text></g>
+</svg>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#efedfb">
+  <title>Блок Бласт — Детская страница</title>
+  <link rel="stylesheet" href="../phosphor/bold/style.css">
+  <link rel="stylesheet" href="games.css?v=20261130-full-background1">
+  <link rel="stylesheet" href="blocks.css?v=20261130-cell-layer1">
+  <script type="module" src="blocks.js?v=20261130-cell-layer1"></script>
+</head>
+<body>
+  <main class="game-page blocks-page">
+    <header class="game-header blocks-header">
+      <a class="game-back" href="../../catalog?category=games" aria-label="Назад к играм"><i class="ph-bold ph-arrow-left" aria-hidden="true"></i></a>
+      <h1>Блок Бласт</h1>
+      <div class="game-controls">
+        <button class="game-pause" id="blocks-sound" type="button" aria-label="Включить звук" aria-pressed="false"><i class="ph-bold ph-speaker-slash" aria-hidden="true"></i></button>
+        <button class="game-pause" id="blocks-pause" type="button" aria-label="Пауза" aria-pressed="false"><i class="ph-bold ph-pause" aria-hidden="true"></i></button>
+      </div>
+    </header>
+    <div class="blocks-layout">
+      <div class="blocks-stats"><span>Счёт <b id="blocks-score">0</b></span><span><i class="ph-bold ph-trophy" aria-hidden="true"></i> Рекорд <b id="blocks-best">0</b></span></div>
+      <div class="blocks-board" id="blocks-board" role="group" aria-label="Поле 8 на 8 клеток"></div>
+      <p class="game-sr" id="blocks-message">Собери полный ряд или столбец</p>
+      <div class="blocks-tray" id="blocks-tray" role="group" aria-label="Три фигуры для размещения"></div>
+    </div>
+    <div class="flight-overlay blocks-overlay" id="blocks-overlay" hidden>
+      <section class="flight-message" aria-labelledby="blocks-title">
+        <h2 id="blocks-title">Передохнём?</h2>
+        <p id="blocks-text">Блоки подождут. Продолжай, когда захочешь.</p>
+        <button class="game-primary" id="blocks-action" type="button">Продолжить</button>
+      </section>
+    </div>
+    <p class="game-sr" id="blocks-announcement" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>
