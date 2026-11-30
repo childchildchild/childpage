@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex,nofollow">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'">
   <title>Управление сайтом — Детская страница</title>
-  <link rel="stylesheet" href="admin.css?v=20261129-1"><link rel="stylesheet" href="../video-card.css?v=20261130-1"><link rel="stylesheet" href="../playlist.css?v=20261130-1"><link rel="stylesheet" href="../cartoon.css?v=20261201-cartoon-carousel1">
+  <link rel="stylesheet" href="admin.css?v=20261129-1"><link rel="stylesheet" href="../video-card.css?v=20261130-1"><link rel="stylesheet" href="../playlist.css?v=20261130-1"><link rel="stylesheet" href="../cartoon.css?v=20261201-cartoon-meta1">
   <link rel="stylesheet" href="crop.css?v=20261127-1">
   <link rel="stylesheet" href="../assets/phosphor/bold/style.css">
   <link rel="stylesheet" href="../card-badges.css?v=20261127-3">
@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="editor-preview-layout.css?v=20261127-2">
   <link rel="stylesheet" href="emoji-picker.css?v=20261127-1">
   <link rel="stylesheet" href="rich-editor-improvements.css?v=20261127-2">
-  <script src="admin.js?v=20261201-cartoon-carousel1" type="module"></script>
+  <script src="admin.js?v=20261201-cartoon-meta1" type="module"></script>
 </head>
 <body>
   <div id="admin-loading" class="admin-loading" role="status">Загружаю панель…</div>
@@ -79,8 +79,8 @@
             <fieldset class="age-choices"><legend>Для кого</legend><label><input type="checkbox" name="ages" value="0-3"> 0–3 года</label><label><input type="checkbox" name="ages" value="4-12"> 4–12 лет</label><label><input type="checkbox" name="ages" value="13+"> 13+ лет</label></fieldset>
             <div class="tag-field" id="tags-field"><label for="tags-entry">Темы материала</label><div class="tag-entry-area"><div class="tag-control"><span class="tag-chips"></span><input id="tags-entry" maxlength="500" placeholder="Например, собаки" autocomplete="off" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tags-options" aria-describedby="tags-help tags-error"><input type="hidden" name="tags"></div><div id="tags-options" class="tag-autocomplete" role="listbox" aria-label="Существующие темы" hidden></div></div><div class="tag-meta"><small id="tags-help">Напишите тему и нажмите запятую или Enter. Лучше 3–5 тем для «Похожего».</small><small class="tag-count">0 / 10</small></div><p id="tags-error" class="tag-error" role="alert" hidden></p><div class="tag-suggestions" hidden><div class="tag-suggestions-heading"><span>Подходящие темы</span><small>По названию и тексту</small></div><div class="tag-suggestions-list"></div></div><span class="tag-feedback sr-only" role="status" aria-live="polite"></span></div>
             </section><section class="form-section"><h3 class="section-heading"><span>2</span><b id="cover-section-title">Обложка и оформление</b></h3><p class="section-description">Так материал будет выглядеть в подборке.</p><div class="image-row"><div id="image-preview" class="image-preview" tabindex="0" role="button" aria-label="Выбрать обложку. Нажмите Enter или перетащите изображение сюда">Перетащите фото сюда</div><div class="image-controls"><label data-for="article video playlist cartoon audio game">Обложка или фото<input name="image" placeholder="assets/... или https://..."></label><div class="image-actions"><label class="upload-label"><span id="image-upload-label">Загрузить фото</span><input id="image-upload" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif"></label><button id="crop-cover" type="button" class="secondary">Кадрировать</button></div><small id="image-upload-hint">Перетащите JPG, PNG, WebP, AVIF или GIF на область обложки. До 2,5 МБ.</small></div></div>
-            <input type="hidden" name="imageAlt">
             <label data-for="article story">Надзаголовок<input name="label" maxlength="80" placeholder="Например, Полезный совет"></label>
+            <input type="hidden" name="imageAlt">
             <label data-for="article video playlist cartoon audio game">Значок типа на карточке<select name="cardType"><option value="">По формату материала</option><option value="video">Видео</option><option value="article">Статья</option><option value="tale">Сказка</option><option value="game">Игра</option><option value="audio">Слушать</option></select></label>
             <label data-for="article video playlist cartoon audio game">Наклейка на карточке<select name="cardStatus"><option value="">Без наклейки</option><option value="new">Новое</option><option value="interesting">Интересно</option></select></label>
             </section><section class="form-section"><h3 class="section-heading"><span>3</span>Содержимое</h3><p class="section-description">Текст или ссылка на материал, который откроет посетитель.</p><div class="rich-editor-field" data-for="article">
@@ -109,7 +109,6 @@
               <textarea name="body" hidden></textarea>
               <small>Выделите фрагмент и выберите формат. Фото, GIF и карусель можно вставить из файла или по HTTPS-ссылке.</small>
             </div>
-            <label data-for="cartoon">Подпись под названием<input name="label" maxlength="80" placeholder="Мультфильм"><small>Количество серий добавится автоматически.</small></label>
             <input name="storyVideoUrl" type="hidden">
             <section id="cartoon-editor" data-for="cartoon" aria-labelledby="cartoon-editor-title"><h3 id="cartoon-editor-title">Серии мультфильма</h3><p>Добавляйте серии прямо здесь: название, описание и видео для каждой. Порядок серий можно изменить стрелками.</p><input name="episodes" type="hidden" value="[]"><div data-cartoon-editor-list></div><p data-cartoon-no-episodes>Серий пока нет.</p><button type="button" class="secondary" data-cartoon-add><i class="ph-bold ph-plus" aria-hidden="true"></i> Добавить серию</button></section>
             <section class="playlist-editor" data-for="playlist" aria-labelledby="playlist-editor-title"><h3 id="playlist-editor-title">Серии плейлиста</h3><p>Сначала загрузите и опубликуйте каждую серию как видео. Затем добавьте их сюда и расставьте по порядку.</p><input name="episodeIds" type="hidden" value="[]"><label>Добавить серию<select id="playlist-video-select"><option value="">Выберите видео</option></select></label><button id="playlist-add-video" type="button" class="secondary">Добавить в плейлист</button><ol id="playlist-episode-list" class="playlist-editor-list"></ol><p id="playlist-no-episodes">Серии пока не добавлены.</p></section>

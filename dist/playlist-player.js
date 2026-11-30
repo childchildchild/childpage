@@ -1,5 +1,47 @@
 import {initVideoPlayer} from './video-player.js?v=20261130-clean-seek1';
 import {enableMouseDrag} from './carousel-drag.js?v=20261127-1';
+
+const durationCache = new Map();
+function videoDuration(source, document) {
+  const url = new URL(source, document.baseURI).href;
+  if (!durationCache.has(url)) durationCache.set(url, new Promise(resolve => {
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    video.muted = true;
+    const finish = () => {
+      clearTimeout(timer);
+      video.removeEventListener('loadedmetadata', finish);
+      video.removeEventListener('error', finish);
+      const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : null;
+      video.removeAttribute('src');
+      video.load();
+      resolve(duration);
+    };
+    const timer = setTimeout(finish, 15000);
+    video.addEventListener('loadedmetadata', finish);
+    video.addEventListener('error', finish);
+    video.src = url;
+    video.load();
+  }));
+  return durationCache.get(url);
+}
+
+async function showCartoonDuration(playlist, episodes) {
+  const badge = playlist.querySelector('[data-cartoon-duration]');
+  const remaining = [...episodes], durations = [];
+  // Limit metadata requests when a cartoon contains many episodes.
+  await Promise.all(Array.from({length: Math.min(3, remaining.length)}, async () => {
+    while (remaining.length) {
+      const episode = remaining.shift();
+      durations.push(await videoDuration(episode.dataset.src, playlist.ownerDocument));
+    }
+  }));
+  if (!durations.length || durations.some(duration => duration === null)) return;
+  badge.textContent = `${Math.max(1, Math.ceil(durations.reduce((sum, duration) => sum + duration, 0) / 60))} мин`;
+  badge.setAttribute('aria-label', `Общая длительность: ${badge.textContent}`);
+  badge.hidden = false;
+}
+
 export function initPlaylistPlayer(playlist, {preview = false} = {}) {
   if (!playlist) return;
   const player = playlist.querySelector('video');
@@ -43,6 +85,7 @@ export function initPlaylistPlayer(playlist, {preview = false} = {}) {
   const requested = preview ? -1 : episodes.findIndex(row => row.dataset.episodeId === new URLSearchParams(location.search).get('episode'));
   select(requested >= 0 ? requested : 0);
   if (viewer) {
+    showCartoonDuration(playlist, episodes);
     const description=playlist.querySelector('.cartoon-description'),expand=playlist.querySelector('[data-description-toggle]');
     const updateDescription=()=>{const text=description.querySelector('p');expand.hidden=expand.getAttribute('aria-expanded')!=='true'&&text.scrollHeight<=text.clientHeight+1;};
     expand.addEventListener('click',()=>{const expanded=expand.getAttribute('aria-expanded')!=='true';expand.setAttribute('aria-expanded',String(expanded));description.classList.toggle('is-collapsed',!expanded);expand.textContent=expanded?'Свернуть':'Подробнее';updateDescription();});
