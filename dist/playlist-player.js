@@ -1,4 +1,5 @@
 import {initVideoPlayer} from './video-player.js?v=20261130-clean-seek1';
+import {enableMouseDrag} from './carousel-drag.js?v=20261127-1';
 export function initPlaylistPlayer(playlist, {preview = false} = {}) {
   if (!playlist) return;
   const player = playlist.querySelector('video');
@@ -42,6 +43,19 @@ export function initPlaylistPlayer(playlist, {preview = false} = {}) {
   const requested = preview ? -1 : episodes.findIndex(row => row.dataset.episodeId === new URLSearchParams(location.search).get('episode'));
   select(requested >= 0 ? requested : 0);
   if (viewer) {
+    const description=playlist.querySelector('.cartoon-description'),expand=playlist.querySelector('[data-description-toggle]');
+    const updateDescription=()=>{const text=description.querySelector('p');expand.hidden=expand.getAttribute('aria-expanded')!=='true'&&text.scrollHeight<=text.clientHeight+1;};
+    expand.addEventListener('click',()=>{const expanded=expand.getAttribute('aria-expanded')!=='true';expand.setAttribute('aria-expanded',String(expanded));description.classList.toggle('is-collapsed',!expanded);expand.textContent=expanded?'Свернуть':'Подробнее';updateDescription();});
+    new ResizeObserver(updateDescription).observe(description);
+    playlist.ownerDocument.defaultView.requestAnimationFrame(updateDescription);
+    playlist.ownerDocument.fonts?.ready.then(updateDescription);
+    const track=playlist.querySelector('.cartoon-episodes'),railControls=playlist.querySelector('[data-series-controls]'),railPrev=playlist.querySelector('[data-series-prev]'),railNext=playlist.querySelector('[data-series-next]');
+    enableMouseDrag(track);
+    const updateRail=()=>{const max=track.scrollWidth-track.clientWidth;railControls.hidden=max<2;railPrev.disabled=track.scrollLeft<2;railNext.disabled=track.scrollLeft>=max-2;};
+    const moveRail=direction=>{const card=track.firstElementChild;if(!card)return;track.scrollBy({left:(card.getBoundingClientRect().width+parseFloat(getComputedStyle(track).gap))*direction,behavior:playlist.ownerDocument.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});};
+    railPrev.addEventListener('click',()=>moveRail(-1));railNext.addEventListener('click',()=>moveRail(1));track.addEventListener('scroll',updateRail,{passive:true});
+    track.addEventListener('keydown',event=>{if(event.target===track&&['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();moveRail(event.key==='ArrowLeft'?-1:1);}});
+    new ResizeObserver(updateRail).observe(track);updateRail();
     if (requested >= 0) showViewer();
     else if (!preview) { const url = new URL(location.href); url.searchParams.delete('episode'); history.replaceState(null,'',url); }
     playlist.querySelector('[data-cartoon-watch]').addEventListener('click',()=>select(0,true));

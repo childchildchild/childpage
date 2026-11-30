@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex,nofollow">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'">
   <title>Управление сайтом — Детская страница</title>
-  <link rel="stylesheet" href="admin.css?v=20261129-1"><link rel="stylesheet" href="../video-card.css?v=20261130-1"><link rel="stylesheet" href="../playlist.css?v=20261130-1"><link rel="stylesheet" href="../cartoon.css?v=20261201-simple-episodes1">
+  <link rel="stylesheet" href="admin.css?v=20261129-1"><link rel="stylesheet" href="../video-card.css?v=20261130-1"><link rel="stylesheet" href="../playlist.css?v=20261130-1"><link rel="stylesheet" href="../cartoon.css?v=20261201-cartoon-carousel1">
   <link rel="stylesheet" href="crop.css?v=20261127-1">
   <link rel="stylesheet" href="../assets/phosphor/bold/style.css">
   <link rel="stylesheet" href="../card-badges.css?v=20261127-3">
@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="editor-preview-layout.css?v=20261127-2">
   <link rel="stylesheet" href="emoji-picker.css?v=20261127-1">
   <link rel="stylesheet" href="rich-editor-improvements.css?v=20261127-2">
-  <script src="admin.js?v=20261201-simple-episodes1" type="module"></script>
+  <script src="admin.js?v=20261201-cartoon-carousel1" type="module"></script>
 </head>
 <body>
   <div id="admin-loading" class="admin-loading" role="status">Загружаю панель…</div>
@@ -109,6 +109,7 @@
               <textarea name="body" hidden></textarea>
               <small>Выделите фрагмент и выберите формат. Фото, GIF и карусель можно вставить из файла или по HTTPS-ссылке.</small>
             </div>
+            <label data-for="cartoon">Подпись под названием<input name="label" maxlength="80" placeholder="Мультфильм"><small>Количество серий добавится автоматически.</small></label>
             <input name="storyVideoUrl" type="hidden">
             <section id="cartoon-editor" data-for="cartoon" aria-labelledby="cartoon-editor-title"><h3 id="cartoon-editor-title">Серии мультфильма</h3><p>Добавляйте серии прямо здесь: название, описание и видео для каждой. Порядок серий можно изменить стрелками.</p><input name="episodes" type="hidden" value="[]"><div data-cartoon-editor-list></div><p data-cartoon-no-episodes>Серий пока нет.</p><button type="button" class="secondary" data-cartoon-add><i class="ph-bold ph-plus" aria-hidden="true"></i> Добавить серию</button></section>
             <section class="playlist-editor" data-for="playlist" aria-labelledby="playlist-editor-title"><h3 id="playlist-editor-title">Серии плейлиста</h3><p>Сначала загрузите и опубликуйте каждую серию как видео. Затем добавьте их сюда и расставьте по порядку.</p><input name="episodeIds" type="hidden" value="[]"><label>Добавить серию<select id="playlist-video-select"><option value="">Выберите видео</option></select></label><button id="playlist-add-video" type="button" class="secondary">Добавить в плейлист</button><ol id="playlist-episode-list" class="playlist-editor-list"></ol><p id="playlist-no-episodes">Серии пока не добавлены.</p></section>
