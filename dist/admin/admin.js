@@ -734,6 +734,7 @@ function updatePreview() {
   else imagePreview.textContent = 'Нет изображения';
 }
 async function openEditor(id = '', type = 'article', force = false) {
+  if (!id && type === 'game') return;
   if (!force && !(await allowNavigation())) return;
   if (!force) { clearTimeout(noticeTimer); $('#notice').classList.remove('show', 'error'); }
   if (!editorOpen()) listScrollY = window.scrollY;
@@ -744,6 +745,8 @@ async function openEditor(id = '', type = 'article', force = false) {
   previewMode = 'card';
   const item = content.items.find(record => record.id === id) || { type, status: 'draft', ages: [] };
   contentForm.reset();
+  const gameOption = contentForm.elements.type.querySelector('option[value="game"]');
+  gameOption.hidden = gameOption.disabled = item.type !== 'game' || !id;
   for (const key of ['type', 'category', 'title', 'description', 'image', 'imageAlt', 'label', 'cardType', 'cardStatus', 'body', 'mediaUrl', 'gameUrl', 'linkedId']) {
     if (item[key] !== undefined && contentForm.elements[key]) contentForm.elements[key].value = item[key];
   }
@@ -806,6 +809,7 @@ function validMaterialUrl(value, mp4 = false) {
   try { return new URL(value).protocol === 'https:'; } catch { return false; }
 }
 function validateItem(item) {
+  if (item.type === 'game' && !content.items.some(record => record.id === currentId && record.type === 'game')) return { message: 'Добавлять игры через админку нельзя.', field: 'type' };
   try { item.tags = normalizeTags(item.tags); }
   catch (error) { return { message: error.message, field: 'tags' }; }
   if (!['published', 'planned'].includes(item.status)) return null;
@@ -1162,7 +1166,7 @@ $('#new-item').addEventListener('click', () => {
   if (mutationBusy) return;
   const dialog = $('#type-dialog'); dialog.returnValue = 'cancel'; dialog.showModal();
 });
-$('#type-dialog').addEventListener('close', event => { if (event.currentTarget.returnValue !== 'cancel' && labels[event.currentTarget.returnValue]) openEditor('', event.currentTarget.returnValue); });
+$('#type-dialog').addEventListener('close', event => { if (['article', 'story', 'video', 'audio'].includes(event.currentTarget.returnValue)) openEditor('', event.currentTarget.returnValue); });
 $('#back-list').addEventListener('click', () => showList());
 $('#item-type').addEventListener('change', updateTypeFields);
 contentForm.addEventListener('input', event => {

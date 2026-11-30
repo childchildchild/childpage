@@ -1,3 +1,4 @@
+import { showGameTutorial } from './game-tutorial.mjs?v=20261130-tutorial4';
 import { createBlocks, canPlace, placeBlock } from './blocks-world.mjs?v=20261130-line-score1';
 import { createGameAudio } from './game-audio.mjs';
 
@@ -325,3 +326,5 @@ window.addEventListener('pagehide',pause);
 window.addEventListener('resize',cancelDrag);
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(()=>{});
+
+showGameTutorial('blocks', () => { resume(); pieces[0]?.focus({preventScroll:true}); });

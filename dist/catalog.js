@@ -1,7 +1,6 @@
 const params = new URLSearchParams(location.search);
 let category = params.get('category') || 'all';
 const names = { all: 'Все материалы', cartoons: 'Мультики', games: 'Игры', for_all: 'Интересно всем', tales: 'Сказки на ночь', medicine: 'Медицина', comics: 'Комиксы', help_ideas: 'Полезные советы', techno: 'Технологии', history_russia: 'История России', music: 'Музыка', logic: 'Логика', animals: 'Животные', more: 'Больше' };
-const kinds = { article: 'Статья', story: 'Сторис', video: 'Видео', audio: 'Аудио', game: 'Игра' };
 if (!Object.hasOwn(names, category)) category = 'all';
 const isCategoryPage = category !== 'all' && category !== 'more';
 document.querySelector('.catalog-controls').hidden = isCategoryPage;
@@ -152,11 +151,10 @@ function render() {
   const age = ageFilter.value;
   let type = typeFilter.value;
   const landing = (category === 'all' || category === 'more') ? ageLanding[age] : null;
-  if (landing && type === 'story') {
+  if (type === 'story') {
     type = 'all';
     typeFilter.value = 'all';
   }
-  for (const button of formatOptions.children) button.hidden = Boolean(landing && button.dataset.format === 'story');
   syncFilters();
   syncAgeFormat();
   if (landing) document.documentElement.dataset.agePage = landing.theme;
@@ -178,19 +176,18 @@ function render() {
     else url.searchParams.set(key, value);
   }
   history.replaceState(null, '', url);
-  const available = (window.siteContent || []).filter(item => item.status === 'published' && (category === 'all' || category === 'more' || item.category === category) && (!landing || item.type !== 'story'));
+  const available = (window.siteContent || []).filter(item => item.status === 'published' && item.type !== 'story' && (category === 'all' || category === 'more' || item.category === category));
   const items = available.filter(item => (age === 'all' || !item.ages?.length || item.ages.includes(age)) && matchesFormat(item, type)).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   for (const item of items) {
     const card = document.createElement('article'); card.className = 'catalog-card';
-    const link = document.createElement('a'); link.href = item.type === 'story' ? `/?story=${encodeURIComponent(item.id)}` : item.url;
+    const link = document.createElement('a'); link.href = item.url;
     const visual = document.createElement('div'); visual.className = 'catalog-image';
     if (item.image) { const image = document.createElement('img'); image.src = item.image; image.alt = ''; image.loading = 'lazy'; visual.append(image); }
     else visual.textContent = 'Ожидается изображение';
-    const kind = document.createElement('span'); kind.className = 'catalog-kind'; kind.textContent = kinds[item.type];
-    if (item.type !== 'story') window.childpageCardBadges.decorate(visual, item);
+    window.childpageCardBadges.decorate(visual, item);
     const title = document.createElement('h2'); title.textContent = item.title;
     const description = document.createElement('p'); description.textContent = item.description;
-    link.append(visual, ...(item.type === 'story' ? [kind] : []), title, description); card.append(link); grid.append(card);
+    link.append(visual, title, description); card.append(link); grid.append(card);
   }
   document.querySelector('#catalog-empty').hidden = items.length > 0;
   document.querySelector('#catalog-empty-message').textContent = isCategoryPage

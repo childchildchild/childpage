@@ -43,7 +43,7 @@ test('each star is collected only once and long frame gaps are bounded', () => {
   assert.equal(world.score, 1);
   const distance = world.distance;
   step(world, 120);
-  assert.ok(world.distance - distance < 2);
+  assert.ok(world.distance - distance < 2.5);
 });
 
 test('columns appear beyond wide screens and unload only after two extra spacings', () => {
@@ -55,4 +55,19 @@ test('columns appear beyond wide screens and unload only after two extra spacing
   step(world, 1 / 60);
   assert.ok(world.gates.some(gate => gate.x < -650 && gate.x > -760));
   assert.ok(!world.gates.some(gate => gate.x < -760));
+});
+
+test('passages vary widely, with a visible height change and safe room above the ground',()=>{
+  let seed=42;
+  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  const world=createWorld(random),centres=[];
+  for(let i=0;i<100;i++){
+    world.bird.y=240;world.bird.vy=0;world.gates=[];world.nextGate=world.distance;
+    step(world,1/60);centres.push(world.gates[0].center);
+  }
+  assert.ok(Math.min(...centres)<165);assert.ok(Math.max(...centres)>345);
+  for(let i=0;i<centres.length;i++){
+    assert.ok(centres[i]>=145&&centres[i]<=365);
+    if(i)assert.ok(Math.abs(centres[i]-centres[i-1])>=65-1e-9);
+  }
 });

@@ -1,3 +1,4 @@
+import { showGameTutorial } from './game-tutorial.mjs?v=20261130-tutorial4';
 import { createMemory, reveal, closeUnmatched } from './memory-world.mjs';
 import { createGameAudio } from './game-audio.mjs';
 
@@ -100,3 +101,5 @@ window.addEventListener('pagehide', () => {
 });
 restart();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(() => {});
+
+showGameTutorial('memory', () => buttons[0]?.focus({preventScroll:true}));

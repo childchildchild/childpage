@@ -10,7 +10,7 @@ export const colors = [
 function addBalloon(world, y = 1.04) {
   const id = world.nextId++;
   const color = colors[Math.floor(world.random() * colors.length)];
-  world.balloons.push({ id, x: ((id - 1) % 4 + .5) / 4, y, speed: .13 + world.random() * .04, phase: world.random() * Math.PI * 2, ...color });
+  world.balloons.push({ id, x: ((id - 1) % 4 + .5) / 4, y, speed: .1 + world.random() * .03, phase: world.random() * Math.PI * 2, ...color });
 }
 
 export function createBalloons(random = Math.random) {

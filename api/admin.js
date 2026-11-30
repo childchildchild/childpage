@@ -91,6 +91,13 @@ export function validMaterialUrl(value, mp4 = false) {
   }
   try { return new URL(value).protocol === 'https:'; } catch { return false; }
 }
+export function assertNoNewGames(content, previous) {
+  const existingGames = new Set(previous.items.filter(item => item.type === 'game').map(item => item.id));
+  if (content.items.some(item => item.type === 'game' && !existingGames.has(item.id))) {
+    throw Object.assign(new Error('Добавлять игры через админку нельзя.'), {status: 400});
+  }
+}
+
 export async function validate(input) {
   const { hasRichText, normalizeRichBlocks } = await import('../content/rich-content.mjs');
   const { normalizeTags } = await import('../content/tags.mjs');

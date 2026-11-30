@@ -29,6 +29,14 @@ try {
   assert.equal(get.status,200);
   const {content,sha} = await get.json();
   assert.equal(sha.length,40);
+  for (const item of [
+    {id:'forbidden-new-game', type:'game', status:'draft'},
+    {...content.items.find(item => item.type !== 'game'), type:'game', status:'draft'},
+  ]) {
+    const attempted = {version:1, items:content.items.filter(record => record.id !== item.id).concat(item)};
+    const rejected = await fetch(`${base}?action=save`,{method:'POST',headers:{Cookie:cookie,'Content-Type':'application/json','Origin':`http://127.0.0.1:${port}`},body:JSON.stringify({content:attempted,sha})});
+    assert.equal(rejected.status,400,await rejected.text());
+  }
   content.items[0].description += ' проверка';
   const save = await fetch(`${base}?action=save`,{method:'POST',headers:{Cookie:cookie,'Content-Type':'application/json','Origin':`http://127.0.0.1:${port}`},body:JSON.stringify({content,sha})});
   assert.equal(save.status,200,await save.text());

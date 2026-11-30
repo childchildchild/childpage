@@ -1,4 +1,5 @@
-import { createBalloons, advanceBalloons, popBalloon } from './balloons-world.mjs?v=20261130-progress1';
+import { showGameTutorial } from './game-tutorial.mjs?v=20261130-tutorial4';
+import { createBalloons, advanceBalloons, popBalloon } from './balloons-world.mjs?v=20261130-speed2';
 import { createGameAudio } from './game-audio.mjs';
 
 const page = document.querySelector('.balloons-page');
@@ -159,3 +160,5 @@ new ResizeObserver(() => {
 }).observe(field);
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(() => {});
+
+showGameTutorial('balloons', resume);

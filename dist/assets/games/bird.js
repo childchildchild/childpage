@@ -1,4 +1,5 @@
-import { createWorld, flap, step } from './bird-world.mjs?v=20261130-columns1';
+import { showGameTutorial } from './game-tutorial.mjs?v=20261130-tutorial4';
+import { createWorld, flap, step } from './bird-world.mjs?v=20261130-heights1';
 import { palette, bird, birdUp, cloud, star, sun } from './pixel-art.mjs';
 import { createGameAudio } from './game-audio.mjs';
 
@@ -171,3 +172,5 @@ new ResizeObserver(() => {
   paint();
 }).observe(canvas);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(() => {});
+
+showGameTutorial('bird', () => startButton.click());

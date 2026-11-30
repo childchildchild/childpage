@@ -5,7 +5,7 @@ import {join, dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {fetchImage, validImageBytes, validate} from '../api/admin.js';
+import {fetchImage, validImageBytes, validate, assertNoNewGames} from '../api/admin.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = resolve(process.env.KIDSPAGE_DATA_DIR || join(root, 'site-data'));
@@ -154,6 +154,7 @@ async function handler(req, res) {
       return json(res, 200, await locked(async () => {
         const previous = await currentContent();
         if (input.sha !== previous.sha) throw Object.assign(new Error('Материалы изменились в другой вкладке. Обновите список и повторите правку.'), {status:409});
+        assertNoNewGames(updated, previous.content);
         const bytes = Buffer.from(JSON.stringify(updated, null, 2) + '\n');
         await atomicWrite(contentFile, bytes);
         try { await build(); }

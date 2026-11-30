@@ -1,6 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validImageBytes, validStoryVideoBytes, validate, validMaterialUrl } from './admin.js';
+import { validImageBytes, validStoryVideoBytes, validate, validMaterialUrl, assertNoNewGames } from './admin.js';
+
+test('admin rejects new games and converting materials to games, but allows existing game edits', () => {
+  const game = {id: 'existing-game', type: 'game', title: 'Game'};
+  const article = {id: 'existing-article', type: 'article'};
+  const previous = {items: [game, article]};
+  assert.doesNotThrow(() => assertNoNewGames({items: [{...game, title: 'Updated'}, article]}, previous));
+  assert.doesNotThrow(() => assertNoNewGames({items: [article]}, previous));
+  for (const item of [{id: 'new-game', type: 'game', status: 'draft'}, {...article, type: 'game'}]) {
+    assert.throws(() => assertNoNewGames({items: [game, item]}, previous), {status: 400});
+  }
+});
 
 test('preserves the newly opened categories when saving materials', async () => {
   for (const category of ['comics', 'help_ideas', 'techno', 'history_russia', 'music', 'logic', 'animals']) {

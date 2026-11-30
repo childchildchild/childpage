@@ -5,11 +5,11 @@ import { createWords, chooseLetter, nextLetter, advanceWord } from '../dist/asse
 
 const entries = JSON.parse(await readFile(new URL('../dist/assets/games/words-data.json', import.meta.url), 'utf8'));
 
-test('editable data has twenty unique simple words, each bank contains its letters and 2–3 extras', () => {
-  assert.equal(entries.length, 20);
+test('editable data has 75 unique simple words, each bank contains its letters and 2–3 extras', () => {
+  assert.equal(entries.length, 75);
   const state = createWords(entries, () => .4);
-  assert.equal(new Set(state.order.map(entry => entry.word)).size, 20);
-  for (let i = 0; i < 20; i++) {
+  assert.equal(new Set(state.order.map(entry => entry.word)).size, 75);
+  for (let i = 0; i < entries.length; i++) {
     const word = state.current.word;
     assert.match(word, /^[А-ЯЁ]{3,6}$/);
     assert.ok(state.bank.length >= word.length + 2 && state.bank.length <= word.length + 3);
@@ -60,7 +60,7 @@ test('each round visits all words once, and a new cycle avoids an immediate repe
     while (!state.complete) chooseLetter(state, state.bank.find(token => token.letter === nextLetter(state) && !state.used.includes(token.id)).id);
     advanceWord(state);
   }
-  assert.equal(new Set(visited).size, 20);
+  assert.equal(new Set(visited).size, entries.length);
   assert.equal(state.round, 0);
   assert.notEqual(state.current.word, visited.at(-1));
 });

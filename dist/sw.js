@@ -1,4 +1,4 @@
-const CACHE_NAME = 'childpage-shell-20261130-full-game-background1';
+const CACHE_NAME = 'childpage-shell-20261130-no-story-cards';
 const SHELL = [
   './',
   'catalog',
@@ -34,6 +34,9 @@ const SHELL = [
   'assets/games/bird.html',
   'assets/games/bird.js',
   'assets/games/game-audio.mjs',
+  'assets/games/game-tutorial.mjs',
+  'assets/games/game-tutorial-art.mjs',
+  'assets/games/tower-art.mjs',
   'assets/games/bird-world.mjs',
   'assets/games/pixel-art.mjs',
   'assets/games/pixel-bird.svg',

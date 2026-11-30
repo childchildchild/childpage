@@ -17,8 +17,8 @@ test('escaped balloons count once without reducing the number popped', () => {
   const y = first.y;
   advanceBalloons(world, 1 / 60);
   assert.ok(first.y < y);
-  assert.ok(y - first.y > .002);
-  assert.ok(y - first.y < .003);
+  assert.ok(y - first.y > .0015);
+  assert.ok(y - first.y < .0022);
   popBalloon(world, world.balloons[1].id);
   first.y = -.4;
   advanceBalloons(world, 1 / 60);

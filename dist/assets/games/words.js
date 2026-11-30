@@ -1,3 +1,4 @@
+import { showGameTutorial } from './game-tutorial.mjs?v=20261130-tutorial4';
 import { createWords, nextLetter, chooseLetter, advanceWord } from './words-world.mjs';
 import { createGameAudio } from './game-audio.mjs';
 
@@ -143,4 +144,6 @@ window.addEventListener('pagehide', () => {
   }
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(() => {});
-loadWords();
+await loadWords();
+
+showGameTutorial('words', () => document.querySelector('.word-letter')?.focus({preventScroll:true}),state?.current.word);
