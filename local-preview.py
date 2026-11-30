@@ -2,6 +2,8 @@
 
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import re
+from urllib.parse import urlsplit, urlunsplit
 
 
 SITE_DIRECTORY = Path(__file__).resolve().parent / "dist"
@@ -10,6 +12,15 @@ SITE_DIRECTORY = Path(__file__).resolve().parent / "dist"
 class PreviewHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(SITE_DIRECTORY), **kwargs)
+
+    def send_head(self):
+        url = urlsplit(self.path)
+        if re.fullmatch(r'/assets/games/[a-z0-9-]+\.html', url.path):
+            self.send_response(308)
+            self.send_header('Location', urlunsplit(('', '', url.path[:-5], url.query, '')))
+            self.end_headers()
+            return None
+        return super().send_head()
 
     def translate_path(self, path):
         translated = super().translate_path(path)

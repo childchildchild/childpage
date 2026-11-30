@@ -5,6 +5,7 @@ import { normalizeRichBlocks, renderRichBody } from './content/rich-content.mjs'
 import { materialType, relatedMaterials } from './content/related-content.mjs';
 import { normalizeTags } from './content/tags.mjs';
 import { assignSlugs } from './content/slugs.mjs';
+import { gameUrl } from './content/game-url.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, 'dist');
@@ -15,6 +16,7 @@ await writeFile(join(dist, 'tag-suggestions.js'), (await readFile(join(root, 'co
 const optimizedImages = JSON.parse(await readFile(join(root, 'content', 'optimized-images.json'), 'utf8'));
 if (source.version !== 1 || !Array.isArray(source.items)) throw new Error('Invalid content/content.json');
 source.items = assignSlugs(source.items);
+for (const item of source.items) item.gameUrl = gameUrl(item.gameUrl);
 
 const types = new Set(['article', 'story', 'video', 'audio', 'game']);
 const statuses = new Set(['draft', 'planned', 'published', 'trashed']);
@@ -41,7 +43,7 @@ const safePath = value => {
 };
 const urlFor = item => item.id === 'handwashing' ? 'handwashing' : `read/${item.slug}`;
 // Built-in games open directly; their ordinary material page remains available.
-const publicUrlFor = item => item.type === 'game' && /^assets\/games\/[a-z0-9-]+\.html$/.test(item.gameUrl || '') ? item.gameUrl : urlFor(item);
+const publicUrlFor = item => item.type === 'game' && /^assets\/games\/[a-z0-9-]+$/.test(item.gameUrl || '') ? item.gameUrl : urlFor(item);
 const published = source.items.filter(item => item.status === 'published');
 const publicItems = source.items.filter(item => item.status === 'published' || item.status === 'planned').map(item => ({
   id: item.id,

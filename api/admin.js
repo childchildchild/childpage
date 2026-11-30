@@ -1,6 +1,7 @@
 import { lookup } from 'node:dns/promises';
 import { request as httpsRequest } from 'node:https';
 import { isIP } from 'node:net';
+import { gameUrl } from '../content/game-url.mjs';
 
 const kinds = new Set(['article', 'story', 'video', 'audio', 'game']);
 const cardTypes = new Set(['video', 'article', 'tale', 'game', 'audio']);
@@ -127,7 +128,7 @@ export async function validate(input) {
       label: text(item.label, 80),
       body: text(item.body, 30000),
       mediaUrl: text(item.mediaUrl, 500),
-      gameUrl: text(item.gameUrl, 500),
+      gameUrl: gameUrl(text(item.gameUrl, 500)),
       linkedId: text(item.linkedId, 64),
       publishedAt: text(item.publishedAt, 40),
       updatedAt: text(item.updatedAt, 40),

@@ -6,6 +6,8 @@ kidspage.ru {
   redir @oldPage /{re.oldPage.1}?{query} 308
   @oldRead path_regexp oldRead ^/read/([a-z0-9-]+)\.html$
   redir @oldRead /read/{re.oldRead.1}?{query} 308
+  @oldGame path_regexp oldGame ^/assets/games/([a-z0-9-]+)\.html$
+  redir @oldGame /assets/games/{re.oldGame.1}?{query} 308
   header {
     X-Content-Type-Options nosniff
     X-Frame-Options DENY

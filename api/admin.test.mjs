@@ -2,6 +2,17 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { validImageBytes, validStoryVideoBytes, validate, validMaterialUrl, assertNoNewGames } from './admin.js';
 
+test('saves built-in game URLs without the HTML extension', async () => {
+  for (const [url, expected] of [
+    ['assets/games/blocks.html', 'assets/games/blocks'],
+    ['assets/games/blocks', 'assets/games/blocks'],
+    ['https://example.org/game.html', 'https://example.org/game.html'],
+  ]) {
+    const saved = await validate({version:1, items:[{id:'existing-game', type:'game', status:'draft', gameUrl:url}]});
+    assert.equal(saved.items[0].gameUrl, expected);
+  }
+});
+
 test('admin rejects new games and converting materials to games, but allows existing game edits', () => {
   const game = {id: 'existing-game', type: 'game', title: 'Game'};
   const article = {id: 'existing-article', type: 'article'};
