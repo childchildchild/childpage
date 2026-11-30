@@ -8,14 +8,25 @@ function canvasIn(container){
 }
 
 export function drawTowerLesson(ctx,step){
-  const scale=1.65,originY=step===2?267:241;
-  const project=(x,y,z)=>({x:360+(x-z)*.86*scale,y:originY+(x+z)*.35*scale-y*scale});
   const items=step===0?[{type:0,x:-60,y:0},{type:2,x:-40,y:95}]:step===1?
     [{type:0,x:-60,y:0},{type:1,x:-30,y:14},{type:2,x:-10,y:32},{type:0,x:-110,y:105}]:
     [{type:0,x:-60,y:0},{type:1,x:-50,y:14},{type:2,x:-48,y:32},{type:3,x:-55,y:62},{type:4,x:-51,y:80}];
-  for(const [index,item] of items.entries()){
+  const parts=items.map((item,index)=>{
     const part={...towerObjects[item.type],x:item.x,y:item.y,z:-42,depth:84,color:item.type};
-    const at=step===1&&index>0&&index<3?(x,y,z)=>{const p=rotateTowerPoint(x,y,.14,{x:35,y:14});return project(p.x,p.y,z);}:project;
+    const project=(x,y,z)=>{
+      if(step===1&&index>0&&index<3){const p=rotateTowerPoint(x,y,.14,{x:35,y:14});x=p.x;y=p.y;}
+      return {x:(x-z)*.86,y:(x+z)*.35-y};
+    };
+    return {part,project};
+  });
+  // Fit the entire stack, including raised details and the moving object.
+  const bounds=parts.flatMap(({part,project})=>[part.x,part.x+part.width].flatMap(x=>
+    [part.y,part.y+part.height+10].flatMap(y=>[part.z,part.z+part.depth].map(z=>project(x,y,z)))));
+  const left=Math.min(...bounds.map(p=>p.x)),right=Math.max(...bounds.map(p=>p.x));
+  const top=Math.min(...bounds.map(p=>p.y)),bottom=Math.max(...bounds.map(p=>p.y));
+  const scale=Math.min(660/(right-left),252/(bottom-top));
+  for(const {part,project} of parts){
+    const at=(x,y,z)=>{const p=project(x,y,z);return {x:360+(p.x-(left+right)/2)*scale,y:150+(p.y-(top+bottom)/2)*scale};};
     drawTowerObject(ctx,part,at,scale);
   }
 }

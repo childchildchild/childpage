@@ -59,7 +59,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #315dca;outline-offset:3p
 .lesson-real-art.art-memory.art-step-2 .memory-card{width:48px;height:58px}
 .lesson-real-art.art-memory.art-step-2 .memory-front{font-size:30px}
 .lesson-real-art .balloon{position:relative;left:auto;top:auto;flex:none;width:60px;height:100px;will-change:auto}
-.lesson-real-art.art-balloons.art-step-2 .balloon{transform:translateY(-65px) rotate(-10deg)!important}
+.lesson-real-art.art-balloons.art-step-2 .balloon{transform:translateY(-20px) rotate(-10deg)!important}
 .lesson-real-art.art-balloons.art-step-2 .balloon:nth-child(2){transform:translateY(-20px) rotate(8deg)!important}
 .lesson-real-art .words-picture{width:100px;height:100px;font-size:74px;min-width:0;border-radius:24px}
 .art-words{flex-direction:column;gap:12px}
@@ -83,3 +83,17 @@ button:focus-visible,a:focus-visible{outline:3px solid #315dca;outline-offset:3p
 }
 @media(max-width:360px){.game-header{grid-template-columns:94px minmax(0,1fr) 94px}.game-back,.game-pause{width:44px;height:44px}.game-score{gap:6px;min-height:44px;padding:6px 10px;font-size:22px}.game-score img{width:28px;height:28px}}
 @media(orientation:landscape) and (max-height:500px){.flight-message{padding:16px}.flight-message p{margin-bottom:12px}.flight-bird{display:none}.flight-message h2{font-size:24px;margin:0 0 8px}}
+
+/* Continue the game background through the phone's safe areas. */
+html:has(.flight-stage){background:#e4ecff}
+html:has(.balloons-page){background:#e7edff}
+html:has(.tower-page){background:#e8e8f8}
+html:has(.game-tutorial[open]),body:has(.game-tutorial[open]){background:#f7f5ff}
+@media(max-width:767px),(hover:none) and (pointer:coarse){
+  .game-tutorial{position:fixed;inset:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;box-shadow:none;padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));overflow-x:hidden;overflow-y:auto}
+  .game-tutorial[open]{display:flex;flex-direction:column}
+  .game-tutorial>*{flex-shrink:0}
+  .game-tutorial .lesson-demo{height:clamp(150px,27dvh,240px)}
+  .game-tutorial .lesson-actions{margin-top:auto;padding-top:20px}
+  .lesson-real-art{min-width:0}
+}

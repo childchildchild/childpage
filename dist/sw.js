@@ -1,4 +1,4 @@
-const CACHE_NAME = 'childpage-shell-20261130-clean-game-urls';
+const CACHE_NAME = 'childpage-shell-20261130-creativity-icon1';
 const SHELL = [
   './',
   'catalog',
@@ -71,7 +71,7 @@ const SHELL = [
   'assets/optimized/games.webp',
   'assets/optimized/for_all.webp',
   'assets/optimized/storytales.webp',
-  'assets/optimized/comics.webp',
+  'assets/optimized/creativity.webp',
   'assets/optimized/help_ideas.webp',
   'assets/optimized/techno.webp',
   'assets/optimized/history_russia.webp',

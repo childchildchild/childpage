@@ -8,7 +8,7 @@ const cardTypes = new Set(['video', 'article', 'tale', 'game', 'audio']);
 const cardStatuses = new Set(['new', 'interesting']);
 const activeStatuses = new Set(['draft', 'planned', 'published']);
 const statuses = new Set([...activeStatuses, 'trashed']);
-const categories = new Set(['cartoons', 'games', 'for_all', 'tales', 'medicine', 'comics', 'help_ideas', 'techno', 'history_russia', 'music', 'logic', 'animals', 'more']);
+const categories = new Set(['cartoons', 'games', 'for_all', 'tales', 'medicine', 'creativity', 'help_ideas', 'techno', 'history_russia', 'music', 'logic', 'animals', 'more']);
 const ages = new Set(['0-3', '4-12', '13+']);
 const imageTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif']);
 const maxImageBytes = 2_500_000;
@@ -120,7 +120,7 @@ export async function validate(input) {
       status: item.status,
       title: text(item.title, 160),
       description: text(item.description, 400),
-      category: categories.has(item.category) ? item.category : 'more',
+      category: item.category === 'comics' ? 'creativity' : categories.has(item.category) ? item.category : 'more',
       ages: Array.isArray(item.ages) ? item.ages.filter(age => ages.has(age)) : [],
       tags: normalizeTags(item.tags),
       image: text(item.image, 500),

@@ -1,5 +1,5 @@
 import {drawTowerObject,tone,shaded as shadeMaterial} from './tower-art.mjs?v=20261130-art1';
-import { showGameTutorial } from './game-tutorial.mjs?v=20261130-tutorial4';
+import { showGameTutorial } from './game-tutorial.mjs?v=20261130-mobile-fit1';
 import {createTower,dropTowerBlock,advanceTower,towerColors,towerSurface,rotateTowerPoint} from './tower-world.mjs?v=20261130-rotation1';
 import {createGameAudio} from './game-audio.mjs';
 

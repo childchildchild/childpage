@@ -16,7 +16,10 @@ await writeFile(join(dist, 'tag-suggestions.js'), (await readFile(join(root, 'co
 const optimizedImages = JSON.parse(await readFile(join(root, 'content', 'optimized-images.json'), 'utf8'));
 if (source.version !== 1 || !Array.isArray(source.items)) throw new Error('Invalid content/content.json');
 source.items = assignSlugs(source.items);
-for (const item of source.items) item.gameUrl = gameUrl(item.gameUrl);
+for (const item of source.items) {
+  item.gameUrl = gameUrl(item.gameUrl);
+  if (item.category === 'comics') item.category = 'creativity';
+}
 
 const types = new Set(['article', 'story', 'video', 'audio', 'game']);
 const statuses = new Set(['draft', 'planned', 'published', 'trashed']);

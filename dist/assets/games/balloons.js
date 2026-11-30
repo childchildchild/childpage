@@ -1,4 +1,4 @@
-import { showGameTutorial } from './game-tutorial.mjs?v=20261130-tutorial4';
+import { showGameTutorial } from './game-tutorial.mjs?v=20261130-mobile-fit1';
 import { createBalloons, advanceBalloons, popBalloon } from './balloons-world.mjs?v=20261130-speed2';
 import { createGameAudio } from './game-audio.mjs';
 

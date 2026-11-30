@@ -1,4 +1,4 @@
-import { showGameTutorial } from './game-tutorial.mjs?v=20261130-tutorial4';
+import { showGameTutorial } from './game-tutorial.mjs?v=20261130-mobile-fit1';
 import { createBlocks, canPlace, placeBlock } from './blocks-world.mjs?v=20261130-line-score1';
 import { createGameAudio } from './game-audio.mjs';
 

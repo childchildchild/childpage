@@ -5,6 +5,7 @@ import {tutorials,showGameTutorial} from '../dist/assets/games/game-tutorial.mjs
 class Element {
   constructor(){this.listeners={};this.nodes=new Map();this.textContent='';this.style={setProperty(){}};this.classList={toggle(){}};}
   setAttribute(){}
+  getAttribute(){return null;}
   removeAttribute(){}
   querySelectorAll(){return [];}
   cloneNode(){return new Element();}

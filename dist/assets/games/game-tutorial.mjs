@@ -1,4 +1,4 @@
-import {renderTutorialArt} from './game-tutorial-art.mjs?v=20261130-art2';
+import {renderTutorialArt} from './game-tutorial-art.mjs?v=20261130-mobile-fit1';
 
 export const tutorials = {
   bird: {title:'Птичка-летунья',steps:[
@@ -47,11 +47,16 @@ export function showGameTutorial(game,onStart=()=>{},word){
   dialog.setAttribute('aria-describedby','lesson-text');
   dialog.innerHTML=`<div class="lesson-top"><a class="game-back" href="../../catalog?category=games" aria-label="Назад к играм"><i class="ph-bold ph-arrow-left" aria-hidden="true"></i></a><button class="lesson-skip" type="button">Пропустить <i class="ph-bold ph-skip-forward" aria-hidden="true"></i></button></div><p class="lesson-name">${lesson.title}</p><div class="lesson-demo" aria-hidden="true"></div><p class="lesson-step"></p><h2 id="lesson-title"></h2><p id="lesson-text"></p><div class="lesson-actions"><button class="lesson-prev" type="button"><i class="ph-bold ph-arrow-left" aria-hidden="true"></i> Назад</button><button class="game-primary lesson-next" type="button">Дальше</button></div>`;
   document.body.append(dialog);
+  const theme=document.querySelector('meta[name="theme-color"]');
+  const previousTheme=theme?.getAttribute('content');
+  theme?.setAttribute('content','#f7f5ff');
   let step=0,finished=false;
   const next=dialog.querySelector('.lesson-next'),prev=dialog.querySelector('.lesson-prev');
   const finish=()=>{
     if(finished)return;finished=true;
-    dialog.close();dialog.remove();onStart();
+    dialog.close();dialog.remove();
+    if(previousTheme!==null&&previousTheme!==undefined)theme.setAttribute('content',previousTheme);
+    onStart();
   };
   const render=()=>{
     dialog.querySelector('.lesson-demo').innerHTML=demo(game,step);

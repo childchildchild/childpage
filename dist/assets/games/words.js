@@ -1,4 +1,4 @@
-import { showGameTutorial } from './game-tutorial.mjs?v=20261130-tutorial4';
+import { showGameTutorial } from './game-tutorial.mjs?v=20261130-mobile-fit1';
 import { createWords, nextLetter, chooseLetter, advanceWord } from './words-world.mjs';
 import { createGameAudio } from './game-audio.mjs';
 
