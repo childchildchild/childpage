@@ -126,6 +126,12 @@ body.menu-open{overflow:hidden}
 .menu-body>.menu-shortcuts{flex-shrink:0}
 .menu-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:max(32px,env(safe-area-inset-bottom));scrollbar-width:none;-ms-overflow-style:none}
 .menu-scroll::-webkit-scrollbar{display:none}
+@media(max-width:599px){
+  .menu-body{display:block;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none}
+  .menu-body::-webkit-scrollbar{display:none}
+  .menu-search-slot{position:sticky;top:0;z-index:2;background:var(--paper)}
+  .menu-scroll{overflow:visible;min-height:auto}
+}
 .menu-shortcuts{display:flex;flex-wrap:wrap;gap:6px;margin:15px 0 22px}
 .menu-shortcuts button{display:flex;align-items:center;gap:4px;min-height:44px;border:0;border-radius:22px;background:#f4f4f4;color:#595959;padding:9px 12px;font-size:14px;line-height:1.2;font-weight:500;white-space:nowrap}
 .menu-shortcuts i{font-size:14px}
