@@ -129,7 +129,7 @@ body.menu-open{overflow:hidden}
 @media(max-width:599px){
   .menu-body{display:block;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none}
   .menu-body::-webkit-scrollbar{display:none}
-  .menu-search-slot{position:sticky;top:0;z-index:2;background:var(--paper)}
+  .menu-search-slot{position:sticky;top:0;z-index:2;background:var(--paper);box-shadow:0 10px 0 var(--paper)}
   .menu-scroll{overflow:visible;min-height:auto}
 }
 .menu-shortcuts{display:flex;flex-wrap:wrap;gap:6px;margin:15px 0 22px}
