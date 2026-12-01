@@ -33,6 +33,8 @@ let releaseMutation = null;
 let previewTimer = 0;
 let previewRevision = 0;
 let mediaOperation = 0;
+let previewReady = false;
+let previewDevice = 'phone';
 const cartoonEditor = initCartoonEditor($('#cartoon-editor'), {
   onChange: () => schedulePreview(),
   isBusy: () => mutationBusy,
@@ -797,7 +799,7 @@ function renderPreviewPage(doc, item) {
 function schedulePreview() {
   updateSaveState();
   clearTimeout(previewTimer);
-  previewTimer = setTimeout(updatePreview, 180);
+  previewTimer = setTimeout(updatePreview, 300);
 }
 function updatePreview() {
   clearTimeout(previewTimer);
@@ -812,15 +814,8 @@ function updatePreview() {
   syncSelects();
   for (const button of document.querySelectorAll('[data-preview-view]')) button.classList.toggle('active', button.dataset.previewView === previewMode);
   const frame = $('#site-preview');
-  const oldScroll = frame.contentDocument?.body?.dataset.previewMode === previewMode ? frame.contentWindow.scrollY : 0;
-  const revision = ++previewRevision;
-  frame.addEventListener('load', () => {
-    if (revision === previewRevision) frame.contentWindow.scrollTo(0, oldScroll);
-  }, { once: true });
-  const doc = previewDocument(previewMode === 'card' ? 'catalog.css' : 'content-page.css');
-  doc.body.dataset.previewMode = previewMode;
-  if (previewMode === 'card') renderPreviewCard(doc, item);
-  else renderPreviewPage(doc, item);
+  if (!frame.src) frame.src = '/preview';
+  if (previewReady) frame.contentWindow.postMessage({type:'childpage-preview', mode:previewMode, device:previewDevice, item}, location.origin);
   const imagePreview = $('#image-preview');
   imagePreview.replaceChildren();
   const path = imageSource(item.image);
@@ -1432,3 +1427,30 @@ try {
 }
 
 initUI(updatePreview);
+
+function fitPhonePreview() {
+  const viewport = $('.preview-viewport');
+  const frame = $('.preview-phone-frame');
+  if (!viewport || !frame) return;
+  const availableWidth = Math.max(1, viewport.clientWidth - 16);
+  const availableHeight = Math.max(320, Math.min(window.innerHeight * 0.68, 860));
+  const scale = Math.min(availableWidth / 406, availableHeight / 860);
+  frame.style.transform = `scale(${scale})`;
+  frame.style.left = `${(availableWidth - 406 * scale) / 2 + 8}px`;
+  viewport.style.height = `${860 * scale}px`;
+}
+
+const previewFrame = $('#site-preview');
+previewFrame.addEventListener('load', () => {
+  previewReady = false;
+  fitPhonePreview();
+});
+window.addEventListener('message', event => {
+  if (event.origin !== location.origin || event.source !== previewFrame.contentWindow) return;
+  if (event.data?.type === 'childpage-preview-ready') {
+    previewReady = true;
+    updatePreview();
+  }
+});
+window.addEventListener('resize', fitPhonePreview);
+new ResizeObserver(fitPhonePreview).observe($('.preview-viewport')?.parentElement || document.body);

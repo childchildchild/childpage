@@ -21,6 +21,9 @@ kidspage.ru {
       header_up X-Real-IP {remote_host}
     }
   }
+  handle /preview {
+    reverse_proxy 127.0.0.1:3000
+  }
   handle /assets/uploads/* {
     root * /home/kidspage/site-data
     file_server
@@ -36,7 +39,7 @@ admin.kidspage.ru {
   encode zstd gzip
   header {
     X-Content-Type-Options nosniff
-    X-Frame-Options DENY
+    X-Frame-Options SAMEORIGIN
     Referrer-Policy strict-origin-when-cross-origin
     Permissions-Policy "camera=(), microphone=(), geolocation=()"
     X-Robots-Tag "noindex, nofollow"
@@ -46,6 +49,9 @@ admin.kidspage.ru {
     reverse_proxy 127.0.0.1:3000 {
       header_up X-Real-IP {remote_host}
     }
+  }
+  handle /preview {
+    reverse_proxy 127.0.0.1:3000
   }
   handle /assets/uploads/* {
     root * /home/kidspage/site-data

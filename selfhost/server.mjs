@@ -52,7 +52,7 @@ function json(res, status, payload, cookie) {
   res.end(JSON.stringify(payload));
 }
 function setCookie(value, age) {
-  return `${cookieName}=${value}; HttpOnly; Secure; SameSite=Strict; Path=/api/admin; Max-Age=${age}`;
+  return `${cookieName}=${value}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${age}`;
 }
 function sameOrigin(req) {
   if (!req.headers.origin) return true;
@@ -188,6 +188,19 @@ async function handler(req, res) {
 }
 
 createServer((req,res) => {
+  const url = new URL(req.url || '/', 'http://localhost');
+  if (url.pathname === '/preview') {
+    if (!sessionFrom(req)) {
+      res.writeHead(401, {'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'});
+      res.end('Войдите в админку.');
+      return;
+    }
+    readFile(join(root, 'dist', 'preview.html')).then(bytes => {
+      res.writeHead(200, {'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','X-Frame-Options':'SAMEORIGIN',"Content-Security-Policy":"default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self'; script-src 'self'; font-src 'self'; frame-ancestors 'self'"});
+      res.end(bytes);
+    }).catch(() => json(res, 404, {error:'Страница предпросмотра не найдена.'}));
+    return;
+  }
   if (!req.url?.startsWith('/api/admin')) return json(res, 404, {error:'Не найдено.'});
   handler(req,res).catch(error => { console.error(error); if (!res.headersSent) json(res,500,{error:'Ошибка сервера.'}); });
 }).listen(port, '127.0.0.1', () => console.log(`Admin API listening on 127.0.0.1:${port}`));
