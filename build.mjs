@@ -28,7 +28,7 @@ for (const item of source.items) {
 
 const types = new Set(['article', 'story', 'video', 'playlist', 'cartoon', 'audio', 'game']);
 const statuses = new Set(['draft', 'planned', 'published', 'trashed']);
-const cardTypes = new Set(['video', 'article', 'tale', 'game', 'audio']);
+const cardTypes = new Set(['video', 'article', 'cartoon', 'tale', 'game', 'audio']);
 const cardStatuses = new Set(['new', 'interesting']);
 const ids = new Set();
 for (const item of source.items) {

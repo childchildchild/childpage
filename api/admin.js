@@ -6,7 +6,7 @@ import { normalizeEpisodeIds } from '../content/playlists.mjs';
 import { normalizeCartoonEpisodes } from '../content/cartoons.mjs';
 
 const kinds = new Set(['article', 'story', 'video', 'playlist', 'cartoon', 'audio', 'game']);
-const cardTypes = new Set(['video', 'article', 'tale', 'game', 'audio']);
+const cardTypes = new Set(['video', 'article', 'cartoon', 'tale', 'game', 'audio']);
 const cardStatuses = new Set(['new', 'interesting']);
 const activeStatuses = new Set(['draft', 'planned', 'published']);
 const statuses = new Set([...activeStatuses, 'trashed']);

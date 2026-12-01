@@ -1,4 +1,4 @@
-import '../card-badges.js?v=20261201-cartoon-badge1';
+import '../card-badges.js?v=20261201-card-type-choice1';
 
 const icon = name => `<i class="ph-bold ph-${name}" aria-hidden="true"></i>`;
 const selects = new Map();

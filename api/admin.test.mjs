@@ -53,6 +53,8 @@ test('keeps card badges separate from publication status when saving content', a
   assert.equal(saved.items[0].type, 'article');
   assert.equal(saved.items[0].cardType, 'tale');
   assert.equal(saved.items[0].cardStatus, 'interesting');
+  const cartoonBadge = await validate({ version: 1, items: [{ ...item, id: 'cartoon-badge-example', cardType: 'cartoon' }] });
+  assert.equal(cartoonBadge.items[0].cardType, 'cartoon');
   const legacy = await validate({ version: 1, items: [{ ...item, cardType: undefined, cardStatus: undefined }] });
   assert.equal(legacy.items[0].cardStatus, '');
 });
