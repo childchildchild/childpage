@@ -36,9 +36,15 @@ async function showCartoonDuration(playlist, episodes) {
       durations.push(await videoDuration(episode.dataset.src, playlist.ownerDocument));
     }
   }));
-  if (!durations.length || durations.some(duration => duration === null)) return;
+  if (!durations.length || durations.some(duration => duration === null)) {
+    badge.textContent = '— мин';
+    badge.setAttribute('aria-label', 'Не удалось определить длительность');
+    badge.setAttribute('aria-busy', 'false');
+    return;
+  }
   badge.textContent = `${Math.max(1, Math.ceil(durations.reduce((sum, duration) => sum + duration, 0) / 60))} мин`;
   badge.setAttribute('aria-label', `Общая длительность: ${badge.textContent}`);
+  badge.setAttribute('aria-busy', 'false');
   badge.hidden = false;
 }
 
