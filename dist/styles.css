@@ -34,6 +34,7 @@ button{font:inherit;color:inherit}
 .content-tile{min-width:0;padding:0;border:0;background:none;text-align:left;cursor:pointer}
 .content-tile.wide{grid-column:span 2}
 .tile-art{height:calc((100cqw - 3 * var(--tile-gap))/4);display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:min(18px,5.3cqw);background:#f3f3f3}
+.tile-art picture{display:block;width:100%;height:100%}
 .tile-art img{width:100%;height:100%;object-fit:cover}
 .content-tile.compact .tile-art img{width:90%;height:90%;object-fit:contain}
 .content-tile.compact .tile-art img[src*="cartoons."]{transform:translateY(4px)}

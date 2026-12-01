@@ -1,4 +1,4 @@
-const CACHE_NAME = 'childpage-shell-20261201-site-loader1';
+const CACHE_NAME = 'childpage-shell-20261201-for-all-desktop1';
 const SHELL = [
   './',
   'catalog',
@@ -78,6 +78,7 @@ const SHELL = [
   'assets/optimized/cartoons.webp',
   'assets/optimized/games.webp',
   'assets/optimized/for_all.webp',
+  'assets/optimized/for_all-desktop.webp',
   'assets/optimized/storytales.webp',
   'assets/optimized/creativity.webp',
   'assets/optimized/help_ideas.webp',
