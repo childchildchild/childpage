@@ -813,7 +813,13 @@ function updatePreview() {
   $('#crop-cover').disabled = mutationBusy || !item.image;
   syncSelects();
   for (const button of document.querySelectorAll('[data-preview-view]')) button.classList.toggle('active', button.dataset.previewView === previewMode);
+  for (const button of document.querySelectorAll('[data-preview-device]')) button.classList.toggle('active', button.dataset.previewDevice === previewDevice);
+  const deviceFrame = $('.preview-device-frame');
+  deviceFrame.classList.toggle('preview-phone-frame', previewDevice === 'phone');
+  deviceFrame.classList.toggle('preview-desktop-frame', previewDevice === 'desktop');
   const frame = $('#site-preview');
+  frame.style.width = previewDevice === 'phone' ? '390px' : '1280px';
+  frame.style.height = previewDevice === 'phone' ? '844px' : '800px';
   if (!frame.src) frame.src = `${apiUrl}?action=preview`;
   if (previewReady) frame.contentWindow.postMessage({type:'childpage-preview', mode:previewMode, device:previewDevice, item}, location.origin);
   const imagePreview = $('#image-preview');
@@ -1428,29 +1434,39 @@ try {
 
 initUI(updatePreview);
 
-function fitPhonePreview() {
+function fitPreviewDevice() {
   const viewport = $('.preview-viewport');
-  const frame = $('.preview-phone-frame');
+  const frame = $('.preview-device-frame');
   if (!viewport || !frame) return;
+  const width = previewDevice === 'phone' ? 406 : 1296;
+  const height = previewDevice === 'phone' ? 860 : 850;
   const availableWidth = Math.max(1, viewport.clientWidth - 16);
   const availableHeight = Math.max(320, Math.min(window.innerHeight * 0.68, 860));
-  const scale = Math.min(availableWidth / 406, availableHeight / 860);
+  const scale = Math.min(availableWidth / width, availableHeight / height);
   frame.style.transform = `scale(${scale})`;
-  frame.style.left = `${(availableWidth - 406 * scale) / 2 + 8}px`;
-  viewport.style.height = `${860 * scale}px`;
+  frame.style.left = `${(availableWidth - width * scale) / 2 + 8}px`;
+  viewport.style.height = `${height * scale}px`;
 }
 
 const previewFrame = $('#site-preview');
 previewFrame.addEventListener('load', () => {
   previewReady = false;
-  fitPhonePreview();
+  fitPreviewDevice();
 });
 window.addEventListener('message', event => {
   if (event.origin !== location.origin || event.source !== previewFrame.contentWindow) return;
   if (event.data?.type === 'childpage-preview-ready') {
     previewReady = true;
     updatePreview();
+  } else if (event.data?.type === 'childpage-preview-navigation') {
+    previewMode = event.data.mode === 'page' ? 'page' : 'card';
+    updatePreview();
   }
 });
-window.addEventListener('resize', fitPhonePreview);
-new ResizeObserver(fitPhonePreview).observe($('.preview-viewport')?.parentElement || document.body);
+document.querySelectorAll('[data-preview-device]').forEach(button => button.addEventListener('click', () => {
+  previewDevice = button.dataset.previewDevice;
+  fitPreviewDevice();
+  updatePreview();
+}));
+window.addEventListener('resize', fitPreviewDevice);
+new ResizeObserver(fitPreviewDevice).observe($('.preview-viewport')?.parentElement || document.body);

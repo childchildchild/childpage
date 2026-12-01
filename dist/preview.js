@@ -7,8 +7,10 @@ const sourcePath = value => {
 function card(item) {
   document.body.className = '';
   document.body.innerHTML = `<main class="catalog-page"><section class="catalog-content"><div class="catalog-grid"><article class="catalog-card"><a href="#"><div class="catalog-image${item.image ? '' : ' is-empty'}">${item.image ? `<img src="${escapeText(sourcePath(item.image))}" alt="${escapeText(item.imageAlt)}">` : 'Ожидается изображение'}</div><h2>${escapeText(item.title || 'Название материала')}</h2><p>${escapeText(item.description || 'Короткое описание материала')}</p></a></article></div></section></main>`;
-  document.querySelector('.catalog-card a').addEventListener('click', event => event.preventDefault());
-  document.querySelectorAll('.catalog-card a').forEach(link => link.addEventListener('auxclick', event => event.preventDefault()));
+  document.querySelector('.catalog-card a').addEventListener('click', event => {
+    event.preventDefault();
+    parent.postMessage({type:'childpage-preview-navigation', mode:'page'}, location.origin);
+  });
 }
 function richText(container, block) {
   if (block.type === 'paragraph' || block.type === 'heading') {
@@ -47,7 +49,10 @@ function page(item) {
   const text = document.querySelector('.article-text');
   if (Array.isArray(item.bodyBlocks)) item.bodyBlocks.forEach(block => richText(text, block));
   else if (item.body) text.textContent = item.body;
-  document.querySelector('.article-back').addEventListener('click', event => event.preventDefault());
+  document.querySelector('.article-back').addEventListener('click', event => {
+    event.preventDefault();
+    parent.postMessage({type:'childpage-preview-navigation', mode:'card'}, location.origin);
+  });
 }
 window.addEventListener('message', event => {
   if (event.origin !== location.origin || event.data?.type !== 'childpage-preview') return;
