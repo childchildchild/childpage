@@ -6,6 +6,6 @@
 .article-video-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:66px;height:66px;padding:0;border:0;border-radius:50%;background:#0009;color:#fff;box-shadow:none}
 .article-video-play i{font-size:32px;line-height:1}
 .article-video-title{display:block;padding:16px 18px 6px;font:700 22px/1.25 Roboto,Arial,sans-serif;overflow-wrap:anywhere}
-.article-video-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;max-height:5.8em;overflow:hidden;padding:0 18px 18px;color:#595959;font:400 16px/1.45 Roboto,Arial,sans-serif;overflow-wrap:anywhere}
+.article-video-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;max-height:5.8em;overflow:hidden;padding:0 18px 28px;color:#595959;font:400 16px/1.45 Roboto,Arial,sans-serif;overflow-wrap:anywhere}
 .rich-media-block[data-rich-type=video] .rich-media-strip{display:none}
 @media(max-width:400px){.article-video-play{width:56px;height:56px}.article-video-play i{font-size:28px}.article-video-title{font-size:19px}}

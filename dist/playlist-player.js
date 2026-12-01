@@ -124,7 +124,11 @@ export function initPlaylistPlayer(playlist, {preview = false} = {}) {
     player.src = episode.dataset.src;
     player.poster = episode.dataset.poster;
     player.load();
-    for (const row of episodes) row.removeAttribute('aria-current');
+    for (const row of episodes) {
+      row.removeAttribute('aria-current');
+      const card = row.closest('[data-cartoon-row]');
+      if (card) card.hidden = playlist.hasAttribute('data-cartoon-watch-page') && row === episode;
+    }
     episode.setAttribute('aria-current', 'true');
     previous.disabled = index === 0;
     next.disabled = index === episodes.length - 1;
