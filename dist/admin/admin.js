@@ -1,11 +1,15 @@
 import { initUI, syncSelects, ask } from './ui.js?v=20261201-card-type-choice1';
 import { initEmojiPicker } from './emoji-picker.js?v=20261127-2';
+import { initPhotoCarousel } from '../article-carousel.js?v=20261127-2';
 import { cropImage } from './crop.js?v=20261129-gif1';
 import { normalizeTags } from '../content-tags.js?v=20261127-1';
 import { slugify } from '../content-slugs.js?v=20261129-1';
 import { createTagInput } from './tag-input.js?v=20261127-3';
 import { firstVideoFrame, videoCoverFrames } from './video-frame.js?v=20261130-covers1';
+import { initVideoPlayer } from '../video-player.js?v=20261130-clean-seek1';
 import { initCartoonEditor } from './cartoon-editor.js?v=20261130-cover-choice1';
+import { renderCartoonPage } from '../cartoon-page.js?v=20261201-cartoon-back1';
+import { initPlaylistPlayer } from '../playlist-player.js?v=20261201-cartoon-layout1';
 
 const apiUrl = '/api/admin';
 const $ = selector => document.querySelector(selector);
@@ -27,6 +31,7 @@ let savedEditorSnapshot = '';
 let mutationBusy = false;
 let releaseMutation = null;
 let previewTimer = 0;
+let previewRevision = 0;
 let mediaOperation = 0;
 const cartoonEditor = initCartoonEditor($('#cartoon-editor'), {
   onChange: () => schedulePreview(),
@@ -72,6 +77,7 @@ async function allowNavigation() {
 }
 function invalidateEditorMedia() {
   clearTimeout(previewTimer);
+  previewRevision++;
   editorGeneration++;
   mediaOperation++;
   coverUploadId++;
@@ -628,121 +634,170 @@ function updateStoryVideoPreview() {
   preview.hidden = !url;
   $('#story-video-status').textContent = url ? 'Видео выбрано' : 'Фото сторис';
 }
-function previewRuns(runs) {
-  return (runs || []).map(run => run.text || '').join('');
+function previewDocument(stylesheet) {
+  const frame = $('#site-preview');
+  const doc = frame.contentDocument;
+  const css = new URL(`../${stylesheet}?v=20261130-related1`, location.href).href;
+  doc.open();
+  doc.write(`<!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="${new URL("../styles.css?v=20261130-fixed-search1", location.href).href}"><link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${new URL("../cartoon.css?v=20261201-cartoon-layout1", location.href).href}"><link rel="stylesheet" href="${new URL("../video-player.css?v=20261130-clean-seek1", location.href).href}"><link rel="stylesheet" href="${new URL("../playlist.css?v=20261130-1", location.href).href}"><link rel="stylesheet" href="${new URL("../video-card.css?v=20261130-1", location.href).href}"><link rel="stylesheet" href="${new URL("../card-badges.css?v=20261201-card-type-choice1", location.href).href}"><link rel="stylesheet" href="${new URL("../assets/phosphor/bold/style.css", location.href).href}"><link rel="stylesheet" href="${new URL("../assets/phosphor/fill/style.css", location.href).href}"><link rel="stylesheet" href="${new URL("preview.css?v=20261127-3", location.href).href}"><link rel="stylesheet" href="${new URL("../page-header.css?v=20261201-nav2", location.href).href}"></head><body></body></html>`);
+  doc.close();
+  return doc;
 }
-function appendSimplePreviewBody(container, item) {
-  if (Array.isArray(item.bodyBlocks)) {
-    for (const block of item.bodyBlocks) {
-      if (block.type === 'paragraph' || block.type === 'heading') {
-        const element = document.createElement(block.type === 'heading' ? 'h3' : 'p');
-        element.textContent = previewRuns(block.runs);
-        container.append(element);
-      } else if (block.type === 'list') {
-        const list = document.createElement(block.ordered ? 'ol' : 'ul');
-        for (const runs of block.items || []) {
-          const entry = document.createElement('li');
-          entry.textContent = previewRuns(runs);
-          list.append(entry);
-        }
-        container.append(list);
-      } else if (block.type === 'image') {
-        const image = document.createElement('img');
-        image.src = imageSource(block.src);
-        image.alt = block.alt || '';
-        image.loading = 'lazy';
-        container.append(image);
-      } else if (block.type === 'carousel' && block.images && block.images.length) {
-        const photos = document.createElement('p');
-        photos.textContent = 'Фотографий в карусели: ' + block.images.length;
-        container.append(photos);
-      } else if (block.type === 'video') {
-        const video = content.items.find(entry => entry.id === block.videoId);
-        if (video) {
-          const note = document.createElement('p');
-          note.textContent = 'Видео: ' + video.title;
-          container.append(note);
-        }
-      }
-    }
-    return;
-  }
-  for (const line of String(item.body || '').split(/\r?\n/)) {
-    if (!line.trim()) continue;
-    const heading = line.match(/^##\s+(.+)/);
-    const element = document.createElement(heading ? 'h3' : 'p');
-    element.textContent = heading ? heading[1] : line;
-    container.append(element);
-  }
-}
-function renderSimplePreview(item) {
-  const preview = $('#simple-preview');
-  preview.replaceChildren();
-  const imageUrl = imageSource(item.image);
-  if (previewMode === 'card') {
-    const card = document.createElement('article');
-    card.className = 'simple-preview-card';
-    const visual = document.createElement('div');
-    visual.className = 'simple-preview-image';
-    if (imageUrl) {
-      const image = document.createElement('img');
-      image.src = imageUrl;
-      image.alt = item.imageAlt || '';
-      image.loading = 'lazy';
-      visual.append(image);
+function appendFormattedText(doc, parent, text) {
+  for (const part of text.split(/(\*\*.+?\*\*)/g)) {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      const strong = doc.createElement('strong');
+      strong.textContent = part.slice(2, -2);
+      parent.append(strong);
     } else {
-      visual.textContent = item.type === 'story' && item.mediaUrl ? 'Видеосторис' : 'Фото не выбрано';
+      parent.append(doc.createTextNode(part));
     }
-    card.append(visual);
-    if (item.label) {
-      const label = document.createElement('small');
-      label.className = 'simple-preview-label';
-      label.textContent = item.label;
-      card.append(label);
+  }
+}
+function renderPreviewBody(doc, container, markdown) {
+  let list;
+  for (const raw of String(markdown || '').replace(/\r/g, '').split('\n')) {
+    const line = raw.trim();
+    if (!line) { list = undefined; continue; }
+    if (line.startsWith('## ')) {
+      list = undefined;
+      const heading = doc.createElement('h2');
+      appendFormattedText(doc, heading, line.slice(3));
+      container.append(heading);
+      continue;
     }
-    const title = document.createElement('h2');
-    title.textContent = item.title || 'Заголовок материала';
-    const description = document.createElement('p');
-    description.textContent = item.description || 'Описание материала';
-    card.append(title, description);
-    preview.append(card);
+    const numbered = line.match(/^\d+\. (.+)$/);
+    const bullet = line.match(/^[-*] (.+)$/);
+    if (numbered || bullet) {
+      const kind = numbered ? 'ol' : 'ul';
+      if (!list || list.tagName.toLowerCase() !== kind) {
+        list = doc.createElement(kind);
+        container.append(list);
+      }
+      const item = doc.createElement('li');
+      appendFormattedText(doc, item, (numbered || bullet)[1]);
+      list.append(item);
+      continue;
+    }
+    list = undefined;
+    const paragraph = doc.createElement('p');
+    appendFormattedText(doc, paragraph, line);
+    container.append(paragraph);
+  }
+}
+function renderPreviewRichBody(doc, container, blocks) {
+  for (const block of blocks) {
+    if (block.type === 'paragraph' || block.type === 'heading') {
+      const element = doc.createElement(block.type === 'heading' ? 'h2' : 'p');
+      appendRichRuns(doc, element, block.runs);
+      container.append(element);
+    } else if (block.type === 'list') {
+      const list = doc.createElement(block.ordered ? 'ol' : 'ul');
+      for (const runs of block.items) { const item = doc.createElement('li'); appendRichRuns(doc, item, runs); list.append(item); }
+      container.append(list);
+    } else if (block.type === 'video') {
+      const video = content.items.find(item => item.id === block.videoId && ['video', 'playlist', 'cartoon'].includes(item.type) && item.status === 'published');
+      if (video) { const figure = doc.createElement('figure'); figure.className = 'article-video'; figure.append(createVideoCard(doc, video)); container.append(figure); }
+    } else if (block.type === 'image') {
+      const figure = doc.createElement('figure'); figure.className = 'article-media';
+      const img = doc.createElement('img'); img.src = imageSource(block.src); img.alt = block.alt; figure.append(img); container.append(figure);
+    } else {
+      const carousel = doc.createElement('section'); carousel.className = 'article-carousel'; carousel.dataset.carousel = ''; carousel.setAttribute('aria-label', 'Фотографии');
+      const previous = doc.createElement('button'); previous.type = 'button'; previous.className = 'article-carousel-arrow previous'; previous.dataset.carouselPrevious = ''; previous.innerHTML = '<i class="ph-bold ph-caret-left" aria-hidden="true"></i>'; previous.setAttribute('aria-label', 'Предыдущее фото');
+      const track = doc.createElement('div'); track.className = 'article-carousel-track'; track.tabIndex = 0;
+      for (const image of block.images) {
+        const slide = doc.createElement('figure'); slide.className = 'article-carousel-slide';
+        const frame = doc.createElement('div'); frame.className = 'article-carousel-frame';
+        const img = doc.createElement('img'); img.src = imageSource(image.src); img.alt = image.alt; frame.append(img); slide.append(frame);
+        track.append(slide);
+      }
+      const next = doc.createElement('button'); next.type = 'button'; next.className = 'article-carousel-arrow next'; next.dataset.carouselNext = ''; next.innerHTML = '<i class="ph-bold ph-caret-right" aria-hidden="true"></i>'; next.setAttribute('aria-label', 'Следующее фото');
+      const controls = doc.createElement('div'); controls.className = 'article-carousel-controls';
+      const counter = doc.createElement('p'); counter.className = 'article-carousel-count'; counter.setAttribute('role', 'status'); counter.setAttribute('aria-live', 'polite');
+      controls.append(previous, counter, next); carousel.append(track, controls); container.append(carousel);
+    }
+  }
+}
+function renderPreviewCard(doc, item) {
+  doc.body.classList.add('admin-card-preview');
+  const page = doc.createElement('main'); page.className = 'catalog-page';
+  const section = doc.createElement('section'); section.className = 'catalog-content';
+  const grid = doc.createElement('div'); grid.className = 'catalog-grid admin-card-grid';
+  const card = doc.createElement('article'); card.className = 'catalog-card';
+  const link = doc.createElement('a'); link.href = '#preview-page';
+  const visual = doc.createElement('div'); visual.className = 'catalog-image';
+  const image = imageSource(item.image);
+  if (image) { const img = doc.createElement('img'); img.src = image; img.alt = item.imageAlt || ''; visual.append(img); }
+  else visual.textContent = 'Ожидается изображение';
+  const kind = doc.createElement('span'); kind.className = 'catalog-kind'; kind.textContent = labels[item.type];
+  if (item.type !== 'story') window.childpageCardBadges.decorate(visual, item);
+  const title = doc.createElement('h2'); title.textContent = item.title || 'Название материала';
+  const description = doc.createElement('p'); description.textContent = item.description || 'Короткое описание материала';
+  link.append(visual, ...(item.type === 'story' ? [kind] : []), title, description);
+  link.addEventListener('click', event => { event.preventDefault(); previewMode = 'page'; updatePreview(); });
+  card.append(link); grid.append(card); section.append(grid); page.append(section); doc.body.append(page);
+}
+function renderPreviewPage(doc, item) {
+  if (item.type === 'cartoon') {
+    const episodes = (item.episodes || []).filter(episode=>episode.title && episode.mediaUrl);
+    const shell = doc.createElement('div');
+    shell.innerHTML = renderCartoonPage(item, {episodes, cover:item.image || episodes[0]?.image || '', path:value=>imageSource(value || '')});
+    doc.body.append(shell.firstElementChild);
+    doc.querySelector('.cartoon-header a').addEventListener('click',event=>{event.preventDefault();previewMode='card';updatePreview();});
+    initPlaylistPlayer(doc.querySelector('[data-playlist]'), {preview:true});
     return;
   }
-  const page = document.createElement('article');
-  page.className = 'simple-preview-page';
-  if (item.label) {
-    const label = document.createElement('small');
-    label.className = 'simple-preview-label';
-    label.textContent = item.label;
-    page.append(label);
+  const page = doc.createElement('main'); page.className = 'article-page';
+  const header = doc.createElement('header'); header.className = 'article-header';
+  const back = doc.createElement('a'); back.className = 'article-back'; back.href = '#preview-card'; back.setAttribute('aria-label', 'Вернуться к карточке');
+  back.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5 5 20l15 15M6 20h30"/></svg>';
+  back.addEventListener('click', event => { event.preventDefault(); previewMode = 'card'; updatePreview(); });
+  const label = doc.createElement('span'); label.textContent = item.label || labels[item.type];
+  header.append(back, label);
+  const article = doc.createElement('article');
+  const image = imageSource(item.image);
+  if (image && !['video', 'playlist', 'cartoon'].includes(item.type)) { const photo = doc.createElement('img'); photo.className = 'article-photo'; photo.src = image; photo.alt = item.imageAlt || ''; article.append(photo); }
+  const body = doc.createElement('div'); body.className = 'article-body';
+  const title = doc.createElement('h1'); title.textContent = item.title || 'Название материала';
+  const intro = doc.createElement('p'); intro.className = 'article-intro'; intro.textContent = item.description || 'Короткое описание материала';
+  body.append(title, intro);
+  const media = item.mediaUrl?.startsWith('assets/') ? `../${item.mediaUrl}` : item.mediaUrl?.startsWith('https://') ? item.mediaUrl : '';
+  if (item.type === 'video' && media) {
+    const player = doc.createElement('video'); player.className = 'content-player'; player.controls = true; player.playsInline = true; player.preload = 'metadata'; player.src = media;
+    if (image) player.poster = image;
+    body.append(player);
+  } else if (item.type === 'audio' && media) {
+    const player = doc.createElement('audio'); player.className = 'content-audio'; player.controls = true; player.preload = 'metadata'; player.src = media; body.append(player);
+  } else if (['playlist','cartoon'].includes(item.type)) {
+    const episodes = item.type === 'cartoon' ? (item.episodes || []).filter(episode=>episode.mediaUrl) : (item.episodeIds || []).map(id => content.items.find(video => video.id === id && video.type === 'video' && video.status === 'published')).filter(Boolean);
+    if (episodes[0]) {
+      const first = episodes[0], player = doc.createElement('video'); player.className = 'content-player'; player.controls = true; player.playsInline = true; player.preload = 'metadata'; player.src = imageSource(first.mediaUrl); player.poster = imageSource(first.image || ''); body.append(player);
+      const list = doc.createElement('ol'); list.className = 'playlist-episodes';
+      for (const [index, episode] of episodes.entries()) {
+        const row = doc.createElement('li'), button = doc.createElement('button'); button.className = 'playlist-episode'; button.type = 'button'; button.textContent = `${index + 1}. ${episode.title}`;
+        button.addEventListener('click', () => { player.src = imageSource(episode.mediaUrl); player.poster = imageSource(episode.image || ''); player.play().catch(() => {}); });
+        row.append(button); list.append(row);
+      }
+      body.append(list);
+    }
+  } else if (item.type === 'game' && item.gameUrl) {
+    const game = doc.createElement('a'); game.className = 'article-home'; game.href = item.gameUrl.startsWith('assets/') ? `../${item.gameUrl}` : item.gameUrl; game.textContent = 'Открыть игру'; game.target = '_blank'; game.rel = 'noopener noreferrer'; body.append(game);
   }
-  if (imageUrl) {
-    const image = document.createElement('img');
-    image.className = 'simple-preview-page-image';
-    image.src = imageUrl;
-    image.alt = item.imageAlt || '';
-    image.loading = 'lazy';
-    page.append(image);
-  }
-  const title = document.createElement('h2');
-  title.textContent = item.title || 'Заголовок материала';
-  const description = document.createElement('p');
-  description.textContent = item.description || 'Описание материала';
-  const body = document.createElement('div');
-  body.className = 'simple-preview-copy';
-  appendSimplePreviewBody(body, item);
-  if (!body.hasChildNodes()) {
-    const empty = document.createElement('p');
-    empty.textContent = item.type === 'article' ? 'Текст статьи появится здесь.' : 'Дополнительного текста нет.';
-    body.append(empty);
-  }
-  page.append(title, description, body);
-  preview.append(page);
+  const text = doc.createElement('div'); text.className = 'article-text';
+  if (Array.isArray(item.bodyBlocks)) renderPreviewRichBody(doc, text, item.bodyBlocks);
+  else renderPreviewBody(doc, text, item.body);
+  body.append(text);
+  const home = doc.createElement('a'); home.className = 'article-home'; home.href = '#preview-card'; home.textContent = 'Вернуться к карточке';
+  home.addEventListener('click', event => { event.preventDefault(); previewMode = 'card'; updatePreview(); });
+  body.append(home);
+  for (const video of body.querySelectorAll('video.content-player')) body.prepend(initVideoPlayer(video));
+  article.append(body); page.append(header, article); doc.body.append(page);
+  page.querySelectorAll('[data-carousel]').forEach(initPhotoCarousel);
 }
 function schedulePreview() {
   updateSaveState();
   clearTimeout(previewTimer);
-  previewTimer = setTimeout(updatePreview, 300);
+  previewTimer = setTimeout(updatePreview, 180);
 }
 function updatePreview() {
   clearTimeout(previewTimer);
@@ -756,7 +811,16 @@ function updatePreview() {
   $('#crop-cover').disabled = mutationBusy || !item.image;
   syncSelects();
   for (const button of document.querySelectorAll('[data-preview-view]')) button.classList.toggle('active', button.dataset.previewView === previewMode);
-  renderSimplePreview(item);
+  const frame = $('#site-preview');
+  const oldScroll = frame.contentDocument?.body?.dataset.previewMode === previewMode ? frame.contentWindow.scrollY : 0;
+  const revision = ++previewRevision;
+  frame.addEventListener('load', () => {
+    if (revision === previewRevision) frame.contentWindow.scrollTo(0, oldScroll);
+  }, { once: true });
+  const doc = previewDocument(previewMode === 'card' ? 'catalog.css' : 'content-page.css');
+  doc.body.dataset.previewMode = previewMode;
+  if (previewMode === 'card') renderPreviewCard(doc, item);
+  else renderPreviewPage(doc, item);
   const imagePreview = $('#image-preview');
   imagePreview.replaceChildren();
   const path = imageSource(item.image);
@@ -770,6 +834,7 @@ async function openEditor(id = '', type = 'article', force = false) {
   if (!editorOpen()) listScrollY = window.scrollY;
   invalidateEditorMedia();
   clearTimeout(previewTimer);
+  previewRevision++;
   currentId = id;
   previewMode = 'card';
   const item = content.items.find(record => record.id === id) || { type, status: 'draft', ages: [] };

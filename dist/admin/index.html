@@ -10,10 +10,10 @@
   <link rel="stylesheet" href="../assets/phosphor/bold/style.css">
   <link rel="stylesheet" href="../card-badges.css?v=20261201-card-type-choice1">
   <link rel="stylesheet" href="admin-ui.css?v=20261127-6">
-  <link rel="stylesheet" href="editor-preview-layout.css?v=20261201-simple-preview1">
+  <link rel="stylesheet" href="editor-preview-layout.css?v=20261201-restore-preview1">
   <link rel="stylesheet" href="emoji-picker.css?v=20261127-1">
   <link rel="stylesheet" href="rich-editor-improvements.css?v=20261127-2">
-  <script src="admin.js?v=20261201-simple-preview1" type="module"></script>
+  <script src="admin.js?v=20261201-restore-preview1" type="module"></script>
 </head>
 <body><!-- page-loader:body --><div class="site-loader" role="status" aria-label="Загрузка страницы"><span class="site-loader-ring" aria-hidden="true"></span></div><!-- /page-loader:body --><div id="admin-loading" class="admin-loading" role="status">Загружаю панель…</div>
   <div id="notice" role="status" aria-live="polite"></div>
@@ -118,7 +118,7 @@
             </section><div class="editor-actions"><button id="save-draft" type="button" class="secondary">Сохранить черновик</button><button id="publish" type="button" class="primary">Опубликовать</button></div>
             <button id="unpublish" type="button" class="danger-text" hidden>Снять с публикации</button>
           </form>
-          <aside class="preview-column"><div class="preview-card"><div class="preview-switch" role="group" aria-label="Раздел предпросмотра"><button type="button" data-preview-view="card" class="active">Карточка</button><button type="button" data-preview-view="page">Текст</button></div><div id="simple-preview" class="simple-preview" aria-live="polite"></div></div><button id="expand-preview" class="secondary preview-open" type="button">Предпросмотр</button></aside>
+          <aside class="preview-column"><div class="preview-card"><div class="preview-switch" role="group" aria-label="Вид предпросмотра"><button type="button" data-preview-view="card" class="active">Карточка</button><button type="button" data-preview-view="page">Страница</button></div><iframe id="site-preview" title="Интерактивный предпросмотр карточки и страницы" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe></div><button id="expand-preview" class="secondary preview-open" type="button">Предпросмотр</button></aside>
         </div>
       </section>
     </div>
