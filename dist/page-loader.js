@@ -1,7 +1,6 @@
 (() => {
   const root = document.documentElement;
   root.classList.add('is-loading');
-  let readyTimer = 0;
   let readySent = false;
   const signalReady = () => {
     if (readySent) return;
@@ -10,12 +9,7 @@
   };
   const finish = () => {
     root.classList.remove('is-loading');
-    if (readySent || readyTimer) return;
-    if (root.dataset.reduceMotion === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches || !document.querySelector('.site-loader')) {
-      signalReady();
-      return;
-    }
-    readyTimer = setTimeout(signalReady, 260);
+    signalReady();
   };
   // A failed asset or a stalled page must never leave the site blocked.
   const limit = setTimeout(finish, 3500);
