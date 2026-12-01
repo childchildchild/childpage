@@ -8,7 +8,7 @@ import { createTagInput } from './tag-input.js?v=20261127-3';
 import { firstVideoFrame, videoCoverFrames } from './video-frame.js?v=20261130-covers1';
 import { initVideoPlayer } from '../video-player.js?v=20261130-clean-seek1';
 import { initCartoonEditor } from './cartoon-editor.js?v=20261130-cover-choice1';
-import { renderCartoonPage } from '../cartoon-page.js?v=20261201-cartoon-layout1';
+import { renderCartoonPage } from '../cartoon-page.js?v=20261201-cartoon-back1';
 import { initPlaylistPlayer } from '../playlist-player.js?v=20261201-cartoon-layout1';
 
 const apiUrl = '/api/admin';

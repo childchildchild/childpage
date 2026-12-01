@@ -38,6 +38,7 @@ const searchScreen = document.querySelector('#search-screen');
 if (document.querySelector('[data-cartoon]')) document.querySelector('#search-back').setAttribute('aria-label','Вернуться к мультфильму');
 const searchInput = document.querySelector('#search-input');
 const sharedSearchForm = document.querySelector('.search-form');
+const searchClear = document.querySelector('#search-clear');
 const menuSearchSlot = document.querySelector('#menu-search');
 const searchSlot = document.querySelector('#search-slot');
 const searchResults = document.querySelector('#search-results');
@@ -82,6 +83,9 @@ const searchableItems = (window.siteContent || []).filter(item => item.status ==
   id: `content:${item.id}`,
   image: item.image?.startsWith('assets/') ? `/${item.image}` : item.image || '',
   kind: item.cardType === 'tale' ? 'Сказка' : ({article:'Статья', story:'Сторис', video:'Видео',playlist:'Плейлист',cartoon:'Мультфильм', audio:'Аудио', game:'Игра'}[item.type] || 'Материал'),
+  type: item.type,
+  cardType: item.cardType,
+  category: item.category,
   title: item.title,
   description: item.description,
   text: normalizeSearch(`${item.title} ${item.description}`),
@@ -123,7 +127,16 @@ function createSearchEntry(item, className) {
     }
     const text = document.createElement('span'); text.className = 'search-history-info';
     const title = document.createElement('strong'); title.textContent = item.title;
-    const kind = document.createElement('small'); kind.textContent = item.kind; text.append(title, kind); open.append(visual, text);
+    text.append(title);
+    if (className === 'search-result') {
+      window.childpageCardBadges.decorate(visual, item);
+    } else {
+      const kind = document.createElement('small'); kind.textContent = item.kind; text.append(kind);
+    }
+    if (className === 'search-result' && item.description) {
+      const description = document.createElement('span'); description.className = 'search-result-description'; description.textContent = item.description; text.append(description);
+    }
+    open.append(visual, text);
     open.addEventListener('click', () => openSearchResult(item));
     return open;
 }
@@ -211,13 +224,17 @@ function backFromSearch() {
 
 function renderSearch() {
   const words = normalizeSearch(searchInput.value).split(/\s+/).filter(Boolean);
+  const searchWords = words.filter(word => word.length >= 2);
+  searchClear.hidden = !searchInput.value;
   searchResults.replaceChildren();
-  searchEmpty.hidden = words.length > 0 || searchHistory.length > 0;
+  searchEmpty.hidden = searchWords.length > 0 || (!words.length && searchHistory.length > 0);
   searchHistoryPanel.hidden = words.length > 0 || searchHistory.length === 0;
   if (!words.length) renderSearchHistory();
   if (!words.length) return;
 
-  const matches = searchableItems.filter(item => words.every(word => item.text.includes(word)));
+  if (!searchWords.length) return;
+
+  const matches = searchableItems.filter(item => searchWords.every(word => item.text.includes(word)));
   if (!matches.length) {
     const message = document.createElement('p');
     message.className = 'search-no-results';
@@ -248,6 +265,11 @@ searchScreen.addEventListener('close', () => {
   searchTrigger?.focus({ preventScroll: true });
 });
 searchInput.addEventListener('input', renderSearch);
+searchClear.addEventListener('click', () => {
+  searchInput.value = '';
+  renderSearch();
+  searchInput.focus({ preventScroll: true });
+});
 document.querySelector('#search-history-clear').addEventListener('click', () => {
   searchHistory = []; persistSearchHistory(); renderSearch(); searchInput.focus({preventScroll:true});
 });

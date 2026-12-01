@@ -5,13 +5,13 @@
   let backTarget;
   // This file also runs in <head>; configure the return link once markup exists.
   function configureBackLink() {
-    const link = document.querySelector('.article-back');
+    const link = document.querySelector('.article-back, [data-article-back]');
     if (!link || !document.referrer) return;
     try {
       const from = new URL(document.referrer);
       const home = new URL(link.href);
       const catalog = new URL('/catalog', home);
-      if (from.origin !== location.origin || ![home.pathname, new URL('./', home).pathname, catalog.pathname].includes(from.pathname)) return;
+      if (from.origin !== location.origin || ![home.pathname, new URL('./', home).pathname, new URL('index.html', home).pathname, catalog.pathname].includes(from.pathname)) return;
       backTarget = from;
       link.href = from.href;
       link.setAttribute('aria-label', from.pathname === catalog.pathname ? 'Вернуться к подборке' : 'Вернуться на главную');
@@ -46,10 +46,11 @@
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target && link.target !== '_self' || link.hasAttribute('download')) return;
     const url = new URL(link.href);
     if (url.origin !== location.origin) return;
-    const page = document.querySelector('.article-page');
-    const returnToSource = page && link.classList.contains('article-back') && backTarget && history.length > 1;
+    const page = document.querySelector('.article-page, .cartoon-page');
+    const isBackLink = link.matches('.article-back, [data-article-back]');
+    const returnToSource = page && isBackLink && backTarget && history.length > 1;
     const navigate = () => returnToSource ? history.back() : location.assign(url.href);
-    if (page && link.closest('.article-page') && (link.classList.contains('article-back') || link.classList.contains('article-home')) && !reduceMotion()) {
+    if (page && link.closest('.article-page') && (isBackLink || link.classList.contains('article-home')) && !reduceMotion()) {
       event.preventDefault();
       document.documentElement.classList.remove('article-entering');
       page.classList.add('article-leaving');
