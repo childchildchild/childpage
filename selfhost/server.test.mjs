@@ -25,6 +25,13 @@ try {
   const login = await fetch(`${base}?action=login`,{method:'POST',headers:{'Content-Type':'application/json','Origin':`http://127.0.0.1:${port}`},body:JSON.stringify({user:'tester',password:'test-password'})});
   assert.equal(login.status,200);
   const cookie = login.headers.get('set-cookie').split(';')[0];
+  const forbiddenPreview = await fetch(`${base}?action=preview`);
+  assert.equal(forbiddenPreview.status,401);
+  const preview = await fetch(`${base}?action=preview`,{headers:{Cookie:cookie}});
+  assert.equal(preview.status,200);
+  assert.match(preview.headers.get('content-type'),/text\/html/);
+  assert.equal(preview.headers.get('x-robots-tag'),'noindex, nofollow');
+  assert.match(await preview.text(),/<base href="\/">/);
   const get = await fetch(`${base}?action=content`,{headers:{Cookie:cookie}});
   assert.equal(get.status,200);
   const {content,sha} = await get.json();

@@ -143,6 +143,18 @@ async function handler(req, res) {
     }
     if (action === 'logout' && req.method === 'POST') return json(res, 200, {ok:true}, setCookie('', 0));
     if (!session) return json(res, 401, {error:'Войдите в админку.'});
+    if (action === 'preview' && req.method === 'GET') {
+      const page = await readFile(join(root, 'dist', 'preview.html'));
+      res.writeHead(200, {
+        'Content-Type':'text/html; charset=utf-8',
+        'Cache-Control':'no-store',
+        'X-Robots-Tag':'noindex, nofollow',
+        'X-Frame-Options':'SAMEORIGIN',
+        'Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self'; script-src 'self'; font-src 'self'; frame-ancestors 'self'",
+      });
+      res.end(page);
+      return;
+    }
     if (action === 'session' && req.method === 'GET') return json(res, 200, {user:session.user});
     if (action === 'content' && req.method === 'GET') {
       const {content,sha} = await currentContent();
@@ -188,19 +200,6 @@ async function handler(req, res) {
 }
 
 createServer((req,res) => {
-  const url = new URL(req.url || '/', 'http://localhost');
-  if (url.pathname === '/preview') {
-    if (!sessionFrom(req)) {
-      res.writeHead(401, {'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'});
-      res.end('Войдите в админку.');
-      return;
-    }
-    readFile(join(root, 'dist', 'preview.html')).then(bytes => {
-      res.writeHead(200, {'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','X-Frame-Options':'SAMEORIGIN',"Content-Security-Policy":"default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self'; script-src 'self'; font-src 'self'; frame-ancestors 'self'"});
-      res.end(bytes);
-    }).catch(() => json(res, 404, {error:'Страница предпросмотра не найдена.'}));
-    return;
-  }
   if (!req.url?.startsWith('/api/admin')) return json(res, 404, {error:'Не найдено.'});
   handler(req,res).catch(error => { console.error(error); if (!res.headersSent) json(res,500,{error:'Ошибка сервера.'}); });
 }).listen(port, '127.0.0.1', () => console.log(`Admin API listening on 127.0.0.1:${port}`));

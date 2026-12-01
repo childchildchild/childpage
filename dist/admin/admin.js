@@ -814,7 +814,7 @@ function updatePreview() {
   syncSelects();
   for (const button of document.querySelectorAll('[data-preview-view]')) button.classList.toggle('active', button.dataset.previewView === previewMode);
   const frame = $('#site-preview');
-  if (!frame.src) frame.src = '/preview';
+  if (!frame.src) frame.src = `${apiUrl}?action=preview`;
   if (previewReady) frame.contentWindow.postMessage({type:'childpage-preview', mode:previewMode, device:previewDevice, item}, location.origin);
   const imagePreview = $('#image-preview');
   imagePreview.replaceChildren();
