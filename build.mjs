@@ -2,6 +2,7 @@ import { readFile, writeFile, mkdir, readdir, unlink } from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizeRichBlocks, renderRichBody } from './content/rich-content.mjs';
+import { assignAutomaticNewBadges } from './content/card-status.mjs';
 import { materialType, relatedMaterials } from './content/related-content.mjs';
 import { normalizeTags } from './content/tags.mjs';
 import { assignSlugs } from './content/slugs.mjs';
@@ -43,6 +44,7 @@ for (const item of source.items) {
   if (item.type === 'playlist') item.episodeIds = normalizeEpisodeIds(item.episodeIds);
   if (item.type === 'cartoon') { item.episodes = normalizeCartoonEpisodes(item.episodes, item.status === 'published'); item.category = 'cartoons'; }
 }
+source.items = assignAutomaticNewBadges(source.items);
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 const safePath = value => {
