@@ -1,0 +1,7 @@
+.site-loader{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#fff;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .24s ease,visibility .24s}
+.is-loading .site-loader{opacity:1;visibility:visible;pointer-events:auto}
+.is-loading dialog[open],.is-loading dialog::backdrop{visibility:hidden}
+.site-loader-ring{display:block;width:36px;height:36px;border:3px solid #0003;border-top-color:#000;border-radius:50%;animation:loader-turn .8s linear infinite}
+@keyframes loader-turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.site-loader,.site-loader-ring{animation:none;transition:none}}
+html[data-reduce-motion="true"] .site-loader,html[data-reduce-motion="true"] .site-loader-ring{animation:none;transition:none}

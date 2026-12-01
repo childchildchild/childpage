@@ -1,0 +1,13 @@
+const version = '20261201-loader1';
+
+export function withPageLoader(html, prefix = '') {
+  if (/<meta\b[^>]*http-equiv=["']refresh["']/i.test(html)) return html;
+  const clean = html
+    .replace(/<!-- page-loader:head -->[\s\S]*?<!-- \/page-loader:head -->\s*/g, '')
+    .replace(/<!-- page-loader:body -->[\s\S]*?<!-- \/page-loader:body -->\s*/g, '');
+  const head = `<!-- page-loader:head --><link rel="stylesheet" href="${prefix}page-loader.css?v=${version}"><script src="${prefix}page-loader.js?v=${version}"></script><!-- /page-loader:head -->`;
+  const body = '<!-- page-loader:body --><div class="site-loader" role="status" aria-label="Загрузка страницы"><span class="site-loader-ring" aria-hidden="true"></span></div><!-- /page-loader:body -->';
+  return clean
+    .replace(/(<meta\b[^>]*charset=[^>]+>)/i, `$1${head}`)
+    .replace(/(<body\b[^>]*>)/i, `$1${body}`);
+}

@@ -1,7 +1,9 @@
-const CACHE_NAME = 'childpage-shell-20261201-restore-age1';
+const CACHE_NAME = 'childpage-shell-20261201-site-loader1';
 const SHELL = [
   './',
   'catalog',
+  'page-loader.js',
+  'page-loader.css',
   'catalog.js',
   'catalog.css',
   'video-card.css',

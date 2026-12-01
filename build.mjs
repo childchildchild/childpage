@@ -1,5 +1,5 @@
 import { readFile, writeFile, mkdir, readdir, unlink } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizeRichBlocks, renderRichBody } from './content/rich-content.mjs';
 import { materialType, relatedMaterials } from './content/related-content.mjs';
@@ -9,6 +9,7 @@ import { gameUrl } from './content/game-url.mjs';
 import { normalizeEpisodeIds, playlistEpisodes } from './content/playlists.mjs';
 import { normalizeCartoonEpisodes } from './content/cartoons.mjs';
 import { renderCartoonPage } from './content/cartoon-page.mjs';
+import { withPageLoader } from './content/page-loader.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, 'dist');
@@ -197,4 +198,18 @@ const slotStart = catalogHtml.indexOf(startMarker);
 const slotEnd = catalogHtml.indexOf(endMarker, slotStart);
 if (panelsStart < 0 || panelsEnd < 0 || slotStart < 0 || slotEnd < 0) throw new Error('Shared panel markup not found');
 await writeFile(catalogFile, catalogHtml.slice(0, slotStart + startMarker.length) + '\n' + homeHtml.slice(panelsStart, panelsEnd) + catalogHtml.slice(slotEnd));
+// Cover static pages, games, and generated materials with the same loader.
+async function addPageLoaders(directory) {
+  for (const entry of await readdir(directory, {withFileTypes:true})) {
+    const file = join(directory, entry.name);
+    if (entry.isDirectory() && entry.name !== 'uploads') await addPageLoaders(file);
+    else if (entry.isFile() && entry.name.endsWith('.html')) {
+      const depth = relative(dist, directory).split(sep).filter(Boolean).length;
+      const html = await readFile(file, 'utf8');
+      const updated = withPageLoader(html, '../'.repeat(depth));
+      if (updated !== html) await writeFile(file, updated);
+    }
+  }
+}
+await addPageLoaders(dist);
 console.log(`Built ${cards.length} published item(s), ${planned.length} planned item(s), ${published.filter(item => item.type === 'story').length} story/stories.`);
