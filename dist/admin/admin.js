@@ -306,9 +306,9 @@ function createVideoCard(doc, video) {
   link.setAttribute('aria-label', `Смотреть видео: ${video.title}`);
   const poster = doc.createElement('span'); poster.className = 'article-video-poster';
   if (video.image) { const img = doc.createElement('img'); img.src = imageSource(video.image); img.alt = ''; poster.append(img); }
-  const play = doc.createElement('span'); play.className = 'article-video-play'; play.textContent = '▶'; play.setAttribute('aria-hidden', 'true');
-  const label = doc.createElement('span'); label.className = 'article-video-label'; label.textContent = 'Смотреть видео';
-  poster.append(play, label);
+  const play = doc.createElement('span'); play.className = 'article-video-play'; play.setAttribute('aria-hidden', 'true');
+  const icon = doc.createElement('i'); icon.className = 'ph-fill ph-play'; icon.setAttribute('aria-hidden', 'true'); play.append(icon);
+  poster.append(play);
   const title = doc.createElement('span'); title.className = 'article-video-title'; title.textContent = video.title;
   const description = doc.createElement('span'); description.className = 'article-video-description'; description.textContent = video.description || '';
   link.append(poster, title, description); return link;
@@ -639,7 +639,7 @@ function previewDocument(stylesheet) {
   const doc = frame.contentDocument;
   const css = new URL(`../${stylesheet}?v=20261130-related1`, location.href).href;
   doc.open();
-  doc.write(`<!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="${new URL("../styles.css?v=20261130-fixed-search1", location.href).href}"><link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${new URL("../cartoon.css?v=20261201-cartoon-layout1", location.href).href}"><link rel="stylesheet" href="${new URL("../video-player.css?v=20261130-clean-seek1", location.href).href}"><link rel="stylesheet" href="${new URL("../playlist.css?v=20261130-1", location.href).href}"><link rel="stylesheet" href="${new URL("../video-card.css?v=20261130-1", location.href).href}"><link rel="stylesheet" href="${new URL("../card-badges.css?v=20261201-card-type-choice1", location.href).href}"><link rel="stylesheet" href="${new URL("../assets/phosphor/bold/style.css", location.href).href}"><link rel="stylesheet" href="${new URL("../assets/phosphor/fill/style.css", location.href).href}"><link rel="stylesheet" href="${new URL("preview.css?v=20261127-3", location.href).href}"><link rel="stylesheet" href="${new URL("../page-header.css?v=20261201-nav2", location.href).href}"></head><body></body></html>`);
+  doc.write(`<!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="${new URL("../styles.css?v=20261130-fixed-search1", location.href).href}"><link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${new URL("../cartoon.css?v=20261201-cartoon-layout1", location.href).href}"><link rel="stylesheet" href="${new URL("../video-player.css?v=20261130-clean-seek1", location.href).href}"><link rel="stylesheet" href="${new URL("../playlist.css?v=20261130-1", location.href).href}"><link rel="stylesheet" href="${new URL("../video-card.css?v=20261201-video-card1", location.href).href}"><link rel="stylesheet" href="${new URL("../card-badges.css?v=20261201-card-type-choice1", location.href).href}"><link rel="stylesheet" href="${new URL("../assets/phosphor/bold/style.css", location.href).href}"><link rel="stylesheet" href="${new URL("../assets/phosphor/fill/style.css", location.href).href}"><link rel="stylesheet" href="${new URL("preview.css?v=20261127-3", location.href).href}"><link rel="stylesheet" href="${new URL("../page-header.css?v=20261201-nav2", location.href).href}"></head><body></body></html>`);
   doc.close();
   return doc;
 }

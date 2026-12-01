@@ -113,7 +113,7 @@ export function renderRichBody(blocks, prefix = '', videos = []) {
       const url = safeLink(video.url);
       const poster = video.image ? safeMediaSource(video.image) : '';
       const src = poster.startsWith('assets/') ? prefix + poster : poster;
-      return `<figure class="article-video"><a class="article-video-link" href="${escapeHtml(url)}#video-player" aria-label="Смотреть видео: ${escapeHtml(video.title)}"><span class="article-video-poster">${src ? `<img src="${escapeHtml(src)}" alt="" loading="lazy">` : ''}<span class="article-video-play" aria-hidden="true">▶</span><span class="article-video-label">Смотреть видео</span></span><span class="article-video-title">${escapeHtml(video.title)}</span><span class="article-video-description">${escapeHtml(video.description || '')}</span></a></figure>`;
+      return `<figure class="article-video"><a class="article-video-link" href="${escapeHtml(url)}#video-player" aria-label="Смотреть видео: ${escapeHtml(video.title)}"><span class="article-video-poster">${src ? `<img src="${escapeHtml(src)}" alt="" loading="lazy">` : ''}<span class="article-video-play" aria-hidden="true"><i class="ph-fill ph-play" aria-hidden="true"></i></span></span><span class="article-video-title">${escapeHtml(video.title)}</span><span class="article-video-description">${escapeHtml(video.description || '')}</span></a></figure>`;
     }
     if (block.type === 'paragraph') return `<p>${renderRuns(block.runs)}</p>`;
     if (block.type === 'heading') return `<h2>${renderRuns(block.runs)}</h2>`;

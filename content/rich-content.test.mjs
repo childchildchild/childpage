@@ -10,7 +10,8 @@ test('video blocks reference published video pages with escaped metadata and a p
   assert.match(html, /href="\/read\/kot#video-player"/);
   assert.match(html, /src="\.\.\/assets\/poster.jpg"/);
   assert.match(html, /Кот &lt;и&gt; пёс/);
-  assert.match(html, /article-video-play/);
+  assert.match(html, /class="article-video-play" aria-hidden="true"><i class="ph-fill ph-play" aria-hidden="true"><\/i><\/span>/);
+  assert.doesNotMatch(html, /article-video-label/);
   for (const status of ['draft','trashed','planned']) assert.equal(renderRichBody(blocks, '', [{...video, status}]), '');
   assert.equal(renderRichBody(blocks), '');
   for (const videoId of ['', '../file', '<script>', null]) assert.throws(() => normalizeRichBlocks([{type:'video',videoId}]));
