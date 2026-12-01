@@ -88,3 +88,16 @@
   .cartoon-landing:not(.is-watching) .cartoon-related{width:100%;max-width:100%;padding-inline:0}
   .cartoon-landing:not(.is-watching) .related-track{margin-inline:0;padding-inline:0;scroll-padding-inline:0}
 }
+
+.cartoon-episode-description-heading{margin:28px 0 14px;font-size:var(--cartoon-section-size);line-height:1.1}
+@media(min-width:600px){
+  .cartoon-page.is-watching{display:grid;grid-template-columns:minmax(0,1fr);width:calc(100% - 40px);max-width:760px;padding-top:0;padding-bottom:64px}
+  .cartoon-page.is-watching .cartoon-viewer,.cartoon-page.is-watching .cartoon-episode-details,.cartoon-page.is-watching .cartoon-details{display:contents}
+  .cartoon-page.is-watching .cartoon-viewer-header{grid-column:1;margin:0}
+  .cartoon-page.is-watching .site-video{grid-column:1;width:100%;min-width:0;margin:16px 0 0}
+  .cartoon-page.is-watching .cartoon-episode-heading{grid-column:1;min-width:0;margin:28px 0 0}
+  .cartoon-page.is-watching .cartoon-episode-description-heading{grid-column:1;margin:28px 0 14px}
+  .cartoon-page.is-watching .cartoon-episode-description,.cartoon-page.is-watching [data-episode-description-toggle],.cartoon-page.is-watching .cartoon-player-message{grid-column:1;width:100%;min-width:0;max-width:none;margin-inline:0}
+  .cartoon-page.is-watching .cartoon-series-heading{grid-column:1;width:100%;min-width:0;max-width:none;margin:32px 0 18px}
+  .cartoon-page.is-watching .cartoon-episodes{grid-column:1;width:100%;min-width:0;max-width:none;margin:0;padding-inline:0}
+}
