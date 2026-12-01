@@ -1,4 +1,4 @@
-const version = '20261201-loader1';
+const version = '20261201-page-entry1';
 
 export function withPageLoader(html, prefix = '') {
   if (/<meta\b[^>]*http-equiv=["']refresh["']/i.test(html)) return html;

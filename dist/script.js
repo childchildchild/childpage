@@ -339,7 +339,9 @@ document.querySelectorAll('[data-menu-target]').forEach(button => {
 });
 document.querySelectorAll('[data-category]').forEach(button => {
   button.addEventListener('click', () => {
-    window.location.href = `/catalog?category=${encodeURIComponent(button.dataset.category)}`;
+    const url = `/catalog?category=${encodeURIComponent(button.dataset.category)}`;
+    if (window.childpageArticleNavigation) window.childpageArticleNavigation.go(url);
+    else window.location.assign(url);
   });
 });
 document.querySelectorAll('[data-open-menu]').forEach(button => {

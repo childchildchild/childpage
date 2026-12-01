@@ -29,7 +29,12 @@
     const pending = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
     sessionStorage.removeItem(storageKey);
     if (pending?.path === currentPath && Date.now() - pending.at < 10000 && !reduceMotion()) {
-      document.documentElement.classList.add('article-entering');
+      const startEntering = () => document.documentElement.classList.add('article-entering');
+      if (document.documentElement.classList.contains('is-loading')) {
+        addEventListener('childpage:transition-ready', startEntering, { once: true });
+      } else {
+        startEntering();
+      }
     }
   } catch {}
 
