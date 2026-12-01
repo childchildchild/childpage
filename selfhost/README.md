@@ -12,9 +12,10 @@ Paths on the VM:
 - `/home/kidspage/site-data/admin.env` — credentials and signing secret (mode 600).
 
 The API binds only to `127.0.0.1:3000`. Caddy is the public entry point.
-`kidspage-update.timer` checks the public repository every two minutes. Admin
-saves update `content.json` and rebuild public pages immediately. The VM backup
-must include both `site-data` and `app`.
+`kidspage-update.timer` checks the public repository every two minutes, rebuilds
+the public pages, and validates/applies `selfhost/Caddyfile.domain` when it
+changes. Admin saves update `content.json` and rebuild public pages immediately.
+The VM backup must include both `site-data` and `app`.
 
 Initial deployment:
 
@@ -33,10 +34,9 @@ Tests: `npm run test:selfhost` and `node api/admin.test.mjs`.
 Admin subdomain:
 
 - Create a DNS A record `admin.kidspage.ru.` pointing to `81.26.188.206`.
-- Install the updated `Caddyfile.domain` as `/etc/caddy/Caddyfile`, validate it
-  with `caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`, then
-  reload Caddy. It obtains the HTTPS certificate automatically once DNS resolves.
+- The update timer applies changes to `Caddyfile.domain` automatically after
+  they are pushed to `main`. It obtains the HTTPS certificate once DNS resolves.
 - `https://admin.kidspage.ru/` serves the existing admin panel; its API stays
   on the same origin at `/api/admin`, with the existing login and host-only cookie.
 - The existing `https://kidspage.ru/admin/` remains available during transition.
-- The update timer deploys code but does not install changes to the Caddy config.
+- The update timer applies both code and Caddy config changes from `main`.

@@ -4,9 +4,21 @@ cd /home/kidspage/app
 sudo -u kidspage git fetch -q origin main
 install -d -o kidspage -g kidspage -m 755 /home/kidspage/site-data/assets/uploads
 sudo -u kidspage cp -n /home/kidspage/app/dist/assets/uploads/* /home/kidspage/site-data/assets/uploads/
-if [ "$(sudo -u kidspage git rev-parse HEAD)" = "$(sudo -u kidspage git rev-parse origin/main)" ]; then
-  exit 0
+app_updated=0
+if [ "$(sudo -u kidspage git rev-parse HEAD)" != "$(sudo -u kidspage git rev-parse origin/main)" ]; then
+  sudo -u kidspage git merge --ff-only -q origin/main
+  sudo -u kidspage env CONTENT_FILE=/home/kidspage/site-data/content.json node build.mjs
+  app_updated=1
 fi
-sudo -u kidspage git merge --ff-only -q origin/main
-sudo -u kidspage env CONTENT_FILE=/home/kidspage/site-data/content.json node build.mjs
-systemctl restart kidspage-admin.service
+
+caddy_source=/home/kidspage/app/selfhost/Caddyfile.domain
+caddy_target=/etc/caddy/Caddyfile
+if ! cmp -s "$caddy_source" "$caddy_target"; then
+  caddy validate --config "$caddy_source" --adapter caddyfile
+  install -o root -g root -m 644 "$caddy_source" "$caddy_target"
+  systemctl reload caddy
+fi
+
+if [ "$app_updated" -eq 1 ]; then
+  systemctl restart kidspage-admin.service
+fi
