@@ -40,6 +40,7 @@ admin.kidspage.ru {
   header {
     X-Content-Type-Options nosniff
     X-Frame-Options SAMEORIGIN
+    Content-Security-Policy "frame-ancestors 'self'"
     Referrer-Policy strict-origin-when-cross-origin
     Permissions-Policy "camera=(), microphone=(), geolocation=()"
     X-Robots-Tag "noindex, nofollow"
