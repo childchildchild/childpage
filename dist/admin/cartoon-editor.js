@@ -34,10 +34,17 @@ export function initCartoonEditor(container, {onChange, upload, uploadCover, tra
     container.querySelector('[data-cartoon-no-episodes]').hidden=Boolean(episodes.length);
     episodes.forEach((episode,index)=>{
       const card=document.createElement('fieldset');card.className='cartoon-episode-editor';card.dataset.cartoonEpisode=episode.id;
-      card.innerHTML=`<header><h4>Серия ${index+1}</h4><button type="button" data-cartoon-action="up" aria-label="Переместить серию выше"><i class="ph-bold ph-arrow-up" aria-hidden="true"></i></button><button type="button" data-cartoon-action="down" aria-label="Переместить серию ниже"><i class="ph-bold ph-arrow-down" aria-hidden="true"></i></button><button type="button" data-cartoon-action="remove" aria-label="Удалить серию"><i class="ph-bold ph-trash" aria-hidden="true"></i></button></header><label>Название серии<input data-cartoon-field="title" maxlength="160" placeholder="Например, Знакомство с героями"></label><label>Описание серии<textarea data-cartoon-field="description" maxlength="1000" rows="3" placeholder="Что произойдёт в этой серии"></textarea></label><label>Видео серии · MP4 до 100 МБ<input type="file" data-cartoon-upload accept="video/mp4,.mp4"></label><label>Или ссылка на видео<input data-cartoon-field="mediaUrl" placeholder="https://… или assets/uploads/…"></label><img data-cartoon-poster alt="Обложка серии" hidden><p class="cartoon-episode-status" role="status">${pending.has(episode.id)?'Загружаю видео…':episode.mediaUrl?'Видео добавлено':'Видео ещё не добавлено'}</p>`;
+      card.innerHTML=`
+        <header><h4>Серия ${index+1}</h4><button type="button" data-cartoon-action="up" aria-label="Переместить серию выше"><i class="ph-bold ph-arrow-up" aria-hidden="true"></i></button><button type="button" data-cartoon-action="down" aria-label="Переместить серию ниже"><i class="ph-bold ph-arrow-down" aria-hidden="true"></i></button><button type="button" data-cartoon-action="remove" aria-label="Удалить серию"><i class="ph-bold ph-trash" aria-hidden="true"></i></button></header>
+        <label>Название серии<input data-cartoon-field="title" maxlength="160" placeholder="Например, Знакомство с героями"></label>
+        <label>Описание серии<textarea data-cartoon-field="description" maxlength="1000" rows="3" placeholder="Что произойдёт в этой серии"></textarea></label>
+        <label>Видео серии · MP4 до 100 МБ<span class="admin-file-picker"><input type="file" data-cartoon-upload accept="video/mp4,.mp4"><span class="admin-file-picker-button"><i class="ph-bold ph-upload-simple" aria-hidden="true"></i>Выбрать видео</span><span class="admin-file-name" data-cartoon-file-name>Файл не выбран</span></span></label>
+        <label>Или ссылка на видео<input data-cartoon-field="mediaUrl" placeholder="https://… или assets/uploads/…"></label>
+        <img data-cartoon-poster alt="Обложка серии" hidden>
+        <p class="cartoon-episode-status" role="status">${pending.has(episode.id)?'Загружаю видео…':episode.mediaUrl?'Видео добавлено':'Видео ещё не добавлено'}</p>`;
       for(const input of card.querySelectorAll('[data-cartoon-field]'))input.value=episode[input.dataset.cartoonField]||'';
       const coverTools=document.createElement('div');coverTools.className='cartoon-cover-tools';
-      coverTools.innerHTML='<strong>Обложка серии</strong><button type="button" class="secondary" data-cartoon-candidates>Предложить 3 кадра из видео</button><div class="cartoon-cover-options" data-cartoon-covers></div><label>Или загрузите свою обложку<input type="file" data-cartoon-cover-upload accept="image/jpeg,image/png,image/webp,image/avif,image/gif"></label>';
+      coverTools.innerHTML='<strong>Обложка серии</strong><button type="button" class="secondary" data-cartoon-candidates>Предложить 3 кадра из видео</button><div class="cartoon-cover-options" data-cartoon-covers></div><label>Или загрузите свою обложку<span class="admin-file-picker"><input type="file" data-cartoon-cover-upload accept="image/jpeg,image/png,image/webp,image/avif,image/gif"><span class="admin-file-picker-button"><i class="ph-bold ph-upload-simple" aria-hidden="true"></i>Выбрать фото</span><span class="admin-file-name" data-cartoon-file-name>Файл не выбран</span></span></label>';
       card.querySelector('[data-cartoon-poster]').before(coverTools);
       if(episode.image){const img=card.querySelector('img');img.src=episode.image.startsWith('assets/')?'../'+episode.image:episode.image;img.hidden=false;}
       card.querySelector('[data-cartoon-action=up]').disabled=index===0;
@@ -65,9 +72,10 @@ export function initCartoonEditor(container, {onChange, upload, uploadCover, tra
     write(episodes);render();
   });
   list.addEventListener('change',event=>{
-    if(event.target.matches('[data-cartoon-cover-upload]')){const input=event.target,file=input.files[0];input.value='';if(!file)return;const id=input.closest('[data-cartoon-episode]').dataset.cartoonEpisode;coverTask(id,()=>uploadCover(file),image=>{setPoster(id,image);const choice=choices.get(id);if(choice)choice.selected=-1;});return;}
+    if(event.target.matches('[data-cartoon-cover-upload]')){const input=event.target,file=input.files[0];if(!file)return;input.closest('.admin-file-picker').querySelector('[data-cartoon-file-name]').textContent=file.name;input.value='';const id=input.closest('[data-cartoon-episode]').dataset.cartoonEpisode;coverTask(id,()=>uploadCover(file),image=>{setPoster(id,image);const choice=choices.get(id);if(choice)choice.selected=-1;});return;}
     const input=event.target;if(!input.matches('[data-cartoon-upload]')||isBusy())return;
-    const file=input.files[0];input.value='';if(!file)return;
+    const file=input.files[0];if(!file)return;
+    input.closest('.admin-file-picker').querySelector('[data-cartoon-file-name]').textContent=file.name;input.value='';
     const card=input.closest('[data-cartoon-episode]'),id=card.dataset.cartoonEpisode,status=card.querySelector('[role=status]');
     if(file.type!=='video/mp4'||!file.size||file.size>100_000_000){status.textContent='Выберите MP4 до 100 МБ.';status.classList.add('is-error');return;}
     const epoch=generation,token=Symbol();pending.set(id,token);input.disabled=true;card.querySelector('[data-cartoon-field=mediaUrl]').disabled=true;status.textContent='Загружаю видео…';status.classList.remove('is-error');
