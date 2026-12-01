@@ -28,12 +28,6 @@ dialog{width:min(440px,calc(100% - 32px));padding:26px;border:0;border-radius:22
 .preview-switch{display:flex;gap:7px;margin-bottom:12px}
 .preview-switch button{padding:7px 12px;border:0;border-radius:9px;background:#f0eff5;color:#646477;font-size:13px;font-weight:700}
 .preview-switch button.active{background:#6b63c5;color:white}
-#site-preview{display:block;width:100%;height:min(68vh,680px);min-height:430px;border:1px solid #e1e1ea;border-radius:14px;background:#fffdfb}
-.editor-grid.preview-expanded{grid-template-columns:minmax(0,1fr)}
-.editor-grid.preview-expanded .preview-column{position:static;grid-column:1;grid-row:1;grid-template-columns:minmax(0,1fr)}
-.editor-grid.preview-expanded .form-card{grid-column:1;grid-row:2}
-.editor-grid.preview-expanded .preview-card{width:min(100%,520px);margin-inline:auto}
-.editor-grid.preview-expanded #site-preview{height:min(78vh,900px);min-height:560px}
 .rich-editor-field{display:grid;gap:8px;min-width:0}
 .field-label{color:#3b3b4d;font-size:14px;font-weight:700}
 .rich-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;border:1px solid #d7d7e4;border-radius:12px;background:#f8f8fc}
@@ -89,8 +83,8 @@ dialog{width:min(440px,calc(100% - 32px));padding:26px;border:0;border-radius:22
   .editor-head{align-items:flex-start;flex-wrap:wrap;gap:8px 14px;margin-bottom:15px}
   .editor-head>div{flex-wrap:wrap;gap:8px}
   .editor-head a{font-size:13px}
-  .editor-grid,.editor-grid.preview-expanded{display:flex;flex-direction:column;gap:14px}
-  .editor-grid .form-card,.editor-grid .preview-column,.editor-grid.preview-expanded .form-card,.editor-grid.preview-expanded .preview-column{width:100%;min-width:0;grid-column:auto;grid-row:auto}
+  .editor-grid{display:flex;flex-direction:column;gap:14px}
+  .editor-grid .form-card,.editor-grid .preview-column{width:100%;min-width:0;grid-column:auto;grid-row:auto}
   .editor-grid .form-card{order:1}
   .editor-grid .preview-column{order:2;display:grid;grid-template-columns:1fr}
   .editor-view{padding-bottom:94px}
@@ -99,8 +93,6 @@ dialog{width:min(440px,calc(100% - 32px));padding:26px;border:0;border-radius:22
   .form-heading .danger-text{min-height:40px}
   .editor-actions{position:fixed;z-index:8;right:0;bottom:0;left:0;display:flex;gap:10px;margin:0;padding:10px 14px max(10px,env(safe-area-inset-bottom));border-top:1px solid #e5e4f0;background:#fff;box-shadow:0 -8px 22px #22213b14}
   .editor-actions button{flex:1;min-width:0;min-height:46px;padding:9px 8px;font-size:14px;line-height:1.15}
-  #site-preview{min-height:360px;height:430px}
-  .editor-grid.preview-expanded #site-preview{min-height:430px;height:60vh}
   #app-view:has(#editor-view:not([hidden])) .side-nav,
   #app-view:has(#editor-view:not([hidden])) .topbar{display:none}
   #app-view:has(#editor-view:not([hidden])) .workspace{padding-top:18px}

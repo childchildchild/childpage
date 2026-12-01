@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8"><!-- page-loader:head --><link rel="stylesheet" href="../page-loader.css?v=20261201-loader1"><script src="../page-loader.js?v=20261201-loader1"></script><!-- /page-loader:head --><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; frame-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'">
   <title>Управление сайтом — Детская страница</title>
   <link rel="stylesheet" href="admin.css?v=20261129-1"><link rel="stylesheet" href="../video-card.css?v=20261130-1"><link rel="stylesheet" href="../playlist.css?v=20261130-1"><link rel="stylesheet" href="../cartoon.css?v=20261201-no-cartoon-title-shadow1">
   <link rel="stylesheet" href="crop.css?v=20261127-1">
   <link rel="stylesheet" href="../assets/phosphor/bold/style.css">
   <link rel="stylesheet" href="../card-badges.css?v=20261201-card-type-choice1">
   <link rel="stylesheet" href="admin-ui.css?v=20261127-6">
-  <link rel="stylesheet" href="editor-preview-layout.css?v=20261127-2">
+  <link rel="stylesheet" href="editor-preview-layout.css?v=20261201-simple-preview1">
   <link rel="stylesheet" href="emoji-picker.css?v=20261127-1">
   <link rel="stylesheet" href="rich-editor-improvements.css?v=20261127-2">
-  <script src="admin.js?v=20261201-cartoon-back1" type="module"></script>
+  <script src="admin.js?v=20261201-simple-preview1" type="module"></script>
 </head>
 <body><!-- page-loader:body --><div class="site-loader" role="status" aria-label="Загрузка страницы"><span class="site-loader-ring" aria-hidden="true"></span></div><!-- /page-loader:body --><div id="admin-loading" class="admin-loading" role="status">Загружаю панель…</div>
   <div id="notice" role="status" aria-live="polite"></div>
@@ -118,7 +118,7 @@
             </section><div class="editor-actions"><button id="save-draft" type="button" class="secondary">Сохранить черновик</button><button id="publish" type="button" class="primary">Опубликовать</button></div>
             <button id="unpublish" type="button" class="danger-text" hidden>Снять с публикации</button>
           </form>
-          <aside class="preview-column"><div class="preview-card"><div class="preview-switch" role="group" aria-label="Вид предпросмотра"><button type="button" data-preview-view="card" class="active">Карточка</button><button type="button" data-preview-view="page">Страница</button></div><div class="preview-device-switch" role="group" aria-label="Размер экрана"><button type="button" data-preview-device="phone" class="active"><i class="ph-bold ph-device-mobile" aria-hidden="true"></i>Телефон</button><button type="button" data-preview-device="desktop"><i class="ph-bold ph-desktop" aria-hidden="true"></i>Компьютер</button></div><div class="preview-viewport"><div class="preview-device-frame preview-phone-frame"><iframe id="site-preview" title="Интерактивный предпросмотр карточки и страницы" sandbox="allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe></div></div></div><button id="expand-preview" class="secondary preview-open" type="button">Предпросмотр</button></aside>
+          <aside class="preview-column"><div class="preview-card"><div class="preview-switch" role="group" aria-label="Раздел предпросмотра"><button type="button" data-preview-view="card" class="active">Карточка</button><button type="button" data-preview-view="page">Текст</button></div><div id="simple-preview" class="simple-preview" aria-live="polite"></div></div><button id="expand-preview" class="secondary preview-open" type="button">Предпросмотр</button></aside>
         </div>
       </section>
     </div>
