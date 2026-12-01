@@ -1,9 +1,8 @@
 /* Shared page navigation stays independent of the width of the material. */
-:is(.cartoon-landing:not(.is-watching),.cartoon-page,.article-page,.catalog-page) :is(.cartoon-header,.article-header,.age-landing-header,.catalog-header){position:relative;display:grid;place-items:center;left:50%;transform:translateX(-50%);width:min(430px,100vw);height:90px;min-height:90px;margin:0;padding:0 58px}
-:is(.cartoon-landing:not(.is-watching),.cartoon-page,.article-page,.catalog-page) :is(.cartoon-header,.article-header,.age-landing-header,.catalog-header)>:is(a,button){position:absolute;display:grid;place-items:center;left:17px;top:23px;right:auto;bottom:auto;transform:none;width:44px;height:44px;margin:0;padding:0}
+:is(.cartoon-landing:not(.is-watching),.cartoon-page,.article-page) :is(.cartoon-header,.article-header),html:not([data-age-page]) .catalog-page .catalog-header{position:relative;display:grid;place-items:center;left:50%;transform:translateX(-50%);width:min(430px,100vw);height:90px;min-height:90px;margin:0;padding:0 58px}
+:is(.cartoon-landing:not(.is-watching),.cartoon-page,.article-page) :is(.cartoon-header,.article-header)>:is(a,button),html:not([data-age-page]) .catalog-page .catalog-header>a{position:absolute;display:grid;place-items:center;left:17px;top:23px;right:auto;bottom:auto;transform:none;width:44px;height:44px;margin:0;padding:0}
 @media(min-width:600px){
-  html{scrollbar-gutter:stable}
-  :is(.cartoon-landing:not(.is-watching),.cartoon-page,.article-page,.catalog-page) :is(.cartoon-header,.article-header,.age-landing-header,.catalog-header){width:min(1240px,calc(100vw - 64px));height:96px;min-height:96px;padding:0 58px}
-  :is(.cartoon-landing:not(.is-watching),.cartoon-page,.article-page,.catalog-page) :is(.cartoon-header,.article-header,.age-landing-header,.catalog-header)>:is(a,button){left:0;top:26px}
-  html[data-age-page] .catalog-page{padding-top:0}
+  html:not([data-age-page]){scrollbar-gutter:stable}
+  :is(.cartoon-landing:not(.is-watching),.cartoon-page,.article-page) :is(.cartoon-header,.article-header),html:not([data-age-page]) .catalog-page .catalog-header{width:min(1240px,calc(100vw - 64px));height:96px;min-height:96px;padding:0 58px}
+  :is(.cartoon-landing:not(.is-watching),.cartoon-page,.article-page) :is(.cartoon-header,.article-header)>:is(a,button),html:not([data-age-page]) .catalog-page .catalog-header>a{left:0;top:26px}
 }
