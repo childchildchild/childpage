@@ -106,7 +106,28 @@ const historyKey = 'childpage-material-history-v1';
 function loadMaterialHistory() {
   try {
     const stored = JSON.parse(localStorage.getItem(historyKey) || '[]');
-    return Array.isArray(stored) ? stored.filter(item => item && item.url && item.title).slice(0, 20) : [];
+    if (!Array.isArray(stored)) return [];
+    const history = [];
+    const seenIds = new Set();
+    const seenPaths = new Set();
+    const seenContent = new Set();
+    for (const item of stored) {
+      if (!item?.url || !item?.title) continue;
+      let path;
+      try { path = new URL(item.url, location.origin + '/').pathname.replace(/\.html$/i, '').replace(/\/+$/, '') || '/'; }
+      catch { continue; }
+      const normalize = value => String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ru');
+      const title = normalize(item.title);
+      const description = normalize(item.description);
+      const contentKey = title && description ? `${title}\n${description}` : '';
+      if (seenPaths.has(path) || (item.id && seenIds.has(item.id)) || (contentKey && seenContent.has(contentKey))) continue;
+      history.push(item);
+      seenPaths.add(path);
+      if (item.id) seenIds.add(item.id);
+      if (contentKey) seenContent.add(contentKey);
+      if (history.length === 20) break;
+    }
+    return history;
   } catch {
     return [];
   }
@@ -157,76 +178,16 @@ document.querySelector('#open-install').addEventListener('click', event => {
   openInfo(installScreen, event.currentTarget);
 });
 
-const installPromptButton = document.querySelector('#install-prompt-button');
-const installFeedback = document.querySelector('#install-feedback');
-let pendingInstallPrompt = null;
-const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-
 function updateInstallScreen() {
   const ua = navigator.userAgent;
-  const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const android = /Android/i.test(ua);
-  const desktop = !ios && !android;
-  document.querySelector('#install-ios').hidden = false;
-  document.querySelector('#install-android').hidden = ios;
-  if (android) {
-    document.querySelector('#install-ios').hidden = true;
-  }
-  installPromptButton.hidden = isStandalone() || !pendingInstallPrompt;
+  const iosSteps = document.querySelector('#install-ios');
+  const androidSteps = document.querySelector('#install-android');
+  iosSteps.hidden = false;
+  androidSteps.hidden = false;
+  if (android) iosSteps.before(androidSteps);
+  else androidSteps.before(iosSteps);
 }
-
-window.addEventListener('beforeinstallprompt', event => {
-  event.preventDefault();
-  pendingInstallPrompt = event;
-  updateInstallScreen();
-});
-window.addEventListener('appinstalled', () => {
-  pendingInstallPrompt = null;
-  installFeedback.textContent = 'Ярлык добавлен. Найдите «Детскую страницу» на экране телефона.';
-  updateInstallScreen();
-});
-installPromptButton.addEventListener('click', async () => {
-  if (!pendingInstallPrompt) return;
-  const prompt = pendingInstallPrompt;
-  pendingInstallPrompt = null;
-  installPromptButton.hidden = true;
-  try {
-    await prompt.prompt();
-    const result = await prompt.userChoice;
-    if (result.outcome === 'dismissed') installFeedback.textContent = 'Установку можно повторить через меню браузера.';
-  } catch {
-    installFeedback.textContent = 'Откройте меню браузера и выберите установку на главный экран.';
-  }
-});
-document.querySelector('#install-copy-button').addEventListener('click', async () => {
-  const address = new URL('/', document.baseURI).href;
-  const button = document.querySelector('#install-copy-button');
-  const copyIcon = button.querySelector('i');
-  const copyText = button.querySelector('span');
-  const showCopied = () => {
-    copyText.textContent = 'Адрес скопирован';
-    copyIcon.className = 'ph-bold ph-check-circle';
-    window.setTimeout(() => {
-      copyText.textContent = 'Скопировать адрес';
-      copyIcon.className = 'ph-bold ph-copy';
-    }, 2000);
-  };
-  try {
-    if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
-    await navigator.clipboard.writeText(address);
-    showCopied();
-  } catch {
-    const field = document.createElement('textarea');
-    field.value = address;
-    field.style.cssText = 'position:fixed;left:-9999px;top:0';
-    document.body.append(field);
-    field.select();
-    const copied = document.execCommand('copy');
-    field.remove();
-    if (copied) showCopied();
-    else installFeedback.textContent = `Адрес сайта: ${address}`;
-  }
-});
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('/sw.js').catch(() => {});

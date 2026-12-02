@@ -30,6 +30,13 @@ html[data-reduce-motion="true"] .catalog-page{animation:none}
 .catalog-empty.is-category-empty p{position:relative;margin:0;font-size:1.25rem;line-height:1.2;font-weight:500}
 .catalog-empty.is-category-empty>a{display:none}
 @media(max-width:599px){.catalog-empty.is-category-empty{margin-top:2.5rem;min-height:15.9375rem}.is-category-empty .catalog-empty-title{font-size:1.875rem}.catalog-empty.is-category-empty p{font-size:1.125rem}}
+.catalog-page:has(.catalog-empty:not([hidden])){display:flex;flex-direction:column}
+.catalog-page:has(.catalog-empty:not([hidden])) .catalog-content{display:flex;flex:1;flex-direction:column}
+.catalog-page:has(.catalog-empty:not([hidden])) .catalog-empty{position:relative;display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:560px;min-height:15.9375rem;margin:0 auto;padding:1.5rem 0;text-align:center}
+.catalog-page:has(.catalog-empty:not([hidden])) .catalog-empty-flower{display:block;position:absolute;left:50%;top:50%;width:235px;max-width:75%;height:auto;transform:translate(-50%,-50%);pointer-events:none}
+.catalog-page:has(.catalog-empty:not([hidden])) .catalog-empty-title{display:block;position:relative;margin:0 0 .5rem;font-size:2.125rem;line-height:.98;font-weight:700}
+.catalog-page:has(.catalog-empty:not([hidden])) .catalog-empty p{position:relative;margin:0;font-size:1.25rem;line-height:1.2;font-weight:500}
+.catalog-page:has(.catalog-empty:not([hidden])) .catalog-empty button{position:relative}
 a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid #315dca;outline-offset:3px}
 
 @media(min-width:600px){

@@ -145,15 +145,8 @@ function renderSearchHistory() {
   for (const id of searchHistory) {
     const item = searchItemsById.get(id);
     const row = document.createElement('li');
-    const open = createSearchEntry(item, 'search-history-open');
-    const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'search-history-remove'; remove.setAttribute('aria-label', `Удалить «${item.title}» из истории`);
-    const cross = document.createElement('i'); cross.className = 'ph-bold ph-x'; cross.setAttribute('aria-hidden', 'true'); remove.append(cross);
-    remove.addEventListener('click', () => {
-      const index = searchHistory.indexOf(id);
-      searchHistory = searchHistory.filter(value => value !== id); persistSearchHistory(); renderSearch();
-      (searchHistoryList.children[Math.min(index, searchHistory.length - 1)]?.querySelector('.search-history-remove') || searchInput).focus({preventScroll:true});
-    });
-    row.append(open, remove); searchHistoryList.append(row);
+    row.append(createSearchEntry(item, 'search-result'));
+    searchHistoryList.append(row);
   }
 }
 
@@ -236,9 +229,16 @@ function renderSearch() {
 
   const matches = searchableItems.filter(item => searchWords.every(word => item.text.includes(word)));
   if (!matches.length) {
-    const message = document.createElement('p');
+    const message = document.createElement('div');
     message.className = 'search-no-results';
-    message.textContent = 'Ничего не найдено. Попробуй другой запрос.';
+    const flower = document.createElement('img');
+    flower.className = 'search-no-results-flower';
+    flower.src = 'assets/flower_find.png';
+    flower.alt = '';
+    flower.setAttribute('aria-hidden', 'true');
+    const title = document.createElement('h2');
+    title.textContent = 'Ничего не найдено';
+    message.append(flower, title);
     searchResults.append(message);
     return;
   }
@@ -269,9 +269,6 @@ searchClear.addEventListener('click', () => {
   searchInput.value = '';
   renderSearch();
   searchInput.focus({ preventScroll: true });
-});
-document.querySelector('#search-history-clear').addEventListener('click', () => {
-  searchHistory = []; persistSearchHistory(); renderSearch(); searchInput.focus({preventScroll:true});
 });
 sharedSearchForm.addEventListener('submit', event => {
   event.preventDefault();

@@ -5,6 +5,16 @@
   const reduceMotion = () => window.childpagePreferences?.prefersReducedMotion() ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
   const currentPath = location.pathname;
   let backTarget;
+  function materialPath(entry) {
+    try { return new URL(entry.url, location.origin + '/').pathname.replace(/\.html$/i, '').replace(/\/+$/, '') || '/'; }
+    catch { return ''; }
+  }
+  function materialContentKey(entry) {
+    const normalize = value => String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ru');
+    const title = normalize(entry.title);
+    const description = normalize(entry.description);
+    return title && description ? `${title}\n${description}` : '';
+  }
   function rememberMaterial(url) {
     if (url.origin !== location.origin) return;
     let item = window.siteContent?.find(candidate => candidate.url && (
@@ -25,7 +35,21 @@
     try {
       const stored = JSON.parse(localStorage.getItem(historyKey) || '[]');
       const history = Array.isArray(stored) ? stored : [];
-      const next = [snapshot, ...history.filter(entry => entry?.url !== snapshot.url)].slice(0, historyLimit);
+      const next = [];
+      const seenIds = new Set();
+      const seenPaths = new Set();
+      const seenContent = new Set();
+      for (const entry of [snapshot, ...history]) {
+        if (!entry?.url || !entry?.title) continue;
+        const path = materialPath(entry);
+        const contentKey = materialContentKey(entry);
+        if (!path || seenPaths.has(path) || (entry.id && seenIds.has(entry.id)) || (contentKey && seenContent.has(contentKey))) continue;
+        next.push(entry);
+        seenPaths.add(path);
+        if (entry.id) seenIds.add(entry.id);
+        if (contentKey) seenContent.add(contentKey);
+        if (next.length === historyLimit) break;
+      }
       localStorage.setItem(historyKey, JSON.stringify(next));
       window.dispatchEvent(new CustomEvent('childpage-history-change'));
     } catch {}

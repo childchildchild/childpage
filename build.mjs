@@ -164,7 +164,7 @@ function renderPage(item, watch = false) {
   if (item.type === 'audio' && media) player = `<audio class="content-audio" controls preload="metadata" src="${escape(media.startsWith('assets/') ? prefix + media : media)}"></audio>`;
   if (item.type === 'game' && link) player = `<a class="article-home" href="${escape(link.startsWith('assets/') ? prefix + link : link)}" ${link.startsWith('https://') ? 'target="_blank" rel="noopener noreferrer"' : ''}>Открыть игру</a>`;
   return `<!doctype html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name="color-scheme" content="light"><meta name="theme-color" content="#cbcced"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Детская"><link rel="manifest" href="${prefix}manifest.webmanifest"><link rel="apple-touch-icon" href="${prefix}assets/apple-touch-icon.png?v=20261129-icon1"><link rel="icon" type="image/png" sizes="192x192" href="${prefix}assets/icon-192.png?v=20261129-icon1"><link rel="icon" type="image/svg+xml" sizes="any" href="${prefix}assets/icon.svg?v=20261129-icon1"><script src="${prefix}preferences.js?v=20261202-highcontrast-remove1"></script>${watch ? '' : `<script src="${prefix}article-navigation.js?v=20261202-history1"></script>`}
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name="color-scheme" content="light"><meta name="theme-color" content="#cbcced"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Детская"><link rel="manifest" href="${prefix}manifest.webmanifest"><link rel="apple-touch-icon" href="${prefix}assets/apple-touch-icon.png?v=20261129-icon1"><link rel="icon" type="image/png" sizes="192x192" href="${prefix}assets/icon-192.png?v=20261129-icon1"><link rel="icon" type="image/svg+xml" sizes="any" href="${prefix}assets/icon.svg?v=20261129-icon1"><script src="${prefix}preferences.js?v=20261202-highcontrast-remove1"></script>${watch ? '' : `<script src="${prefix}article-navigation.js?v=20261202-history-content3"></script>`}
 <meta name="article:published" content="${escape(item.publishedAt)}"><meta name="article:title" content="${title}"><meta name="article:description" content="${escape(item.description || '')}"><meta name="article:image" content="${escape(image)}">
 <title>${title} — Детская страница</title>${item.type === 'cartoon' ? `<link rel="stylesheet" href="${prefix}styles.css?v=20261130-fixed-search1">` : ''}<link rel="stylesheet" href="${prefix}tokens.css"><link rel="stylesheet" href="${prefix}action-buttons.css?v=20261202-action-buttons1"><link rel="stylesheet" href="${prefix}content-page.css?v=20261202-action-buttons1"><link rel="stylesheet" href="${prefix}video-card.css?v=20261201-video-card3"><link rel="stylesheet" href="${prefix}playlist.css?v=20261130-1"><link rel="stylesheet" href="${prefix}cartoon.css?v=20261202-action-buttons1"><link rel="stylesheet" href="${prefix}video-player.css?v=20261130-clean-seek1"><link rel="stylesheet" href="${prefix}preferences.css?v=20261202-highcontrast-remove1"><link rel="stylesheet" href="${prefix}assets/phosphor/bold/style.css"><link rel="stylesheet" href="${prefix}assets/phosphor/fill/style.css"><link rel="stylesheet" href="${prefix}card-badges.css?v=20261127-3"><link rel="stylesheet" href="${prefix}page-header.css?v=20261201-nav2"></head>
 <body>${item.type === 'cartoon' ? renderCartoon(item, prefix, watch) : `<main class="article-page"><header class="article-header"><a class="article-back" href="/" aria-label="На главную"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5 5 20l15 15M6 20h30"/></svg></a><span>${escape(item.label || kind)}</span></header>
@@ -210,8 +210,8 @@ const catalogWithCurrentMenuStyles = catalogHtml
   .replace('styles.css?v=20261202-panel-layout1', 'styles.css?v=20261202-panel-layout3')
   .replace('styles.css?v=20261202-panel-layout2', 'styles.css?v=20261202-panel-layout3')
   .replace('styles.css?v=20261202-panel-layout3', 'styles.css?v=20261202-search-back1')
-  .replace('article-navigation.js?v=20261201-page-entry1', 'article-navigation.js?v=20261202-history1');
-if (!catalogWithCurrentMenuStyles.includes('menu-pages.css?v=20261202-install-instructions2')) {
+  .replace('article-navigation.js?v=20261201-page-entry1', 'article-navigation.js?v=20261202-history-content3');
+if (!catalogWithCurrentMenuStyles.includes('menu-pages.css?v=20261202-support-caret5')) {
   throw new Error('Catalog menu stylesheet link not found');
 }
 const catalogWithCurrentMenuScript = catalogWithCurrentMenuStyles.replace(
@@ -221,7 +221,7 @@ const catalogWithCurrentMenuScript = catalogWithCurrentMenuStyles.replace(
   .replace('styles.css?v=20261202-menu-motion3', 'styles.css?v=20261202-menu-motion4')
   .replace('menu-pages.js?v=20261202-motion-toggle1', 'menu-pages.js?v=20261202-info-transitions1')
   .replace('menu-pages.js?v=20261202-history1', 'menu-pages.js?v=20261202-info-transitions1');
-if (!catalogWithCurrentMenuScript.includes('menu-pages.js?v=20261202-info-transitions1')) {
+if (!catalogWithCurrentMenuScript.includes('menu-pages.js?v=20261202-history-content3')) {
   throw new Error('Catalog menu script link not found');
 }
 const actionButtonsLink = '<link rel="stylesheet" href="action-buttons.css?v=20261202-action-buttons1">';
