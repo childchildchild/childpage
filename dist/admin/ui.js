@@ -69,7 +69,7 @@ export function ask({title, message, action = 'Продолжить', danger = f
   if (dialog.open) return Promise.resolve(input ? null : false);
   dialog.querySelector('h2').textContent = title; dialog.querySelector('p').textContent = message;
   const field = dialog.querySelector('label'); field.hidden = !input; field.querySelector('input').value = '';
-  const accept = dialog.querySelector('[value="accept"]'); accept.textContent = action; accept.className = danger ? 'danger-button' : 'primary';
+  const accept = dialog.querySelector('[value="accept"]'); accept.textContent = action; accept.className = danger ? 'danger-button action-button' : 'primary action-button';
   dialog.returnValue = 'cancel'; dialog.showModal();
   (input ? field.querySelector('input') : dialog.querySelector('[value="cancel"]')).focus();
   return new Promise(resolve => dialog.addEventListener('close', () => resolve(dialog.returnValue === 'accept' ? (input ? field.querySelector('input').value : true) : (input ? null : false)), {once:true}));
@@ -83,7 +83,7 @@ export function initUI(updatePreview) {
   document.addEventListener('mousedown', e => { if (opened && !opened.menu.contains(e.target) && !opened.button.contains(e.target)) closeSelect(); });
   window.addEventListener('resize', closeSelect); document.addEventListener('scroll', e => { if (opened && !opened.menu.contains(e.target)) closeSelect(); }, true);
   document.addEventListener('reset', () => queueMicrotask(syncSelects));
-  const icons = {all:'squares-four',article:'article',story:'circle',video:'play-circle',audio:'headphones',game:'puzzle-piece',trash:'trash'};
+  const icons = {all:'squares-four',article:'article',story:'circle',video:'play-circle',cartoon:'film-strip',playlist:'queue',audio:'headphones',game:'puzzle-piece',trash:'trash'};
   document.querySelectorAll('.side-nav button').forEach(b => b.insertAdjacentHTML('afterbegin', icon(icons[b.dataset.filter])));
   const commands = {bold:'text-b',italic:'text-italic',underline:'text-underline',strikeThrough:'text-strikethrough',formatBlock:'text-h-two',insertUnorderedList:'list-bullets',insertOrderedList:'list-numbers'};
   document.querySelectorAll('[data-rich-command]').forEach(b => { b.innerHTML = icon(commands[b.dataset.richCommand]); b.title = b.getAttribute('aria-label'); });

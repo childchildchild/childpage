@@ -1,4 +1,4 @@
-import { initUI, syncSelects, ask } from './ui.js?v=20261201-card-type-choice1';
+import { initUI, syncSelects, ask } from './ui.js?v=20261202-admin-theme1';
 import { initEmojiPicker } from './emoji-picker.js?v=20261127-2';
 import { initPhotoCarousel } from '../article-carousel.js?v=20261127-2';
 import { cropImage } from './crop.js?v=20261129-gif1';
@@ -7,7 +7,7 @@ import { slugify } from '../content-slugs.js?v=20261129-1';
 import { createTagInput } from './tag-input.js?v=20261127-3';
 import { firstVideoFrame, videoCoverFrames } from './video-frame.js?v=20261130-covers1';
 import { initVideoPlayer } from '../video-player.js?v=20261130-clean-seek1';
-import { initCartoonEditor } from './cartoon-editor.js?v=20261201-custom-controls1';
+import { initCartoonEditor } from './cartoon-editor.js?v=20261202-admin-theme1';
 import { renderCartoonPage } from '../cartoon-page.js?v=20261201-cartoon-back1';
 import { initPlaylistPlayer } from '../playlist-player.js?v=20261201-cartoon-current-hidden1';
 
@@ -559,10 +559,10 @@ function renderList() {
       const actions = document.createElement('div');
       actions.className = 'trash-actions';
       const restore = document.createElement('button');
-      restore.type = 'button'; restore.className = 'secondary'; restore.textContent = 'Восстановить';
+      restore.type = 'button'; restore.className = 'secondary action-button'; restore.textContent = 'Восстановить';
       restore.addEventListener('click', () => restoreItem(item.id));
       const destroy = document.createElement('button');
-      destroy.type = 'button'; destroy.className = 'danger-text'; destroy.textContent = 'Удалить навсегда';
+      destroy.type = 'button'; destroy.className = 'danger-text action-button'; destroy.textContent = 'Удалить навсегда';
       destroy.addEventListener('click', () => deletePermanently(item.id));
       actions.append(restore, destroy);
       entry.append(row, actions);
