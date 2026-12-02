@@ -24,14 +24,14 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261129-icon1"><link rel="icon" type="image/svg+xml" sizes="any" href="assets/icon.svg?v=20261129-icon1">
   <script src="preferences.js?v=20261202-highcontrast-remove1"></script>
   <script src="article-navigation.js?v=20261202-history-content3"></script>
-  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="tokens.css?v=20261202-links1">
   <link rel="stylesheet" href="action-buttons.css?v=20261202-action-buttons1">
   <style>html,body{background:#cbcced linear-gradient(to bottom,#cbcced 0,#cbcced 45svh,#fffdfb 75svh,#fffdfb 100%)}@media(min-width:431px){html,body{background:#fffdfb}}</style>
   <title>Детская страница</title>
   <link rel="stylesheet" href="styles.css?v=20261202-search-cards5">
   <link rel="stylesheet" href="stories.css?v=20261129-story-media1">
   <link rel="stylesheet" href="preferences.css?v=20261202-highcontrast-remove1">
-  <link rel="stylesheet" href="menu-pages.css?v=20261202-support-caret5">
+  <link rel="stylesheet" href="menu-pages.css?v=20261202-info-type1">
   <link rel="stylesheet" href="assets/phosphor/bold/style.css">
   <link rel="stylesheet" href="assets/phosphor/fill/style.css">
   <script src="articles-data.js" defer></script>
@@ -218,26 +218,27 @@
       <h2 id="about-title">О сайте</h2>
     </header>
     <div class="info-scroll">
-      <div class="about-hero">
-        <span>Для детей и родителей</span>
-        <h3>ДЕТСКАЯ<br>СТРАНИЦА</h3>
-        <img src="assets/optimized/planet.webp" alt="" aria-hidden="true">
-      </div>
       <section class="info-section about-section">
-        <h3>Зачем этот сайт</h3>
-        <p class="info-copy">Здесь собраны истории, статьи и занятия, которые помогают провести время в детском отделении. Материалы можно выбирать по теме и возрасту.</p>
+        <h3><i class="ph-fill ph-heart" aria-hidden="true"></i>Зачем этот сайт</h3>
+        <p class="info-copy">Мы собрали мультфильмы, игры, сказки, аудиокниги и&nbsp;познавательные статьи, чтобы детям было чем заняться в&nbsp;больнице, а&nbsp;родителям было немного спокойнее. Материалы подобраны по&nbsp;возрасту: от&nbsp;малышей до&nbsp;подростков.</p>
       </section>
       <section class="info-section about-section">
-        <h3>Как пользоваться</h3>
+        <h3><i class="ph-fill ph-list-numbers" aria-hidden="true"></i>Как пользоваться</h3>
         <ol class="about-steps info-copy">
-          <li><span>1</span>Выберите тему или возраст на главной странице.</li>
-          <li><span>2</span>Откройте материал, который заинтересовал ребёнка.</li>
-          <li><span>3</span>В сторис коснитесь правой части экрана для следующей истории, левой — для предыдущей.</li>
+          <li><span>1</span><div>Выберите возраст в&nbsp;блоке <strong>«По возрастам»</strong> или раздел в&nbsp;блоке <strong>«Контент»</strong> на&nbsp;главной странице.</div></li>
+          <li><span>2</span><div>Откройте то, что заинтересовало ребёнка.</div></li>
+          <li><span>3</span><div>В&nbsp;историях коснитесь правой части экрана, чтобы перейти к&nbsp;следующей, и&nbsp;левой&nbsp;— чтобы вернуться к&nbsp;предыдущей.</div></li>
+          <li><span>4</span><div>Вернуться к&nbsp;тому, что вы смотрели раньше, можно в&nbsp;меню, в&nbsp;разделе <strong>«История»</strong>.</div></li>
         </ol>
       </section>
-      <section class="info-section about-note">
-        <h3>Важно</h3>
-        <p class="info-copy">Сайт создан для досуга и знакомства с новыми темами. По вопросам самочувствия и лечения обращайтесь к сотрудникам отделения.</p>
+      <section class="info-section about-section">
+        <h3><i class="ph-fill ph-info" aria-hidden="true"></i>Что ещё важно</h3>
+        <p class="info-copy">Регистрироваться и&nbsp;что-либо скачивать не нужно. Чтобы сайт всегда был под рукой, добавьте его на&nbsp;экран телефона: инструкция есть в&nbsp;меню, в&nbsp;разделе <strong>«Ярлык»</strong>.</p>
+        <p class="info-copy">Материалы из&nbsp;раздела <strong>«Медицина»</strong> просто и&nbsp;понятно рассказывают о&nbsp;том, как устроено тело, но не заменяют советы врача.</p>
+      </section>
+      <section class="info-section about-section">
+        <h3><i class="ph-fill ph-envelope-simple" aria-hidden="true"></i>Связаться с нами</h3>
+        <p class="info-copy">Вопросы и&nbsp;пожелания присылайте на&nbsp;<a href="mailto:help.kidspage@yandex.com">help.kidspage@yandex.com</a></p>
       </section>
     </div>
   </dialog>
@@ -250,11 +251,15 @@
       <section class="info-section" aria-labelledby="support-questions-title">
         <h3 id="support-questions-title">Частые вопросы</h3>
         <div class="support-questions">
-          <details><summary>Как найти материал по возрасту?<i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><p>На главной странице откройте блок «По возрастам» или выберите тему в разделе «Контент». В списке материалов можно выбрать возраст и формат.</p></details>
-          <details><summary>Почему материал не открывается?<i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><p>Проверьте подключение к интернету и обновите страницу. Если сайт открыт внутри Telegram, попробуйте открыть его в браузере телефона.</p></details>
-          <details><summary>Где сохраняются настройки?<i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><p>Они сохраняются на вашем телефоне в том браузере, где вы открыли сайт. На другом устройстве или после очистки данных браузера их может не быть.</p></details>
-          <details><summary>Как убрать звук или анимацию?<i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><p>Звук в играх и видео изначально выключен. Его можно включить в настройках или в плеере. Чтобы уменьшить движение и увеличить текст, откройте «Меню» → «Настройки».</p></details>
-          <details><summary>Как добавить сайт на экран телефона?<i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><p>Откройте в меню вкладку «Ярлык». Там есть шаги для iPhone и iPad и Android.</p></details>
+          <details><summary>Как найти материалы для моего ребёнка?<i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><p>На&nbsp;главной странице в&nbsp;блоке <strong>«По возрастам»</strong> выберите <strong>«0–3&nbsp;года»</strong>, <strong>«4–12&nbsp;лет»</strong> или <strong>«13+&nbsp;лет»</strong>: там собраны материалы, которые подходят этому возрасту. Искать можно и&nbsp;по&nbsp;слову: нажмите на&nbsp;значок лупы вверху экрана.</p></details>
+          <details><summary>Как найти то, что мы смотрели раньше?<i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><p>Откройте меню и&nbsp;выберите <strong>«История»</strong>. Там появляются материалы, которые вы недавно открывали на&nbsp;этом устройстве.</p></details>
+          <details><summary>Материал не открывается или видео не загружается. Что делать?<i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><p>Проверьте интернет и&nbsp;немного подождите: при слабой связи видео может загружаться дольше. Потом обновите страницу. Если не помогло, вернитесь на&nbsp;главную и&nbsp;откройте материал снова. Если проблема остаётся, напишите нам: <a href="mailto:help.kidspage@yandex.com">help.kidspage@yandex.com</a></p></details>
+          <details><summary>Как изменить звук, размер текста и анимацию?<i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><p>Откройте меню и&nbsp;выберите <strong>«Настройки»</strong>. Там можно выбрать размер текста, включить высокую контрастность, отключить анимацию переходов, а&nbsp;также включить или выключить звук и&nbsp;выбрать, будут ли видео играть сразу.</p></details>
+          <details><summary>Почему пропали мои настройки?<i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><p>Настройки хранятся только в&nbsp;браузере на&nbsp;этом устройстве. Если вы открыли сайт на&nbsp;другом телефоне, в&nbsp;другом браузере или очистили данные браузера, настройки нужно выбрать заново.</p></details>
+          <details><summary>Как добавить сайт на экран телефона?<i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><p>Откройте меню и&nbsp;выберите <strong>«Ярлык»</strong>. Там есть короткая инструкция для iPhone и&nbsp;для Android.</p></details>
+          <details><summary>Нужно ли что-то скачивать или регистрироваться?<i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><p>Нет. Сайт открывается прямо в&nbsp;браузере, регистрироваться и&nbsp;устанавливать ничего не нужно.</p></details>
+          <details><summary><span>Можно ли лечить ребёнка по материалам из раздела <strong>«Медицина»</strong>?</span><i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><p>Нет. Материалы в&nbsp;этом разделе объясняют простыми словами, как устроено тело и&nbsp;что происходит при болезнях, но не заменяют советы врача. Если у&nbsp;вас есть вопросы о&nbsp;здоровье ребёнка, обратитесь к&nbsp;лечащему врачу.</p></details>
+          <details><summary>Как с вами связаться?<i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><p>Напишите нам на&nbsp;<a href="mailto:help.kidspage@yandex.com">help.kidspage@yandex.com</a></p></details>
         </div>
       </section>
     </div>
@@ -268,17 +273,17 @@
       <section class="info-section install-platform" id="install-ios" aria-labelledby="install-ios-title">
         <h3 id="install-ios-title"><i class="ph-fill ph-apple-logo" aria-hidden="true"></i>iPhone и iPad</h3>
         <ol class="about-steps info-copy">
-          <li><span>1</span><span>Нажмите кнопку «Поделиться» <i class="install-inline-icon ph-bold ph-export" aria-hidden="true"></i> (квадрат со стрелкой вверх). Она находится внизу экрана или рядом с адресной строкой.</span></li>
-          <li><span>2</span><span>Выберите «На экран Домой» <i class="install-inline-icon ph-bold ph-plus-square" aria-hidden="true"></i>. Если пункта не видно, прокрутите список вниз.</span></li>
-          <li><span>3</span><span>Нажмите «Добавить» <i class="install-inline-icon ph-bold ph-check-circle" aria-hidden="true"></i>. Значок появится на главном экране.</span></li>
+          <li><span>1</span><span>Нажмите кнопку <strong>«Поделиться»</strong> <i class="install-inline-icon ph-bold ph-export" aria-hidden="true"></i> (квадрат со стрелкой вверх). Она находится внизу экрана или рядом с адресной строкой.</span></li>
+          <li><span>2</span><span>Выберите <strong>«На экран Домой»</strong> <i class="install-inline-icon ph-bold ph-plus-square" aria-hidden="true"></i>. Если пункта не видно, прокрутите список вниз.</span></li>
+          <li><span>3</span><span>Нажмите <strong>«Добавить»</strong> <i class="install-inline-icon ph-bold ph-check-circle" aria-hidden="true"></i>. Значок появится на главном экране.</span></li>
         </ol>
       </section>
       <section class="info-section install-platform" id="install-android" aria-labelledby="install-android-title">
         <h3 id="install-android-title"><i class="ph-fill ph-android-logo" aria-hidden="true"></i>Android</h3>
         <ol class="about-steps info-copy">
           <li><span>1</span><span>Нажмите кнопку меню <i class="install-inline-icon ph-bold ph-dots-three-vertical" aria-hidden="true"></i> (три точки) в браузере.</span></li>
-          <li><span>2</span><span>Выберите «Добавить на главный экран» <i class="install-inline-icon ph-bold ph-plus-square" aria-hidden="true"></i> или «Установить приложение».</span></li>
-          <li><span>3</span><span>Нажмите «Добавить» или «Установить» <i class="install-inline-icon ph-bold ph-check-circle" aria-hidden="true"></i>. Значок появится на главном экране.</span></li>
+          <li><span>2</span><span>Выберите <strong>«Добавить на главный экран»</strong> <i class="install-inline-icon ph-bold ph-plus-square" aria-hidden="true"></i> или <strong>«Установить приложение»</strong>.</span></li>
+          <li><span>3</span><span>Нажмите <strong>«Добавить»</strong> или <strong>«Установить»</strong> <i class="install-inline-icon ph-bold ph-check-circle" aria-hidden="true"></i>. Значок появится на главном экране.</span></li>
         </ol>
       </section>
     </div>

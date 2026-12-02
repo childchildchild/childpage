@@ -27,7 +27,6 @@ html[data-reduce-motion="true"] .cartoon-page{animation:none}
 .cartoon-episode-image img{display:block;width:100%;height:100%;object-fit:cover}
 .cartoon-episode-copy{display:block;min-width:0;margin-top:0.625rem;padding:0;overflow-wrap:anywhere}
 .cartoon-episode-copy h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0 0 0.375rem;font-size:1.0625rem;line-height:1.25;font-weight:600;overflow-wrap:break-word}.cartoon-episode-copy p{display:none}.cartoon-episode-play{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.cartoon-episode-play i{display:grid;place-items:center;width:34px;height:34px;padding-left:0.125rem;border-radius:50%;background:#0009;color:#fff;font-size:1.125rem}.cartoon-episode:active{background:transparent}
-.cartoon-episode:hover .cartoon-episode-copy h3{text-decoration:underline}
 .cartoon-viewer{padding:0 1.125rem}
 .cartoon-viewer-header{margin:0 -18px}
 .cartoon-close-player{text-decoration:none;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--ink);cursor:pointer}
