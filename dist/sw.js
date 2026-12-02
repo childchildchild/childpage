@@ -1,4 +1,4 @@
-const CACHE_NAME = 'childpage-shell-20261201-cartoon-current-hidden1';
+const CACHE_NAME = 'childpage-shell-20261202-remove-support-intro1';
 const SHELL = [
   './',
   'catalog',

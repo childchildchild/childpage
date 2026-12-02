@@ -2,10 +2,7 @@ const settingsScreen = document.querySelector('#settings-screen');
 const aboutScreen = document.querySelector('#about-screen');
 const supportScreen = document.querySelector('#support-screen');
 const installScreen = document.querySelector('#install-screen');
-const resetConfirm = document.querySelector('#reset-progress-confirm');
-const resetButton = document.querySelector('#reset-progress');
 const settingsFeedback = document.querySelector('#settings-feedback');
-const progressKey = 'childpage-first-steps-completed';
 const infoScreens = [settingsScreen, aboutScreen, supportScreen, installScreen];
 
 const menuPanelHost = document.querySelector('#menu-sheet');
@@ -57,29 +54,10 @@ function lessMotion() {
   return window.childpagePreferences?.prefersReducedMotion() || matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function readProgress() {
-  try {
-    const value = Number.parseInt(localStorage.getItem(progressKey), 10);
-    return Number.isFinite(value) ? Math.max(0, Math.min(5, value)) : 0;
-  } catch {
-    return null;
-  }
-}
-
-function updateProgressSetting() {
-  const count = readProgress();
-  const status = document.querySelector('#settings-progress-status');
-  if (count === null) status.textContent = 'Сохранение в этом браузере недоступно';
-  else if (count === 0) status.textContent = 'Пока нет пройденных занятий';
-  else status.textContent = `Пройдено ${count} ${count === 1 ? 'занятие' : count < 5 ? 'занятия' : 'занятий'}`;
-  resetButton.disabled = !count;
-}
-
 function openInfo(screen, trigger) {
   if (screen.open) return;
   screen.returnFocus = trigger;
   screen.querySelector('.info-scroll').scrollTop = 0;
-  if (screen === settingsScreen) updateProgressSetting();
   document.documentElement.classList.add('info-open');
   document.body.classList.add('info-open');
   if (!window.childpageMenuPanels.open(screen, () => closeInfo(screen))) screen.showModal();
@@ -195,20 +173,3 @@ for (const [selector, name] of settings) {
     if (!saved) settingsFeedback.textContent = 'Настройка действует сейчас, но браузер не разрешил её сохранить.';
   });
 }
-
-resetButton.addEventListener('click', () => {
-  if (!resetButton.disabled) resetConfirm.showModal();
-});
-document.querySelector('#cancel-reset').addEventListener('click', () => resetConfirm.close());
-document.querySelector('#confirm-reset').addEventListener('click', () => {
-  try {
-    localStorage.removeItem(progressKey);
-    settingsFeedback.hidden = true;
-  } catch {
-    settingsFeedback.textContent = 'Не удалось сбросить прогресс в этом браузере.';
-    settingsFeedback.hidden = false;
-  }
-  resetConfirm.close();
-  updateProgressSetting();
-  resetButton.focus({ preventScroll: true });
-});

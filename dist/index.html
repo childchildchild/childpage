@@ -29,7 +29,7 @@
   <link rel="stylesheet" href="styles.css?v=20261201-search-type-icon1">
   <link rel="stylesheet" href="stories.css?v=20261129-story-media1">
   <link rel="stylesheet" href="preferences.css?v=20261127-2">
-  <link rel="stylesheet" href="menu-pages.css?v=20261129-menu-panels1">
+  <link rel="stylesheet" href="menu-pages.css?v=20261202-remove-progress1">
   <link rel="stylesheet" href="assets/phosphor/bold/style.css">
   <link rel="stylesheet" href="assets/phosphor/fill/style.css">
   <script src="articles-data.js" defer></script>
@@ -39,7 +39,7 @@
   <script src="latest.js?v=20261127-2" defer></script>
   <script src="script.js?v=20261201-page-entry1" defer></script>
   <script src="stories.js?v=20261129-story-media1" defer></script>
-  <script src="menu-pages.js?v=20261130-shared1" defer></script>
+  <script src="menu-pages.js?v=20261202-remove-progress1" defer></script>
 </head>
 <body><!-- page-loader:body --><div class="site-loader" role="status" aria-label="Загрузка страницы"><span class="site-loader-ring" aria-hidden="true"></span></div><!-- /page-loader:body --><main class="page">
     <div class="first-screen">
@@ -165,11 +165,6 @@
       <h2 id="settings-title">Настройки</h2>
     </header>
     <div class="info-scroll">
-      <div class="info-intro">
-        <span class="info-eyebrow">Удобно для вас</span>
-        <h3>Настройте страницу</h3>
-        <p class="info-copy">Выберите, как вам удобнее читать и смотреть материалы.</p>
-      </div>
       <section class="info-section" aria-labelledby="reading-settings-title">
         <h3 id="reading-settings-title">Просмотр</h3>
         <label class="setting-row" for="setting-large-text">
@@ -181,14 +176,7 @@
           <input id="setting-reduce-motion" type="checkbox" role="switch"><span class="setting-switch" aria-hidden="true"></span>
         </label>
       </section>
-      <section class="info-section" aria-labelledby="progress-settings-title">
-        <h3 id="progress-settings-title">Занятия</h3>
-        <div class="setting-row progress-setting">
-          <span><strong>Прогресс «Первых шагов»</strong><small id="settings-progress-status">Пока нет пройденных занятий</small></span>
-        </div>
-        <button class="reset-progress" id="reset-progress" type="button">Сбросить прогресс</button>
-      </section>
-      <p class="info-footnote">Настройки и прогресс сохраняются только в этом браузере.</p>
+      <p class="info-footnote">Настройки сохраняются только в этом браузере.</p>
       <p class="settings-feedback" id="settings-feedback" role="status" hidden></p>
     </div>
   </dialog>
@@ -227,17 +215,12 @@
       <h2 id="support-title">Поддержка</h2>
     </header>
     <div class="info-scroll">
-      <div class="info-intro">
-        <span class="info-eyebrow">Помощь по сайту</span>
-        <h3>Как вам помочь?</h3>
-        <p class="info-copy">Ответы на вопросы о сайте и материалах.</p>
-      </div>
       <section class="info-section" aria-labelledby="support-questions-title">
         <h3 id="support-questions-title">Частые вопросы</h3>
         <div class="support-questions">
           <details><summary>Как найти материал по возрасту?</summary><p>На главной странице откройте блок «По возрастам» или выберите тему в разделе «Контент». В списке материалов можно выбрать возраст и формат.</p></details>
           <details><summary>Почему материал не открывается?</summary><p>Проверьте подключение к интернету и обновите страницу. Если сайт открыт внутри Telegram, попробуйте открыть его в браузере телефона.</p></details>
-          <details><summary>Где сохраняются настройки и прогресс?</summary><p>Они сохраняются на вашем телефоне в том браузере, где вы открыли сайт. На другом устройстве или после очистки данных браузера их может не быть.</p></details>
+          <details><summary>Где сохраняются настройки?</summary><p>Они сохраняются на вашем телефоне в том браузере, где вы открыли сайт. На другом устройстве или после очистки данных браузера их может не быть.</p></details>
           <details><summary>Как убрать звук или анимацию?</summary><p>Видео в сторис запускаются без звука. Звук можно включить или выключить в самой сторис. Чтобы уменьшить движение и увеличить текст, откройте «Меню» → «Настройки».</p></details>
           <details><summary>Как добавить сайт на экран телефона?</summary><p>Откройте в меню вкладку «Ярлык». Там есть шаги для iPhone и Android.</p></details>
         </div>
@@ -275,15 +258,7 @@
       <button id="install-prompt-button" class="install-action" type="button" hidden>Установить на телефон</button>
       <button id="install-copy-button" class="install-copy" type="button">Скопировать адрес сайта</button>
       <p class="install-feedback" id="install-feedback" role="status" aria-live="polite"></p>
-      <p class="info-footnote">Для новых материалов и некоторых страниц понадобится интернет. На некоторых телефонах прогресс и настройки из браузера не переносятся в ярлык.</p>
-    </div>
-  </dialog>
-  <dialog class="confirm-dialog" id="reset-progress-confirm" aria-labelledby="reset-progress-title">
-    <h2 id="reset-progress-title">Сбросить прогресс?</h2>
-    <p>Пройденные занятия «Первых шагов» станут непройденными только в этом браузере.</p>
-    <div class="confirm-actions">
-      <button id="cancel-reset" type="button">Отмена</button>
-      <button id="confirm-reset" type="button">Сбросить</button>
+      <p class="info-footnote">Для новых материалов и некоторых страниц понадобится интернет. На некоторых телефонах настройки из браузера не переносятся в ярлык.</p>
     </div>
   </dialog>
   <dialog class="story-screen" id="story-screen" aria-labelledby="story-title">
