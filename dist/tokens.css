@@ -80,3 +80,5 @@
 }
 
 a{text-decoration:none}
+*:focus,*:focus-visible{outline:none!important}
+*{-webkit-tap-highlight-color:transparent}

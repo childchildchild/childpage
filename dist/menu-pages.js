@@ -5,6 +5,24 @@ const supportScreen = document.querySelector('#support-screen');
 const installScreen = document.querySelector('#install-screen');
 const settingsFeedback = document.querySelector('#settings-feedback');
 const infoScreens = [historyScreen, settingsScreen, aboutScreen, supportScreen, installScreen];
+let previousInfoChrome = null;
+
+function showInfoChrome() {
+  if (previousInfoChrome) return;
+  const theme = document.querySelector('meta[name="theme-color"]');
+  const statusBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+  previousInfoChrome = { theme, themeColor: theme?.content, statusBar, statusBarStyle: statusBar?.content };
+  if (theme) theme.content = '#fffdfb';
+  if (statusBar) statusBar.content = 'default';
+}
+
+function restoreInfoChrome() {
+  if (!previousInfoChrome) return;
+  const { theme, themeColor, statusBar, statusBarStyle } = previousInfoChrome;
+  if (theme) theme.content = themeColor;
+  if (statusBar) statusBar.content = statusBarStyle;
+  previousInfoChrome = null;
+}
 
 const menuPanelHost = document.querySelector('#menu-sheet');
 let embeddedMenuPanel = null;
@@ -59,6 +77,7 @@ function openInfo(screen, trigger) {
   if (screen.open) return;
   screen.returnFocus = trigger;
   screen.querySelector('.info-scroll').scrollTop = 0;
+  showInfoChrome();
   document.documentElement.classList.add('info-open');
   document.body.classList.add('info-open');
   if (!window.childpageMenuPanels.open(screen, () => closeInfo(screen))) screen.showModal();
@@ -96,6 +115,7 @@ for (const screen of infoScreens) {
     if (!infoScreens.some(item => item.open)) {
       document.documentElement.classList.remove('info-open');
       document.body.classList.remove('info-open');
+      restoreInfoChrome();
     }
     screen.returnFocus?.focus({ preventScroll: true });
   });
