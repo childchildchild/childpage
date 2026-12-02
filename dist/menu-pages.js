@@ -166,8 +166,12 @@ function updateInstallScreen() {
   const ua = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const android = /Android/i.test(ua);
-  document.querySelector('#install-ios').hidden = android;
+  const desktop = !ios && !android;
+  document.querySelector('#install-ios').hidden = false;
   document.querySelector('#install-android').hidden = ios;
+  if (android) {
+    document.querySelector('#install-ios').hidden = true;
+  }
   installPromptButton.hidden = isStandalone() || !pendingInstallPrompt;
 }
 
@@ -196,10 +200,21 @@ installPromptButton.addEventListener('click', async () => {
 });
 document.querySelector('#install-copy-button').addEventListener('click', async () => {
   const address = new URL('/', document.baseURI).href;
+  const button = document.querySelector('#install-copy-button');
+  const copyIcon = button.querySelector('i');
+  const copyText = button.querySelector('span');
+  const showCopied = () => {
+    copyText.textContent = 'Адрес скопирован';
+    copyIcon.className = 'ph-bold ph-check-circle';
+    window.setTimeout(() => {
+      copyText.textContent = 'Скопировать адрес';
+      copyIcon.className = 'ph-bold ph-copy';
+    }, 2000);
+  };
   try {
     if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
     await navigator.clipboard.writeText(address);
-    installFeedback.textContent = 'Адрес скопирован. Откройте его в браузере телефона.';
+    showCopied();
   } catch {
     const field = document.createElement('textarea');
     field.value = address;
@@ -208,7 +223,8 @@ document.querySelector('#install-copy-button').addEventListener('click', async (
     field.select();
     const copied = document.execCommand('copy');
     field.remove();
-    installFeedback.textContent = copied ? 'Адрес скопирован. Откройте его в браузере телефона.' : `Адрес сайта: ${address}`;
+    if (copied) showCopied();
+    else installFeedback.textContent = `Адрес сайта: ${address}`;
   }
 });
 

@@ -73,12 +73,17 @@ body.info-open{overflow:hidden}
 .support-questions details p{margin:0;padding:0 1.0625rem 1.0625rem;color:#454454;font-size:0.9375rem;line-height:1.42}
 .support-questions summary:focus-visible,.install-action:focus-visible,.install-copy:focus-visible{outline:3px solid #315dca;outline-offset:2px}
 .install-platform{margin-top:.5rem;padding:1.125rem;border-radius:var(--radius-card);background:var(--color-white)}
-.install-platform h3{margin:0 0 0.75rem}
+.install-platform h3{display:flex;align-items:center;gap:.625rem;margin:0 0 0.75rem;font-size:1.4375rem;line-height:1.12}
+.install-platform h3 i{font-size:1.375rem}
 .install-platform .about-steps{gap:0.75rem}
 .install-platform .about-steps li span{background:var(--color-surface-lavender)}
+.install-platform .about-steps li>span:first-child{background:var(--color-surface-lavender)}
+.install-inline-icon{display:inline-grid;place-items:center;vertical-align:-.12em;width:1em;height:1em;margin-inline:.125rem;font-size:1em;line-height:1}
+.install-not-found{margin:1.25rem 0 0;color:var(--color-text-muted);text-align:center;font-size:.875rem;line-height:1.35}
 .install-actions{display:grid;grid-template-columns:1fr;justify-items:center;gap:.625rem;margin-top:1.25rem}
 .install-action,.install-copy{width:100%;min-height:var(--control-height-button);padding:var(--space-5) var(--space-8);border-radius:var(--radius-pill);background:var(--color-accent);color:var(--color-white);font-size:var(--font-size-button)}
-.install-copy{width:min(55%,var(--control-width-reset));background:var(--color-surface-control);color:var(--color-text)}
+.install-copy{display:flex;align-items:center;justify-content:center;gap:.5rem;width:min(55%,var(--control-width-reset));min-height:44px;background:var(--color-surface-control);color:var(--color-text)}
+.install-copy i{flex:none;font-size:1.125rem}
 .install-feedback{min-height:1.125rem;margin:0.625rem 0.1875rem 0;color:#3b326e;font-size:0.875rem;line-height:1.3}
 .confirm-dialog{width:min(calc(100% - 32px),390px);max-width:none;max-height:calc(100dvh - 32px);margin:auto;padding:1.5rem;border:0;border-radius:26px;background:#fffdfb;color:#050505;font-family:Roboto,Arial,sans-serif}
 .confirm-dialog::backdrop{background:#1118}

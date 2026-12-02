@@ -31,7 +31,7 @@
   <link rel="stylesheet" href="styles.css?v=20261202-search-back1">
   <link rel="stylesheet" href="stories.css?v=20261129-story-media1">
   <link rel="stylesheet" href="preferences.css?v=20261202-highcontrast-remove1">
-  <link rel="stylesheet" href="menu-pages.css?v=20261202-install-compact1">
+  <link rel="stylesheet" href="menu-pages.css?v=20261202-install-instructions2">
   <link rel="stylesheet" href="assets/phosphor/bold/style.css">
   <link rel="stylesheet" href="assets/phosphor/fill/style.css">
   <script src="articles-data.js" defer></script>
@@ -255,7 +255,7 @@
           <details><summary>Почему материал не открывается?</summary><p>Проверьте подключение к интернету и обновите страницу. Если сайт открыт внутри Telegram, попробуйте открыть его в браузере телефона.</p></details>
           <details><summary>Где сохраняются настройки?</summary><p>Они сохраняются на вашем телефоне в том браузере, где вы открыли сайт. На другом устройстве или после очистки данных браузера их может не быть.</p></details>
           <details><summary>Как убрать звук или анимацию?</summary><p>Звук в играх и видео изначально выключен. Его можно включить в настройках или в плеере. Чтобы уменьшить движение и увеличить текст, откройте «Меню» → «Настройки».</p></details>
-          <details><summary>Как добавить сайт на экран телефона?</summary><p>Откройте в меню вкладку «Ярлык». Там есть шаги для iOS и Android.</p></details>
+          <details><summary>Как добавить сайт на экран телефона?</summary><p>Откройте в меню вкладку «Ярлык». Там есть шаги для iPhone и iPad и Android.</p></details>
         </div>
       </section>
       <section class="info-section about-note">
@@ -271,20 +271,25 @@
     </header>
     <div class="info-scroll">
       <section class="info-section install-platform" id="install-ios" aria-labelledby="install-ios-title">
-        <h3 id="install-ios-title">iOS</h3>
+        <h3 id="install-ios-title"><i class="ph-bold ph-device-mobile" aria-hidden="true"></i>iPhone и iPad</h3>
         <ol class="about-steps info-copy">
-          <li><span>1</span>Откройте этот сайт в Safari. Если вы в Telegram, выберите в его меню «Открыть в Safari».</li>
-          <li><span>2</span>В Safari нажмите «Поделиться» и выберите «На экран Домой».</li>
-          <li><span>3</span>Нажмите «Добавить».</li>
+          <li><span>1</span><span>Нажмите кнопку «Поделиться» <i class="install-inline-icon ph-bold ph-export" aria-label="Поделиться"></i>. Она находится внизу экрана или рядом с адресной строкой.</span></li>
+          <li><span>2</span><span>Выберите «На экран „Домой“» <i class="install-inline-icon ph-bold ph-plus-square" aria-label="На экран Домой"></i>. Если пункта не видно, прокрутите список вниз.</span></li>
+          <li><span>3</span><span>Нажмите «Добавить» <i class="install-inline-icon ph-bold ph-check-circle" aria-label="Добавить"></i>. Значок появится на главном экране.</span></li>
         </ol>
       </section>
       <section class="info-section install-platform" id="install-android" aria-labelledby="install-android-title">
-        <h3 id="install-android-title">Android</h3>
-        <p class="info-copy">Откройте сайт в Chrome. В меню ⋮ выберите «Установить приложение» или «Добавить на главный экран».</p>
+        <h3 id="install-android-title"><i class="ph-bold ph-device-mobile" aria-hidden="true"></i>Android</h3>
+        <ol class="about-steps info-copy">
+          <li><span>1</span><span>Нажмите кнопку меню <i class="install-inline-icon ph-bold ph-dots-three-vertical" aria-label="Меню"></i>.</span></li>
+          <li><span>2</span><span>Выберите «Добавить на главный экран» <i class="install-inline-icon ph-bold ph-plus-square" aria-label="Добавить на главный экран"></i> или «Установить приложение».</span></li>
+          <li><span>3</span><span>Нажмите «Добавить» или «Установить» <i class="install-inline-icon ph-bold ph-check-circle" aria-label="Добавить или установить"></i>. Значок появится на главном экране.</span></li>
+        </ol>
       </section>
+      <p class="install-not-found">Не нашли такой пункт? Названия могут немного отличаться в разных браузерах.</p>
       <div class="install-actions">
         <button id="install-prompt-button" class="install-action action-button" type="button" hidden>Установить</button>
-        <button id="install-copy-button" class="install-copy action-button" type="button">Скопировать адрес</button>
+        <button id="install-copy-button" class="install-copy action-button" type="button"><i class="ph-bold ph-copy" aria-hidden="true"></i><span>Скопировать адрес</span></button>
       </div>
       <p class="install-feedback" id="install-feedback" role="status" aria-live="polite"></p>
     </div>

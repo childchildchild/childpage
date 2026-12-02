@@ -202,13 +202,16 @@ const catalogWithCurrentMenuStyles = catalogHtml
   .replace('menu-pages.css?v=20261202-info-transitions1', 'menu-pages.css?v=20261202-panel-layout3')
   .replace('menu-pages.css?v=20261202-panel-layout1', 'menu-pages.css?v=20261202-panel-layout3')
   .replace('menu-pages.css?v=20261202-panel-layout2', 'menu-pages.css?v=20261202-panel-layout3')
-  .replace('menu-pages.css?v=20261202-panel-layout3', 'menu-pages.css?v=20261202-install-compact1')
+  .replace('menu-pages.css?v=20261202-panel-layout3', 'menu-pages.css?v=20261202-install-instructions2')
+  .replace('menu-pages.css?v=20261202-install-compact1', 'menu-pages.css?v=20261202-install-instructions2')
+  .replace('menu-pages.css?v=20261202-install-redesign1', 'menu-pages.css?v=20261202-install-instructions2')
+  .replace('menu-pages.css?v=20261202-install-instructions1', 'menu-pages.css?v=20261202-install-instructions2')
   .replace('styles.css?v=20261202-menu-motion4', 'styles.css?v=20261202-panel-layout3')
   .replace('styles.css?v=20261202-panel-layout1', 'styles.css?v=20261202-panel-layout3')
   .replace('styles.css?v=20261202-panel-layout2', 'styles.css?v=20261202-panel-layout3')
   .replace('styles.css?v=20261202-panel-layout3', 'styles.css?v=20261202-search-back1')
   .replace('article-navigation.js?v=20261201-page-entry1', 'article-navigation.js?v=20261202-history1');
-if (!catalogWithCurrentMenuStyles.includes('menu-pages.css?v=20261202-install-redesign1')) {
+if (!catalogWithCurrentMenuStyles.includes('menu-pages.css?v=20261202-install-instructions2')) {
   throw new Error('Catalog menu stylesheet link not found');
 }
 const catalogWithCurrentMenuScript = catalogWithCurrentMenuStyles.replace(
