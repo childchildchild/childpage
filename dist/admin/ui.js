@@ -1,5 +1,6 @@
-import '../card-badges.js?v=20261202-recommended1';
+import '../card-badges.js?v=20261202-auto-type1';
 import { initRichToolbar } from './editor-toolbar.js?v=20261202-compact-toolbar1';
+import { initWorkspaceUI } from './workspace-ui.js?v=20261202-preview-clean1';
 
 const icon = name => `<i class="ph-bold ph-${name}" aria-hidden="true"></i>`;
 const selects = new Map();
@@ -24,8 +25,8 @@ function optionPresentation(select, option) {
   if(select.name==='cardType'||(select.name==='cardStatus'&&option.value)){
     const visual=document.createElement('span');
     window.childpageCardBadges.decorate(visual,{type:select.form?.elements.type.value||'article',category:select.form?.elements.category.value,cardType:select.name==='cardType'?option.value:undefined,cardStatus:select.name==='cardStatus'?option.value:undefined});
+    if(select.name==='cardType'&&!option.value){const label=document.createElement('span');label.className='select-option-label';label.textContent='Автоматически';content.append(label);}
     content.append(visual.querySelector(select.name==='cardType'?'.card-type-badge':'.card-status-badge'));
-    if(select.name==='cardType'&&!option.value){const note=document.createElement('small');note.textContent='Автоматически';content.append(note);}
   }else{const label=document.createElement('span');label.className='select-option-label';label.textContent=option.textContent;content.append(label);}
   return content;
 }
@@ -52,9 +53,9 @@ function enhanceSelect(select, index) {
     closeSelect(); const menu = document.createElement('div'); menu.className = 'select-menu'; menu.id = `select-menu-${index}`; menu.setAttribute('role', 'listbox');
     if(select.id==='rich-color')menu.classList.add('rich-color-menu');
     button.setAttribute('aria-controls', menu.id); button.setAttribute('aria-expanded', 'true');
-    let active = Math.max(0, select.selectedIndex);
-    const options = [...select.options];
-    const setActive = value => { active = value; [...menu.children].forEach((row, i) => row.classList.toggle('highlighted', i === active)); button.setAttribute('aria-activedescendant', `${menu.id}-${active}`); menu.children[active]?.scrollIntoView({block:'nearest'}); };
+    const options = [...select.options].filter(option=>!option.hidden);
+    let active = Math.max(0, options.indexOf(select.selectedOptions[0]));
+    const setActive = value => { active = value; [...menu.children].forEach((row, i) => row.classList.toggle('highlighted', i === active)); button.setAttribute('aria-activedescendant', `${menu.id}-${active}`); const row=menu.children[active];if(row){if(row.offsetTop<menu.scrollTop)menu.scrollTop=row.offsetTop;else if(row.offsetTop+row.offsetHeight>menu.scrollTop+menu.clientHeight)menu.scrollTop=row.offsetTop+row.offsetHeight-menu.clientHeight;} };
     const choose = i => { if (options[i].disabled) return; select.value = options[i].value; select.dispatchEvent(new Event('input', {bubbles:true})); select.dispatchEvent(new Event('change', {bubbles:true})); closeSelect(); syncSelects(); button.focus(); };
     options.forEach((option, i) => { const row = document.createElement('div'); row.id = `${menu.id}-${i}`; row.className = 'select-option'; row.setAttribute('role', 'option'); row.setAttribute('aria-label',option.textContent); row.title=option.textContent; row.setAttribute('aria-selected', String(option.selected)); row.setAttribute('aria-disabled', String(option.disabled)); row.append(optionPresentation(select,option)); if (option.selected) row.insertAdjacentHTML('beforeend', icon('check')); row.addEventListener('mousedown', e => e.preventDefault()); row.addEventListener('click', () => choose(i)); menu.append(row); });
     (select.closest('dialog') || document.body).append(menu);
@@ -65,7 +66,7 @@ function enhanceSelect(select, index) {
     const height = Math.min(parseFloat(getComputedStyle(menu).maxHeight), menu.scrollHeight); const below = innerHeight - rect.bottom - 12;
     menu.style.left = `${Math.max(12, Math.min(rect.left, innerWidth - width - 12))}px`;
     menu.style.top = `${below >= height || rect.top < height ? rect.bottom + 6 : Math.max(12, rect.top - height - 6)}px`;
-    opened = {...ui, menu, setActive, choose, options, get active(){return active;}}; setActive(active);
+    opened = {...ui, menu, rect, setActive, choose, options, get active(){return active;}}; setActive(active);
   };
   button.addEventListener('click', open);
   button.addEventListener('keydown', event => {
@@ -96,10 +97,11 @@ export function initUI(updatePreview) {
   document.querySelector('#action-dialog input').addEventListener('keydown', event => {
     if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.form.requestSubmit(event.currentTarget.form.querySelector('[value="accept"]')); }
   });
-  document.querySelectorAll('select').forEach(enhanceSelect); syncSelects();
+  initWorkspaceUI();
+  document.querySelectorAll('select:not([data-ui-state])').forEach(enhanceSelect); syncSelects();
   document.querySelectorAll('dialog').forEach(dialog => new MutationObserver(() => { closeSelect(); syncSelects(); }).observe(dialog, {attributes:true,attributeFilter:['open']}));
   document.addEventListener('mousedown', e => { if (opened && !opened.menu.contains(e.target) && !opened.button.contains(e.target)) closeSelect(); });
-  window.addEventListener('resize', closeSelect); document.addEventListener('scroll', e => { if (opened && !opened.menu.contains(e.target)) closeSelect(); }, true);
+  window.addEventListener('resize', closeSelect); document.addEventListener('scroll', e => { if (opened && !opened.menu.contains(e.target)) {const rect=opened.button.getBoundingClientRect();if(rect.top!==opened.rect.top||rect.left!==opened.rect.left)closeSelect();} }, true);
   document.addEventListener('reset', () => queueMicrotask(syncSelects));
   const icons = {all:'squares-four',article:'article',story:'circle',video:'play-circle',cartoon:'film-strip',playlist:'queue',audio:'headphones',game:'puzzle-piece',trash:'trash'};
   document.querySelectorAll('.side-nav button').forEach(b => b.insertAdjacentHTML('afterbegin', icon(icons[b.dataset.filter])));
@@ -110,11 +112,12 @@ export function initUI(updatePreview) {
   const decorate = () => { for (const [id, name] of Object.entries(buttonIcons)) { const b = document.getElementById(id); if (b && !b.querySelector('i')) b.insertAdjacentHTML('afterbegin', icon(name)); } };
   decorate(); new MutationObserver(decorate).observe(document.querySelector('#app-view'), {childList:true,subtree:true});
   initRichToolbar(document.querySelector('.rich-toolbar'));
-  document.querySelectorAll('#type-dialog .type-options button').forEach(b => { b.insertAdjacentHTML('afterbegin', icon(icons[b.value])); const small = document.createElement('small'); small.textContent = {article:'Текст, фото и карусели',story:'Короткое фото или видео',video:'Видеоматериал',audio:'Аудиозапись',game:'Ссылка на игру'}[b.value]; b.append(small); });
-  const preview = document.querySelector('.preview-card'), home = preview.parentElement, modal = document.querySelector('#preview-dialog');
+  document.querySelectorAll('#type-dialog .type-options button').forEach(b => { b.insertAdjacentHTML('afterbegin', icon(icons[b.value])); const small = document.createElement('small'); small.textContent = {article:'Текст, фото и иллюстрации',story:'Вертикальное фото или видео',video:'Один видеоролик',cartoon:'Мультфильм с сериями',playlist:'Подборка опубликованных видео',audio:'Музыка, сказка или подкаст'}[b.value]; b.append(small); });
+  const preview = document.querySelector('.preview-card'), modal = document.querySelector('#preview-dialog');
+  const previewPosition=document.createComment('preview-home'); preview.before(previewPosition);
   for (const trigger of document.querySelectorAll('#expand-preview, #expand-preview-mobile')) trigger.addEventListener('click', () => { modal.append(preview); modal.showModal(); updatePreview(); });
   document.querySelector('#close-preview').addEventListener('click', () => modal.close());
-  modal.addEventListener('close', () => { home.prepend(preview); updatePreview(); });
+  modal.addEventListener('close', () => { previewPosition.after(preview); updatePreview(); });
   document.querySelectorAll('.media-dialog-form input[type=file]').forEach(input => {
     input.classList.add('file-input'); const label = document.createElement('label'); label.className = 'file-picker'; label.htmlFor = input.id; label.tabIndex = 0; label.setAttribute('role','button'); label.innerHTML = `${icon('upload-simple')}<span>Выбрать ${input.multiple ? 'изображения' : 'изображение'}</span>`; input.after(label);
     label.addEventListener('keydown', e => { if (['Enter',' '].includes(e.key)) { e.preventDefault(); input.click(); } });

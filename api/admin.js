@@ -148,7 +148,6 @@ export async function validate(input) {
     }
     if (item.type === 'cartoon') {
       normalized.category = 'cartoons';
-      normalized.cardType = item.cardType || 'video';
       normalized.episodes = normalizeCartoonEpisodes(item.episodes, item.status === 'published');
     }
     if (['published', 'planned'].includes(item.status) && (!normalized.title || !normalized.description)) throw new Error(`Заполните название и описание: ${item.id}`);

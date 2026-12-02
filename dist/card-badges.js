@@ -25,14 +25,20 @@
     return element;
   }
 
+  function resolveType(item) {
+    if (Object.hasOwn(types, item.cardType || '')) return item.cardType;
+    if (['playlist', 'cartoon'].includes(item.type)) return 'video';
+    if (item.type === 'article' && item.category === 'tales') return 'tale';
+    return Object.hasOwn(types, item.type) ? item.type : 'article';
+  }
+
   window.childpageCardBadges = {
+    resolveType,
     decorate(visual, item) {
       visual.querySelectorAll('.card-type-badge, .card-status-badge').forEach(element => element.remove());
       visual.classList.add('card-visual');
       const doc = visual.ownerDocument;
-      const inferredType = item.type === 'article' && item.category === 'tales' ? 'tale' : item.type;
-      const type = Object.hasOwn(types, item.cardType || '') ? types[item.cardType]
-        : Object.hasOwn(types, inferredType) ? types[inferredType] : types.article;
+      const type = types[resolveType(item)];
       visual.append(badge(doc, 'card-type-badge', type));
       if (Object.hasOwn(statuses, item.cardStatus || '')) {
         visual.append(badge(doc, `card-status-badge card-status-${item.cardStatus}`, statuses[item.cardStatus]));

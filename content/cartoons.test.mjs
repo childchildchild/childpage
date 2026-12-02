@@ -11,7 +11,7 @@ test('cartoons store episodes inside the parent with independent titles and desc
   const result=await validate({version:1,items:[cartoon]});
   assert.equal(result.items.length,1);
   assert.equal(result.items[0].category,'cartoons');
-  assert.equal(result.items[0].cardType,'video');
+  assert.equal(result.items[0].cardType,'');
   assert.deepEqual(result.items[0].episodes,cartoon.episodes);
   assert.deepEqual(playlistEpisodes(result.items[0],[]).map(item=>item.title),['Первая серия','Вторая серия']);
 });
