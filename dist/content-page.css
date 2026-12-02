@@ -26,6 +26,7 @@ html[data-reduce-motion="true"] .article-page{animation:none}
 .article-text ol,.article-text ul{display:grid;gap:1rem;margin:0 0 1.125rem;padding-left:1.625rem}
 .article-text li::marker{color:#7469bf;font-weight:700}
 .article-home{display:grid;place-items:center;width:100%;min-height:3.375rem;margin-top:2.25rem;border-radius:28px;background:var(--lavender);color:var(--ink);font-size:1.1875rem;font-weight:700;text-decoration:none}
+.article-home--return{width:min(100%,13.75rem);min-height:3.75rem;margin:2.25rem auto 0;border-radius:999px;background:#efefef;font-size:1.125rem;line-height:1.2}
 .content-player{display:block;width:100%;max-height:60vh;margin-bottom:1.75rem;border-radius:20px;background:#111}
 .content-audio{display:block;width:100%;margin-bottom:1.75rem}
 .article-media{margin:1.5rem 0}
@@ -73,6 +74,7 @@ video:-webkit-full-screen{width:100vw;height:100vh;max-height:none;margin:0;bord
   .content-player:-webkit-full-screen{max-height:none}
   .content-audio{max-width:640px;margin:0 auto 2rem}
   .article-home{max-width:360px;margin:2.25rem auto 0}
+  .article-home--return{font-size:1.1875rem}
   .related-section{width:100%;max-width:760px;margin:3.5rem auto 0}
   .related-heading h2{font-size:1.875rem}
   .related-track{gap:1.5rem}
@@ -103,6 +105,7 @@ video:-webkit-full-screen{width:100vw;height:100vh;max-height:none;margin:0;bord
   .article-page>article:has(>.article-photo)>.article-body>.content-player{grid-column:1/-1;width:100%;max-width:760px;justify-self:center;margin:2rem 0 1.75rem}
   .article-page>article:has(>.article-photo)>.article-body>.content-audio{grid-column:1/-1;width:100%;justify-self:center;margin:2rem 0}
   .article-page>article:has(>.article-photo)>.article-body>.article-home{grid-column:1/-1;justify-self:center;width:min(100%,360px)}
+  .article-page>article:has(>.article-photo)>.article-body>.article-home--return{width:min(100%,13.75rem)}
   .article-page>article:has(>.article-photo)>.article-body>.related-section{grid-column:1/-1;width:100%;max-width:760px;justify-self:center}
   .article-page>article:has(>.article-photo)>.article-body>.content-player:fullscreen{width:100vw;max-width:none;margin:0}
   .article-page>article:has(>.article-photo)>.article-body>.content-player:-webkit-full-screen{width:100vw;max-width:none;margin:0}

@@ -160,7 +160,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
 
-const settingInputs = [
+const settingSwitches = [
   ['#setting-high-contrast', 'highContrast'],
   ['#setting-reduce-motion', 'reduceMotion'],
   ['#setting-sound', 'sound'],
@@ -168,8 +168,9 @@ const settingInputs = [
 ];
 function syncSettings() {
   const state = window.childpagePreferences.get();
-  for (const [selector, name] of settingInputs) {
-    document.querySelector(selector).checked = name === 'reduceMotion' && state.reduceMotion === null ? state.effectiveReduceMotion : state[name];
+  for (const [selector, name] of settingSwitches) {
+    const enabled = name === 'reduceMotion' ? !state.effectiveReduceMotion : state[name];
+    document.querySelector(selector).setAttribute('aria-checked', String(enabled));
   }
   document.querySelectorAll('[data-text-size]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.textSize === state.textSize)));
 }
@@ -177,9 +178,13 @@ function showSaveResult(saved) {
   settingsFeedback.hidden = saved;
   if (!saved) settingsFeedback.textContent = 'Настройка действует сейчас, но браузер не разрешил её сохранить.';
 }
-for (const [selector, name] of settingInputs) {
-  const input = document.querySelector(selector);
-  input.addEventListener('change', () => showSaveResult(window.childpagePreferences.set(name, input.checked)));
+for (const [selector, name] of settingSwitches) {
+  const button = document.querySelector(selector);
+  button.addEventListener('click', () => {
+    const enabled = button.getAttribute('aria-checked') !== 'true';
+    const value = name === 'reduceMotion' ? !enabled : enabled;
+    showSaveResult(window.childpagePreferences.set(name, value));
+  });
 }
 document.querySelectorAll('[data-text-size]').forEach(button => button.addEventListener('click', () => showSaveResult(window.childpagePreferences.set('textSize', button.dataset.textSize))));
 document.addEventListener('childpage-preferences-change', syncSettings);

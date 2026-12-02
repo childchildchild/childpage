@@ -1,6 +1,5 @@
 html{font-size:16px}
 html[data-reading-size="large"]{font-size:19px;--font-scale:1.1875}
-html[data-reading-size="largest"]{font-size:22px;--font-scale:1.375}
 html[data-reduce-motion="true"],html[data-reduce-motion="true"] *{scroll-behavior:auto!important}
 html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *::before,html[data-reduce-motion="true"] *::after{animation:none!important;transition:none!important}
 html[data-high-contrast="true"]{--ink:#000;--paper:#fff;color:#000}

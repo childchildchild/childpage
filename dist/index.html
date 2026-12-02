@@ -22,14 +22,14 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261129-icon1">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261129-icon1"><link rel="icon" type="image/svg+xml" sizes="any" href="assets/icon.svg?v=20261129-icon1">
-  <script src="preferences.js?v=20261202-settings2"></script>
+  <script src="preferences.js?v=20261202-settings3"></script>
   <script src="article-navigation.js?v=20261201-page-entry1"></script>
   <style>html,body{background:#cbcced linear-gradient(to bottom,#cbcced 0,#cbcced 45svh,#fffdfb 75svh,#fffdfb 100%)}@media(min-width:431px){html,body{background:#fffdfb}}</style>
   <title>Детская страница</title>
   <link rel="stylesheet" href="styles.css?v=20261201-search-type-icon1">
   <link rel="stylesheet" href="stories.css?v=20261129-story-media1">
-  <link rel="stylesheet" href="preferences.css?v=20261202-settings2">
-  <link rel="stylesheet" href="menu-pages.css?v=20261202-fix-switch-size1">
+  <link rel="stylesheet" href="preferences.css?v=20261202-settings3">
+  <link rel="stylesheet" href="menu-pages.css?v=20261202-settings-redesign3">
   <link rel="stylesheet" href="assets/phosphor/bold/style.css">
   <link rel="stylesheet" href="assets/phosphor/fill/style.css">
   <script src="articles-data.js" defer></script>
@@ -39,7 +39,7 @@
   <script src="latest.js?v=20261127-2" defer></script>
   <script src="script.js?v=20261201-page-entry1" defer></script>
   <script src="stories.js?v=20261129-story-media1" defer></script>
-  <script src="menu-pages.js?v=20261202-remove-progress1" defer></script>
+  <script src="menu-pages.js?v=20261202-settings-redesign1" defer></script>
 </head>
 <body><!-- page-loader:body --><div class="site-loader" role="status" aria-label="Загрузка страницы"><span class="site-loader-ring" aria-hidden="true"></span></div><!-- /page-loader:body --><main class="page">
     <div class="first-screen">
@@ -165,39 +165,40 @@
       <h2 id="settings-title">Настройки</h2>
     </header>
     <div class="info-scroll">
-      <section class="info-section" aria-labelledby="reading-settings-title">
-        <h3 id="reading-settings-title">Вид</h3>
-        <div class="setting-row setting-size">
-          <div><strong>Размер текста</strong></div>
+      <section class="settings-card" aria-label="Вид">
+        <div class="setting-size">
+          <div class="setting-size-title"><i class="setting-icon ph-bold ph-text-aa" aria-hidden="true"></i><strong>Размер текста</strong></div>
           <div class="setting-segments" role="group" aria-label="Размер текста">
             <button type="button" data-text-size="normal" aria-pressed="true">Обычный</button>
             <button type="button" data-text-size="large" aria-pressed="false">Крупный</button>
-            <button type="button" data-text-size="largest" aria-pressed="false">Очень крупный</button>
           </div>
         </div>
-        <label class="setting-row" for="setting-high-contrast">
-          <span><strong>Высокий контраст</strong></span>
-          <input id="setting-high-contrast" type="checkbox" role="switch" aria-label="Высокий контраст"><span class="setting-switch" aria-hidden="true"></span>
-        </label>
+        <button class="setting-row setting-switch-row" id="setting-high-contrast" type="button" role="switch" aria-checked="false" aria-label="Высокая контрастность">
+          <i class="setting-icon ph-fill ph-circle-half" aria-hidden="true"></i>
+          <span class="setting-copy"><strong>Высокая контрастность</strong></span>
+          <span class="setting-switch" aria-hidden="true"><span class="setting-switch-thumb"></span></span>
+        </button>
       </section>
-      <section class="info-section" aria-labelledby="motion-settings-title">
-        <h3 id="motion-settings-title">Движение и звук</h3>
-        <label class="setting-row" for="setting-reduce-motion">
-          <span><strong>Меньше анимации</strong></span>
-          <input id="setting-reduce-motion" type="checkbox" role="switch" aria-label="Меньше анимации"><span class="setting-switch" aria-hidden="true"></span>
-        </label>
-        <label class="setting-row" for="setting-sound">
-          <span><strong>Звук</strong></span>
-          <input id="setting-sound" type="checkbox" role="switch" aria-label="Звук"><span class="setting-switch" aria-hidden="true"></span>
-        </label>
-        <label class="setting-row" for="setting-autoplay-video">
-          <span><strong>Автовоспроизведение видео</strong></span>
-          <input id="setting-autoplay-video" type="checkbox" role="switch" aria-label="Автовоспроизведение видео"><span class="setting-switch" aria-hidden="true"></span>
-        </label>
+      <section class="settings-card" aria-label="Движение и звук">
+        <button class="setting-row setting-switch-row" id="setting-reduce-motion" type="button" role="switch" aria-checked="false" aria-label="Анимация переходов">
+          <i class="setting-icon ph-fill ph-lightning" aria-hidden="true"></i>
+          <span class="setting-copy"><strong>Анимация переходов</strong></span>
+          <span class="setting-switch" aria-hidden="true"><span class="setting-switch-thumb"></span></span>
+        </button>
+        <button class="setting-row setting-switch-row" id="setting-sound" type="button" role="switch" aria-checked="true" aria-label="Включённый звук" aria-describedby="setting-sound-description">
+          <i class="setting-icon ph-fill ph-speaker-high" aria-hidden="true"></i>
+          <span class="setting-copy"><strong>Включённый звук</strong><small id="setting-sound-description">Звук в играх, историях и прочем будет включён по умолчанию</small></span>
+          <span class="setting-switch" aria-hidden="true"><span class="setting-switch-thumb"></span></span>
+        </button>
+        <button class="setting-row setting-switch-row" id="setting-autoplay-video" type="button" role="switch" aria-checked="false" aria-label="Видео играют сразу" aria-describedby="setting-autoplay-description">
+          <i class="setting-icon ph-fill ph-monitor-play" aria-hidden="true"></i>
+          <span class="setting-copy"><strong>Видео играют сразу</strong><small id="setting-autoplay-description">Видео начнут воспроизводиться автоматически</small></span>
+          <span class="setting-switch" aria-hidden="true"><span class="setting-switch-thumb"></span></span>
+        </button>
       </section>
       <p class="settings-feedback" id="settings-feedback" role="status" hidden></p>
+      <footer class="settings-footer"><button class="settings-reset" id="settings-reset" type="button">Сбросить</button></footer>
     </div>
-    <footer class="settings-footer"><button class="settings-reset" id="settings-reset" type="button">Сбросить настройки</button></footer>
   </dialog>
   <dialog class="confirm-dialog" id="settings-reset-confirm" aria-labelledby="settings-reset-title">
     <h2 id="settings-reset-title">Сбросить настройки?</h2>

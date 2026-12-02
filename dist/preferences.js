@@ -3,10 +3,10 @@
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch {}
   const state = {
-    textSize: ['normal', 'large', 'largest'].includes(saved.textSize) ? saved.textSize : saved.largeText ? 'large' : 'normal',
+    textSize: ['normal', 'large'].includes(saved.textSize) ? saved.textSize : saved.textSize === 'largest' || saved.largeText ? 'large' : 'normal',
     reduceMotion: typeof saved.reduceMotion === 'boolean' ? saved.reduceMotion : null,
     highContrast: saved.highContrast === true,
-    sound: saved.sound === true,
+    sound: typeof saved.sound === 'boolean' ? saved.sound : true,
     autoplayVideo: saved.autoplayVideo === true,
   };
   const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -27,12 +27,12 @@
     get: () => ({ ...state, effectiveReduceMotion: reduced() }),
     set(name, value) {
       if (!(name in state)) return false;
-      state[name] = name === 'textSize' ? (['normal', 'large', 'largest'].includes(value) ? value : 'normal') : Boolean(value);
+      state[name] = name === 'textSize' ? (value === 'large' ? 'large' : 'normal') : Boolean(value);
       apply();
       return persist();
     },
     reset() {
-      Object.assign(state, { textSize: 'normal', reduceMotion: null, highContrast: false, sound: false, autoplayVideo: false });
+      Object.assign(state, { textSize: 'normal', reduceMotion: null, highContrast: false, sound: true, autoplayVideo: false });
       apply();
       try { localStorage.removeItem(key); return true; } catch { return false; }
     },
