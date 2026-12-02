@@ -1,8 +1,40 @@
 (() => {
   const storageKey = 'childpage-article-transition';
+  const historyKey = 'childpage-material-history-v1';
+  const historyLimit = 20;
   const reduceMotion = () => window.childpagePreferences?.prefersReducedMotion() ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
   const currentPath = location.pathname;
   let backTarget;
+  function rememberMaterial(url) {
+    if (url.origin !== location.origin) return;
+    let item = window.siteContent?.find(candidate => candidate.url && (
+      url.pathname === '/' + String(candidate.url).replace(/^\/+/, '') ||
+      url.pathname === '/' + String(candidate.url).replace(/^\/+/, '').replace(/\.html$/, '') ||
+      url.pathname.endsWith('/' + String(candidate.url).replace(/^\/+/, ''))
+    ));
+    const metaTitle = document.querySelector('meta[name="article:title"]')?.content;
+    const title = item?.title || metaTitle;
+    if (!title) return;
+    const snapshot = {
+      id: item?.id || '',
+      title,
+      description: item?.description || document.querySelector('meta[name="article:description"]')?.content || '',
+      image: item?.image || document.querySelector('meta[name="article:image"]')?.content || '',
+      url: item?.url || url.pathname,
+    };
+    try {
+      const stored = JSON.parse(localStorage.getItem(historyKey) || '[]');
+      const history = Array.isArray(stored) ? stored : [];
+      const next = [snapshot, ...history.filter(entry => entry?.url !== snapshot.url)].slice(0, historyLimit);
+      localStorage.setItem(historyKey, JSON.stringify(next));
+      window.dispatchEvent(new CustomEvent('childpage-history-change'));
+    } catch {}
+  }
+  function recordCurrentMaterial() {
+    if (document.querySelector('meta[name="article:title"]') || document.querySelector('.game-page')) {
+      rememberMaterial(location);
+    }
+  }
   // This file also runs in <head>; configure the return link once markup exists.
   function configureBackLink() {
     const link = document.querySelector('.article-back, [data-article-back]');
@@ -19,6 +51,8 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', configureBackLink, { once: true });
   else configureBackLink();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', recordCurrentMaterial, { once: true });
+  else recordCurrentMaterial();
 
   function remember(url) {
     if (reduceMotion() || url.origin !== location.origin) return;
@@ -55,6 +89,7 @@
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target && link.target !== '_self' || link.hasAttribute('download')) return;
     const url = new URL(link.href);
     if (url.origin !== location.origin) return;
+    rememberMaterial(url);
     const page = document.querySelector('.article-page, .cartoon-page');
     const isBackLink = link.matches('.article-back, [data-article-back]');
     const returnToSource = page && isBackLink && backTarget && history.length > 1;

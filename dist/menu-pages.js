@@ -1,9 +1,10 @@
 const settingsScreen = document.querySelector('#settings-screen');
+const historyScreen = document.querySelector('#history-screen');
 const aboutScreen = document.querySelector('#about-screen');
 const supportScreen = document.querySelector('#support-screen');
 const installScreen = document.querySelector('#install-screen');
 const settingsFeedback = document.querySelector('#settings-feedback');
-const infoScreens = [settingsScreen, aboutScreen, supportScreen, installScreen];
+const infoScreens = [historyScreen, settingsScreen, aboutScreen, supportScreen, installScreen];
 
 const menuPanelHost = document.querySelector('#menu-sheet');
 let embeddedMenuPanel = null;
@@ -69,12 +70,19 @@ function openInfo(screen, trigger) {
 async function closeInfo(screen) {
   if (!screen.open || screen.closing) return;
   screen.closing = true;
-  if (!lessMotion() && !screen.classList.contains('menu-panel')) {
+  if (!lessMotion()) {
+    if (screen.classList.contains('menu-panel')) screen.classList.add('info-panel-closing');
     screen.getAnimations().forEach(animation => animation.cancel());
-    await screen.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(100%)' }], {
-      duration: 240, easing: 'cubic-bezier(.55,0,.9,.45)', fill: 'forwards',
+    const frames = screen.classList.contains('menu-panel')
+      ? [{ opacity: 1, transform: 'translateX(0)' }, { opacity: 0, transform: 'translateX(16px)' }]
+      : [{ transform: 'translateX(0)' }, { transform: 'translateX(100%)' }];
+    await screen.animate(frames, {
+      duration: screen.classList.contains('menu-panel') ? 240 : 240,
+      easing: 'cubic-bezier(.22,.61,.36,1)',
+      fill: 'forwards',
     }).finished.catch(() => {});
   }
+  screen.classList.remove('info-panel-closing');
   screen.close();
 }
 
@@ -94,6 +102,54 @@ for (const screen of infoScreens) {
 }
 
 document.querySelector('#open-settings').addEventListener('click', event => openInfo(settingsScreen, event.currentTarget));
+const historyKey = 'childpage-material-history-v1';
+function loadMaterialHistory() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(historyKey) || '[]');
+    return Array.isArray(stored) ? stored.filter(item => item && item.url && item.title).slice(0, 20) : [];
+  } catch {
+    return [];
+  }
+}
+function renderMaterialHistory() {
+  const grid = historyScreen.querySelector('#history-grid');
+  const empty = historyScreen.querySelector('#history-empty');
+  const clear = historyScreen.querySelector('#history-clear');
+  const history = loadMaterialHistory();
+  grid.replaceChildren();
+  empty.hidden = history.length > 0;
+  clear.hidden = history.length === 0;
+  for (const item of history) {
+    const card = document.createElement('article');
+    card.className = 'history-card';
+    const link = document.createElement('a');
+    link.href = item.url;
+    const visual = document.createElement('div');
+    visual.className = 'history-card-visual';
+    if (item.image) {
+      const image = document.createElement('img');
+      image.src = item.image.startsWith('/') ? item.image : item.image;
+      image.alt = '';
+      visual.append(image);
+    }
+    const title = document.createElement('h3');
+    title.textContent = item.title;
+    const description = document.createElement('p');
+    description.textContent = item.description || '';
+    link.append(visual, title, description);
+    card.append(link);
+    grid.append(card);
+  }
+}
+historyScreen.querySelector('#history-clear').addEventListener('click', () => {
+  try { localStorage.removeItem(historyKey); } catch {}
+  renderMaterialHistory();
+});
+window.addEventListener('childpage-history-change', renderMaterialHistory);
+document.querySelector('#open-history').addEventListener('click', event => {
+  renderMaterialHistory();
+  openInfo(historyScreen, event.currentTarget);
+});
 document.querySelector('#open-about').addEventListener('click', event => openInfo(aboutScreen, event.currentTarget));
 document.querySelector('#open-support').addEventListener('click', event => openInfo(supportScreen, event.currentTarget));
 document.querySelector('#open-install').addEventListener('click', event => {

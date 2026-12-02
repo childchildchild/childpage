@@ -84,7 +84,7 @@ img.latest-image{display:block;width:100%;padding:0;object-fit:cover}
 .latest-card[data-article-url="read/planned-kolobok"] img.latest-image{object-position:center bottom}
 .latest-card h3{margin:0.625rem 0 0.3125rem;font-size:1.25rem;line-height:var(--latest-line-height,1.35rem)}
 .latest-card p{margin:0;color:#4d4d4d;font-size:1rem;line-height:var(--latest-line-height,1.35rem);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--excerpt-lines,2);line-clamp:var(--excerpt-lines,2);overflow:hidden}
-.search-screen{position:fixed;inset:0;width:100%;max-width:430px;height:100%;height:100dvh;max-height:none;margin:0 auto;padding:max(4.25rem,env(safe-area-inset-top,0rem)) 1.125rem max(2rem,env(safe-area-inset-bottom,0rem));border:0;background:var(--paper);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
+.search-screen{position:fixed;inset:0;width:100%;max-width:430px;height:100%;height:100dvh;max-height:none;margin:0 auto;padding:0 1.125rem max(2rem,env(safe-area-inset-bottom,0rem));border:0;background:var(--paper);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
 .search-screen[open]:not(.from-menu){animation:search-slide-in .28s cubic-bezier(.22,.61,.36,1)}
 .search-screen.from-menu::backdrop{animation:search-backdrop-in .34s ease both}
 .search-screen.from-menu.returning-to-menu::backdrop{animation:search-backdrop-in .34s ease reverse both}
@@ -93,7 +93,7 @@ img.latest-image{display:block;width:100%;padding:0;object-fit:cover}
 @keyframes search-backdrop-in{from{opacity:0}to{opacity:1}}
 html.search-open,body.search-open{background:var(--paper)}
 body.search-open{overflow:hidden}
-.search-header{position:relative;display:flex;align-items:center;justify-content:center;height:48px;margin-bottom:0.9375rem}
+.search-header{position:relative;display:flex;align-items:center;justify-content:center;height:86px;margin-bottom:0}
 .search-header h2{margin:0;font-size:2rem;line-height:1;font-weight:700}
 .search-back{position:absolute;left:0;margin:0}
 .search-back i{font-size:2rem}
@@ -186,7 +186,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #315dca;outline-offset:3p
   .menu-header{height:64px}
   .menu-body{height:calc(100% - 64px);display:block;overflow-y:auto;overscroll-behavior:contain;padding-bottom:max(1.125rem,env(safe-area-inset-bottom,0rem))}
   .menu-scroll{overflow:visible;min-height:auto;padding-bottom:0.75rem}
-  .search-screen{padding-top:max(0.75rem,env(safe-area-inset-top,0rem));padding-bottom:max(1.125rem,env(safe-area-inset-bottom,0rem))}
+  .search-screen{padding-top:0;padding-bottom:max(1.125rem,env(safe-area-inset-bottom,0rem))}
   .search-empty{margin-top:1.75rem;min-height:11.875rem}
   .search-empty h2{font-size:1.75rem}.search-empty p{font-size:1.0625rem}.search-flower{width:190px}
 }
@@ -251,8 +251,10 @@ a:focus-visible,button:focus-visible{outline:3px solid #315dca;outline-offset:3p
   .menu-categories button{aspect-ratio:1.12;border-radius:20px}
   .menu-categories button>span:first-child{left:12px;top:12px;font-size:1rem;line-height:1.15}
   .coming-soon{left:12px}
-  .search-screen{inset:0;width:calc(100% - 96px);max-width:1000px;height:calc(100dvh - 64px);max-height:calc(100dvh - 64px);margin:auto;padding:1.5rem 2.5rem 2.5rem;border-radius:32px}
-  .search-header{margin-bottom:1.5rem}
+  .search-screen{inset:0;width:calc(100% - 96px);max-width:1000px;height:calc(100dvh - 64px);max-height:calc(100dvh - 64px);margin:auto;padding:0 2.5rem 2.5rem;border-radius:32px}
+  .search-header{height:96px;margin-bottom:0}
+  .search-back{left:0;top:26px;width:44px;height:44px}
+  .search-back i{font-size:1.875rem}
   .search-slot{max-width:720px;width:100%;margin-inline:auto}
   .search-field input{width:100%}
   .search-empty{margin-top:4rem;min-height:17.5rem}
@@ -290,13 +292,13 @@ a:focus-visible,button:focus-visible{outline:3px solid #315dca;outline-offset:3p
   .below-fold .latest-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.75rem 1.25rem}
   body:has(> .page > .first-screen) .back-to-top{right:16px}
   .menu-sheet{width:calc(100% - 32px);height:calc(100dvh - 32px);max-height:calc(100dvh - 32px)}
-  .menu-header{height:72px}
+  .menu-header,.info-header,.search-header{height:72px;margin-bottom:0}
   .menu-body{height:calc(100% - 72px);display:flex;flex-direction:column;gap:0;padding:0 1.5rem 1.5rem;overflow:hidden}
   .menu-shortcuts{flex-direction:row;align-self:stretch;gap:0.5rem;margin:1rem 0}
   .menu-shortcuts button{padding:0.625rem 0.75rem;font-size:0.9375rem}
   .menu-scroll{overflow-y:auto;padding-bottom:0.5rem}
   .menu-categories{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .search-screen{width:calc(100% - 32px);height:calc(100dvh - 32px);max-height:calc(100dvh - 32px);padding:1.5rem}
+  .search-screen{width:calc(100% - 32px);height:calc(100dvh - 32px);max-height:calc(100dvh - 32px);padding:0 1.5rem 1.5rem}
   .search-empty{margin-top:2.5rem}
 }
 @media(min-width:600px) and (max-width:767px){

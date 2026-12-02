@@ -23,15 +23,15 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261129-icon1">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261129-icon1"><link rel="icon" type="image/svg+xml" sizes="any" href="assets/icon.svg?v=20261129-icon1">
   <script src="preferences.js?v=20261202-settings3"></script>
-  <script src="article-navigation.js?v=20261201-page-entry1"></script>
+  <script src="article-navigation.js?v=20261202-history1"></script>
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="action-buttons.css?v=20261202-action-buttons1">
   <style>html,body{background:#cbcced linear-gradient(to bottom,#cbcced 0,#cbcced 45svh,#fffdfb 75svh,#fffdfb 100%)}@media(min-width:431px){html,body{background:#fffdfb}}</style>
   <title>Детская страница</title>
-  <link rel="stylesheet" href="styles.css?v=20261202-menu-motion4">
+  <link rel="stylesheet" href="styles.css?v=20261202-search-back1">
   <link rel="stylesheet" href="stories.css?v=20261129-story-media1">
   <link rel="stylesheet" href="preferences.css?v=20261202-settings3">
-  <link rel="stylesheet" href="menu-pages.css?v=20261202-settings-motion-smooth1">
+  <link rel="stylesheet" href="menu-pages.css?v=20261202-panel-layout3">
   <link rel="stylesheet" href="assets/phosphor/bold/style.css">
   <link rel="stylesheet" href="assets/phosphor/fill/style.css">
   <script src="articles-data.js" defer></script>
@@ -41,7 +41,7 @@
   <script src="latest.js?v=20261127-2" defer></script>
   <script src="script.js?v=20261202-menu-motion4" defer></script>
   <script src="stories.js?v=20261129-story-media1" defer></script>
-  <script src="menu-pages.js?v=20261202-motion-toggle1" defer></script>
+  <script src="menu-pages.js?v=20261202-info-transitions1" defer></script>
 </head>
 <body><!-- page-loader:body --><div class="site-loader" role="status" aria-label="Загрузка страницы"><span class="site-loader-ring" aria-hidden="true"></span></div><!-- /page-loader:body --><main class="page">
     <div class="first-screen">
@@ -120,7 +120,7 @@
       <div class="menu-content">
       <nav class="menu-shortcuts" aria-label="Дополнительные разделы">
         <button id="open-settings" type="button"><i class="ph-fill ph-gear" aria-hidden="true"></i>Настройки</button>
-        <button type="button" data-menu-target=".latest"><i class="ph-fill ph-clock" aria-hidden="true"></i>История</button>
+        <button id="open-history" type="button"><i class="ph-fill ph-clock" aria-hidden="true"></i>История</button>
         <button id="open-support" type="button"><i class="ph-fill ph-chat-circle-dots" aria-hidden="true"></i>Поддержка</button>
         <button id="open-install" type="button"><i class="ph-fill ph-stack" aria-hidden="true"></i>Ярлык</button>
         <button id="open-about" type="button"><i class="ph-fill ph-info" aria-hidden="true"></i>О сайте</button>
@@ -160,6 +160,17 @@
       <p>История поиска пока что пустая</p>
     </div>
     <div class="search-results" id="search-results" aria-live="polite"></div>
+  </dialog>
+  <dialog class="info-screen" id="history-screen" aria-labelledby="history-title">
+    <header class="info-header">
+      <button class="icon-button info-back" type="button" aria-label="Вернуться в меню"><i class="ph-bold ph-arrow-left" aria-hidden="true"></i></button>
+      <h2 id="history-title">История</h2>
+      <button class="history-clear" id="history-clear" type="button" hidden>Очистить</button>
+    </header>
+    <div class="info-scroll history-scroll">
+      <p class="history-empty" id="history-empty">Вы ещё не открывали материалы</p>
+      <div class="history-grid" id="history-grid"></div>
+    </div>
   </dialog>
   <dialog class="info-screen" id="settings-screen" aria-labelledby="settings-title">
     <header class="info-header">

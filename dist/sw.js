@@ -1,4 +1,4 @@
-const CACHE_NAME = 'childpage-shell-20261202-menu-motion4';
+const CACHE_NAME = 'childpage-shell-20261202-search-back1';
 const SHELL = [
   './',
   'catalog',
