@@ -1,37 +1,41 @@
 (() => {
-  const storageKey = 'childpage-preferences';
-  const allowed = new Set(['largeText', 'reduceMotion']);
+  const key = 'childpage-preferences';
   let saved = {};
-
-  try {
-    const value = JSON.parse(localStorage.getItem(storageKey) || '{}');
-    if (value && typeof value === 'object') saved = value;
-  } catch {}
-
-  const preferences = {
-    largeText: saved.largeText === true,
-    reduceMotion: saved.reduceMotion === true,
+  try { saved = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch {}
+  const state = {
+    textSize: ['normal', 'large', 'largest'].includes(saved.textSize) ? saved.textSize : saved.largeText ? 'large' : 'normal',
+    reduceMotion: typeof saved.reduceMotion === 'boolean' ? saved.reduceMotion : null,
+    highContrast: saved.highContrast === true,
+    sound: saved.sound === true,
+    autoplayVideo: saved.autoplayVideo === true,
   };
-
+  const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced = () => state.reduceMotion === null ? systemMotion.matches : state.reduceMotion;
   function apply() {
-    document.documentElement.dataset.readingSize = preferences.largeText ? 'large' : 'normal';
-    document.documentElement.dataset.reduceMotion = String(preferences.reduceMotion);
+    const root = document.documentElement;
+    root.dataset.readingSize = state.textSize;
+    root.dataset.reduceMotion = String(reduced());
+    root.dataset.highContrast = String(state.highContrast);
+    root.dataset.sound = String(state.sound);
+    root.dataset.autoplayVideo = String(state.autoplayVideo);
+    document.dispatchEvent(new CustomEvent('childpage-preferences-change', { detail: { ...state, effectiveReduceMotion: reduced() } }));
   }
-
+  function persist() { try { localStorage.setItem(key, JSON.stringify(state)); return true; } catch { return false; } }
+  systemMotion.addEventListener?.('change', () => { if (state.reduceMotion === null) apply(); });
   apply();
   window.childpagePreferences = {
-    get: () => ({ ...preferences }),
+    get: () => ({ ...state, effectiveReduceMotion: reduced() }),
     set(name, value) {
-      if (!allowed.has(name)) return false;
-      preferences[name] = value === true;
+      if (!(name in state)) return false;
+      state[name] = name === 'textSize' ? (['normal', 'large', 'largest'].includes(value) ? value : 'normal') : Boolean(value);
       apply();
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(preferences));
-        return true;
-      } catch {
-        return false;
-      }
+      return persist();
     },
-    prefersReducedMotion: () => preferences.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches,
+    reset() {
+      Object.assign(state, { textSize: 'normal', reduceMotion: null, highContrast: false, sound: false, autoplayVideo: false });
+      apply();
+      try { localStorage.removeItem(key); return true; } catch { return false; }
+    },
+    prefersReducedMotion: reduced,
   };
 })();

@@ -4,10 +4,17 @@ export function createGameAudio(scope = globalThis) {
   let master;
   let enabled = false;
   let lastFlap = -1;
-  return {
+  const preferences = scope.childpagePreferences;
+  if (preferences?.get().sound) {
+    const activate = () => { if (preferences.get().sound) audio.setEnabled(true); };
+    scope.document?.addEventListener('pointerdown', activate, { once: true });
+    scope.document?.addEventListener('keydown', activate, { once: true });
+  }
+  const audio = {
     async setEnabled(value) {
       if (!value) {
         enabled = false;
+        preferences?.set('sound', false);
         if (master) {
           master.gain.cancelScheduledValues(context.currentTime);
           master.gain.setTargetAtTime(0, context.currentTime, .01);
@@ -28,10 +35,11 @@ export function createGameAudio(scope = globalThis) {
         master.gain.cancelScheduledValues(context.currentTime);
         master.gain.setTargetAtTime(enabled ? .055 : 0, context.currentTime, .01);
       } catch { enabled = false; }
+      if (enabled) preferences?.set('sound', true);
       return enabled;
     },
     play(effect) {
-      if (!enabled || context.state !== 'running') return;
+      if (!enabled || !preferences?.get().sound || context.state !== 'running') return;
       const now = context.currentTime;
       if (effect === 'flap') {
         if (now - lastFlap < .06) return;
@@ -56,4 +64,5 @@ export function createGameAudio(scope = globalThis) {
       }
     },
   };
+  return audio;
 }

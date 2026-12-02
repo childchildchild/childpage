@@ -51,7 +51,7 @@ menuPanelHost.addEventListener('close', event => {
 }, { capture: true });
 
 function lessMotion() {
-  return window.childpagePreferences?.prefersReducedMotion() || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return window.childpagePreferences?.prefersReducedMotion() ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 function openInfo(screen, trigger) {
@@ -160,16 +160,31 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
 
-const settings = [
-  ['#setting-large-text', 'largeText'],
+const settingInputs = [
+  ['#setting-high-contrast', 'highContrast'],
   ['#setting-reduce-motion', 'reduceMotion'],
+  ['#setting-sound', 'sound'],
+  ['#setting-autoplay-video', 'autoplayVideo'],
 ];
-for (const [selector, name] of settings) {
-  const input = document.querySelector(selector);
-  input.checked = window.childpagePreferences.get()[name];
-  input.addEventListener('change', () => {
-    const saved = window.childpagePreferences.set(name, input.checked);
-    settingsFeedback.hidden = saved;
-    if (!saved) settingsFeedback.textContent = 'Настройка действует сейчас, но браузер не разрешил её сохранить.';
-  });
+function syncSettings() {
+  const state = window.childpagePreferences.get();
+  for (const [selector, name] of settingInputs) {
+    document.querySelector(selector).checked = name === 'reduceMotion' && state.reduceMotion === null ? state.effectiveReduceMotion : state[name];
+  }
+  document.querySelectorAll('[data-text-size]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.textSize === state.textSize)));
 }
+function showSaveResult(saved) {
+  settingsFeedback.hidden = saved;
+  if (!saved) settingsFeedback.textContent = 'Настройка действует сейчас, но браузер не разрешил её сохранить.';
+}
+for (const [selector, name] of settingInputs) {
+  const input = document.querySelector(selector);
+  input.addEventListener('change', () => showSaveResult(window.childpagePreferences.set(name, input.checked)));
+}
+document.querySelectorAll('[data-text-size]').forEach(button => button.addEventListener('click', () => showSaveResult(window.childpagePreferences.set('textSize', button.dataset.textSize))));
+document.addEventListener('childpage-preferences-change', syncSettings);
+syncSettings();
+const resetConfirm = document.querySelector('#settings-reset-confirm');
+document.querySelector('#settings-reset').addEventListener('click', () => resetConfirm.showModal());
+document.querySelector('#settings-reset-cancel').addEventListener('click', () => resetConfirm.close());
+document.querySelector('#settings-reset-apply').addEventListener('click', () => { showSaveResult(window.childpagePreferences.reset()); resetConfirm.close(); });

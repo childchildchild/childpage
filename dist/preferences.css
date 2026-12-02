@@ -1,16 +1,10 @@
-html[data-reading-size="large"] .latest-card p{font-size:17px}
-html[data-reading-size="large"] .latest-grid{--latest-line-height:1.5rem}
-html[data-reading-size="large"] .catalog-card p{font-size:16px}
-html[data-reading-size="large"] .catalog-empty{font-size:18px}
-html[data-reading-size="large"] .article-intro{font-size:23px}
-html[data-reading-size="large"] .article-text{font-size:22px}
-html[data-reading-size="large"] .article-text h2{font-size:30px}
-html[data-reading-size="large"] .story-copy p{font-size:clamp(20px,5.7cqw,25px)}
-html[data-reading-size="large"] .search-result span{font-size:17px}
-html[data-reading-size="large"] .activity-dialog p{font-size:22px}
-html[data-reading-size="large"] .age-card{min-height:220px}
-html[data-reading-size="large"] .age-copy p{font-size:16px}
-html[data-reading-size="large"] .info-copy{font-size:19px}
+html{font-size:16px}
+html[data-reading-size="large"]{font-size:19px;--font-scale:1.1875}
+html[data-reading-size="largest"]{font-size:22px;--font-scale:1.375}
 html[data-reduce-motion="true"],html[data-reduce-motion="true"] *{scroll-behavior:auto!important}
-html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *::before,html[data-reduce-motion="true"] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
-@media(max-width:360px){html[data-reading-size="large"] .article-intro{font-size:21px}html[data-reading-size="large"] .article-text{font-size:20px}}
+html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *::before,html[data-reduce-motion="true"] *::after{animation:none!important;transition:none!important}
+html[data-high-contrast="true"]{--ink:#000;--paper:#fff;color:#000}
+html[data-high-contrast="true"] :is(.latest-card p,.catalog-card p,.article-intro,.article-text,.info-copy,.setting-row small,.support-questions p,.search-result span,.game-tutorial p){color:#000!important}
+html[data-high-contrast="true"] :is(button,input,select,textarea,.setting-row,.latest-card,.catalog-card,.age-card,.search-result,.article-text,.story-content,.site-video,.game-page a){border-color:#000!important}
+html[data-high-contrast="true"] :is(.setting-row,.latest-card,.catalog-card,.age-card,.search-result){outline:2px solid #000}
+html[data-high-contrast="true"] :is(button,a,input):focus-visible{outline:3px solid #000!important;outline-offset:3px}

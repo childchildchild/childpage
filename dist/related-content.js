@@ -16,7 +16,7 @@ for (const section of document.querySelectorAll('.related-section')) {
   const move = direction => {
     const card = track.firstElementChild;
     const step = card.getBoundingClientRect().width + parseFloat(getComputedStyle(track).gap);
-    const reduceMotion = window.childpagePreferences?.prefersReducedMotion() || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduceMotion = window.childpagePreferences?.prefersReducedMotion() ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
     track.scrollBy({left:step * direction, behavior:reduceMotion ? 'instant' : 'smooth'});
   };
   previous.addEventListener('click', () => move(-1));

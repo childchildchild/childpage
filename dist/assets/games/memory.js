@@ -10,7 +10,8 @@ const again = document.querySelector('#memory-again');
 const announcement = document.querySelector('#memory-announcement');
 const soundButton = document.querySelector('#memory-sound');
 const audio = createGameAudio();
-let soundEnabled = false;
+if (window.childpagePreferences?.get().sound) { soundButton.setAttribute('aria-pressed', 'true'); soundButton.setAttribute('aria-label', 'Выключить звук'); soundButton.firstElementChild.className = 'ph-bold ph-speaker-high'; }
+let soundEnabled = window.childpagePreferences?.get().sound === true;
 let state;
 let buttons = [];
 let timer;

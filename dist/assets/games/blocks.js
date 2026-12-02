@@ -13,6 +13,7 @@ const pauseButton = document.querySelector('#blocks-pause');
 const soundButton = document.querySelector('#blocks-sound');
 const announcement = document.querySelector('#blocks-announcement');
 const audio = createGameAudio();
+if (window.childpagePreferences?.get().sound) { soundButton.setAttribute('aria-pressed', 'true'); soundButton.setAttribute('aria-label', 'Выключить звук'); soundButton.firstElementChild.className = 'ph-bold ph-speaker-high'; }
 const recordKey = 'childpage-block-blast-best-v1';
 let best = 0;
 try { const value = Number(localStorage.getItem(recordKey)); if (Number.isSafeInteger(value) && value > 0) best = value; } catch {}
@@ -20,7 +21,7 @@ let state = createBlocks();
 let selected = null;
 let paused = false;
 let busy = false;
-let soundEnabled = false;
+let soundEnabled = window.childpagePreferences?.get().sound === true;
 let clearing = [];
 let timer;
 let rewardTimer;
@@ -169,7 +170,7 @@ function completeMove() {
 }
 
 function reducedMotion() {
-  return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || window.childpagePreferences?.prefersReducedMotion?.());
+  return Boolean(window.childpagePreferences?.prefersReducedMotion?.() ?? window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 }
 
 function showReward(result,row,col) {

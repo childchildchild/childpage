@@ -1,6 +1,6 @@
 (() => {
   const storageKey = 'childpage-article-transition';
-  const reduceMotion = () => window.childpagePreferences?.prefersReducedMotion() || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduceMotion = () => window.childpagePreferences?.prefersReducedMotion() ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
   const currentPath = location.pathname;
   let backTarget;
   // This file also runs in <head>; configure the return link once markup exists.

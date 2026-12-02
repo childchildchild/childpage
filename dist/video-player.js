@@ -18,6 +18,8 @@ export function initVideoPlayer(video) {
   const menu = doc.createElement('div'); menu.className = 'site-video-menu'; menu.hidden = true; menu.setAttribute('role','group'); menu.setAttribute('aria-label','Настройки воспроизведения');
   menu.innerHTML = `<div class="site-video-menu-heading"><strong>Скорость воспроизведения</strong>${button('close-settings','Закрыть настройки','close')}</div><div class="site-video-rates">${[.5,.75,1,1.25,1.5,2].map(rate=>`<button type="button" data-player-speed="${rate}" aria-pressed="${rate===1}">${String(rate).replace('.',',')}×</button>`).join('')}</div>`;
   const status = doc.createElement('p'); status.className = 'site-video-status'; status.setAttribute('role','status'); status.hidden = true;
+  video.muted = !win.childpagePreferences?.get().sound;
+  video.autoplay = false;
   video.before(root); stage.prepend(video); root.append(stage, controls, menu, status); video.controls = false; video.playsInline = true;
   const get = name => root.querySelector(`[data-player="${name}"]`), start = stage.querySelector('.site-video-start'), loading = stage.querySelector('.site-video-loading');
   const seek = get('seek'), volume = get('volume');
@@ -72,8 +74,8 @@ export function initVideoPlayer(video) {
   get('play').addEventListener('click',()=>{toggle();showControls();});
   get('back').addEventListener('click',()=>skip(-10)); get('forward').addEventListener('click',()=>skip(10));
   seek.addEventListener('input',()=>{if (Number.isFinite(video.duration)) video.currentTime = Number(seek.value); sync();});
-  get('mute').addEventListener('click',()=>{video.muted=!video.muted; sync();});
-  volume.addEventListener('input',()=>{video.volume=Number(volume.value);video.muted=video.volume===0;sync();});
+  get('mute').addEventListener('click',()=>{video.muted=!video.muted;win.childpagePreferences?.set('sound',!video.muted);sync();});
+  volume.addEventListener('input',()=>{video.volume=Number(volume.value);video.muted=video.volume===0;win.childpagePreferences?.set('sound',!video.muted);sync();});
   get('settings').addEventListener('click',()=>{const open=menu.hidden;menu.hidden=!open;get('settings').setAttribute('aria-expanded',String(open));showControls();});
   get('close-settings').addEventListener('click',()=>closeMenu(true));
   menu.addEventListener('click',event=>{const option=event.target.closest('[data-player-speed]');if(!option)return;preferredRate=Number(option.dataset.playerSpeed);video.playbackRate=preferredRate;sync();closeMenu(true);});
@@ -97,8 +99,8 @@ export function initVideoPlayer(video) {
     if ([' ','k','arrowleft','arrowright','arrowup','arrowdown','m','f'].includes(key)) event.preventDefault();
     if (key===' '||key==='k') toggle();
     if (key==='arrowleft'||key==='arrowright') skip(key==='arrowleft'?-10:10);
-    if (key==='m') {video.muted=!video.muted;sync();}
-    if (key==='arrowup'||key==='arrowdown') {video.volume=Math.max(0,Math.min(1,video.volume+(key==='arrowup'?.1:-.1)));video.muted=false;sync();}
+    if (key==='m') {video.muted=!video.muted;win.childpagePreferences?.set('sound',!video.muted);sync();}
+    if (key==='arrowup'||key==='arrowdown') {video.volume=Math.max(0,Math.min(1,video.volume+(key==='arrowup'?.1:-.1)));video.muted=false;win.childpagePreferences?.set('sound',true);sync();}
     if (key==='f') fullscreen();
   });
   for (const name of ['play','pause','ended','timeupdate','durationchange','volumechange','emptied']) video.addEventListener(name,sync);
@@ -109,6 +111,8 @@ export function initVideoPlayer(video) {
   video.addEventListener('error',()=>report('Видео не загрузилось. Проверьте соединение и попробуйте ещё раз.'));
   root.addEventListener('fullscreenchange',()=>{const active=doc.fullscreenElement===root;get('fullscreen').innerHTML=icon(active?'exit':'full');get('fullscreen').setAttribute('aria-label',active?'Выйти из полного экрана':'На весь экран');});
   win?.addEventListener('pagehide',()=>{clearTimeout(hideTimer);video.pause();},{once:true});
+  doc.addEventListener('childpage-preferences-change', event => { video.muted = !event.detail.sound; sync(); });
+  if (win.childpagePreferences?.get().autoplayVideo && video.currentSrc) video.play().catch(() => {});
   sync(); return root;
 }
 

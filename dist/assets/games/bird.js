@@ -12,7 +12,8 @@ const scoreLabel = document.querySelector('#score');
 const announcement = document.querySelector('#game-announcement');
 const soundButton = document.querySelector('#sound');
 const audio = createGameAudio();
-let soundEnabled = false;
+if (window.childpagePreferences?.get().sound) { soundButton.setAttribute('aria-pressed', 'true'); soundButton.setAttribute('aria-label', 'Выключить звук'); soundButton.firstElementChild.className = 'ph-bold ph-speaker-high'; }
+let soundEnabled = window.childpagePreferences?.get().sound === true;
 soundButton.addEventListener('click', async () => {
   soundButton.disabled = true;
   soundEnabled = await audio.setEnabled(!soundEnabled);
@@ -140,6 +141,7 @@ function resume() {
   accumulator = 0; lastTime = performance.now();
   cancelAnimationFrame(frame); frame = requestAnimationFrame(tick);
   canvas.focus({ preventScroll: true });
+  if (window.childpagePreferences?.prefersReducedMotion()) pause();
 }
 
 function fly() {
@@ -174,3 +176,5 @@ new ResizeObserver(() => {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(() => {});
 
 showGameTutorial('bird', () => startButton.click());
+
+document.addEventListener('childpage-preferences-change', event => { if (event.detail.effectiveReduceMotion && running) pause(); });

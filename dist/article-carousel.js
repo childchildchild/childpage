@@ -30,7 +30,7 @@ export function initPhotoCarousel(carousel) {
   const move = direction => {
     const index = Math.round(track.scrollLeft / track.clientWidth);
     const target = Math.max(0, Math.min(slides.length - 1, index + direction));
-    const reduceMotion = window.childpagePreferences?.prefersReducedMotion() || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduceMotion = window.childpagePreferences?.prefersReducedMotion() ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
     track.scrollTo({ left: target * track.clientWidth, behavior: reduceMotion ? 'instant' : 'smooth' });
   };
 

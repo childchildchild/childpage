@@ -12,12 +12,13 @@ const score = document.querySelector('#balloons-score');
 const missed = document.querySelector('#balloons-missed');
 const announcement = document.querySelector('#balloons-announcement');
 const audio = createGameAudio();
+if (window.childpagePreferences?.get().sound) { soundButton.setAttribute('aria-pressed', 'true'); soundButton.setAttribute('aria-label', 'Выключить звук'); soundButton.firstElementChild.className = 'ph-bold ph-speaker-high'; }
 let world = createBalloons();
 const balloons = new Map();
 const effects = new Map();
 let running = false;
 let started = false;
-let soundEnabled = false;
+let soundEnabled = window.childpagePreferences?.get().sound === true;
 let frame = 0;
 let lastTime = 0;
 let width = 360;
@@ -136,6 +137,7 @@ function resume() {
   pauseButton.setAttribute('aria-pressed', 'false'); pauseButton.setAttribute('aria-label', 'Пауза');
   pauseButton.firstElementChild.className = 'ph-bold ph-pause';
   lastTime = performance.now(); cancelAnimationFrame(frame); render(); frame = requestAnimationFrame(tick);
+  if (window.childpagePreferences?.prefersReducedMotion()) pause();
 }
 
 start.addEventListener('click', resume);
@@ -162,3 +164,5 @@ render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(() => {});
 
 showGameTutorial('balloons', resume);
+
+document.addEventListener('childpage-preferences-change', event => { if (event.detail.effectiveReduceMotion && running) pause(); });

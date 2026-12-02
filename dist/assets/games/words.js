@@ -12,10 +12,11 @@ const hintButton = document.querySelector('#words-hint');
 const soundButton = document.querySelector('#words-sound');
 const announcement = document.querySelector('#words-announcement');
 const audio = createGameAudio();
+if (window.childpagePreferences?.get().sound) { soundButton.setAttribute('aria-pressed', 'true'); soundButton.setAttribute('aria-label', 'Выключить звук'); soundButton.firstElementChild.className = 'ph-bold ph-speaker-high'; }
 let state;
 let hinted = false;
 let busy = false;
-let soundEnabled = false;
+let soundEnabled = window.childpagePreferences?.get().sound === true;
 let timer;
 let letterButtons = [];
 let cells = [];

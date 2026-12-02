@@ -1,6 +1,6 @@
 const toolbar = document.querySelector('#floating-toolbar');
 const backToTop = document.querySelector('#back-to-top');
-const prefersLessMotion = () => window.childpagePreferences?.prefersReducedMotion() || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const prefersLessMotion = () => window.childpagePreferences?.prefersReducedMotion() ?? window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sourceToolbar = document.querySelector('#content-toolbar');
 let catalogReturnUrl = null;
 let toolbarFrame = 0;

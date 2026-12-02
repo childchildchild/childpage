@@ -60,7 +60,7 @@ function initCartoonDetails(playlist) {
     const track=playlist.querySelector('.cartoon-episodes'),railControls=playlist.querySelector('[data-series-controls]'),railPrev=playlist.querySelector('[data-series-prev]'),railNext=playlist.querySelector('[data-series-next]');
     enableMouseDrag(track);
     const updateRail=()=>{const max=track.scrollWidth-track.clientWidth;railControls.hidden=playlist.hasAttribute('data-cartoon-watch-page')||max<2;railPrev.disabled=track.scrollLeft<2;railNext.disabled=track.scrollLeft>=max-2;};
-    const moveRail=direction=>{const card=track.firstElementChild;if(!card)return;track.scrollBy({left:(card.getBoundingClientRect().width+parseFloat(getComputedStyle(track).gap))*direction,behavior:playlist.ownerDocument.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});};
+    const moveRail=direction=>{const card=track.firstElementChild;if(!card)return;track.scrollBy({left:(card.getBoundingClientRect().width+parseFloat(getComputedStyle(track).gap))*direction,behavior:playlist.ownerDocument.defaultView.childpagePreferences?.prefersReducedMotion()?'instant':'smooth'});};
     railPrev.addEventListener('click',()=>moveRail(-1));railNext.addEventListener('click',()=>moveRail(1));track.addEventListener('scroll',updateRail,{passive:true});
     track.addEventListener('keydown',event=>{if(event.target===track&&['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();moveRail(event.key==='ArrowLeft'?-1:1);}});
     new ResizeObserver(updateRail).observe(track);updateRail();
@@ -143,10 +143,10 @@ export function initPlaylistPlayer(playlist, {preview = false} = {}) {
   episodes.forEach((episode, index) => episode.addEventListener('click', () => select(index, true)));
   previous.addEventListener('click', () => select(current - 1, true));
   next.addEventListener('click', () => select(current + 1, true));
-  player.addEventListener('ended', () => { if (current + 1 < episodes.length) select(current + 1, true); });
+  player.addEventListener('ended', () => { if (window.childpagePreferences?.get().autoplayVideo && current + 1 < episodes.length) select(current + 1, true); });
   player.addEventListener('error', () => { message.textContent = 'Не удалось загрузить серию. Попробуйте ещё раз или выберите другую.'; });
   const requested = preview ? -1 : episodes.findIndex(row => row.dataset.episodeId === new URLSearchParams(location.search).get('episode'));
-  select(requested >= 0 ? requested : 0, playlist.hasAttribute('data-cartoon-watch-page'));
+  select(requested >= 0 ? requested : 0, playlist.hasAttribute('data-cartoon-watch-page') && window.childpagePreferences?.get().autoplayVideo);
   if (viewer) {
     if (hero) showCartoonDuration(playlist, episodes);
     initCartoonDetails(playlist);

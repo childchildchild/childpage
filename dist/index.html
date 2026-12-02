@@ -22,13 +22,13 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261129-icon1">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261129-icon1"><link rel="icon" type="image/svg+xml" sizes="any" href="assets/icon.svg?v=20261129-icon1">
-  <script src="preferences.js?v=20261122-1"></script>
+  <script src="preferences.js?v=20261202-settings2"></script>
   <script src="article-navigation.js?v=20261201-page-entry1"></script>
   <style>html,body{background:#cbcced linear-gradient(to bottom,#cbcced 0,#cbcced 45svh,#fffdfb 75svh,#fffdfb 100%)}@media(min-width:431px){html,body{background:#fffdfb}}</style>
   <title>Детская страница</title>
   <link rel="stylesheet" href="styles.css?v=20261201-search-type-icon1">
   <link rel="stylesheet" href="stories.css?v=20261129-story-media1">
-  <link rel="stylesheet" href="preferences.css?v=20261127-2">
+  <link rel="stylesheet" href="preferences.css?v=20261202-settings2">
   <link rel="stylesheet" href="menu-pages.css?v=20261202-remove-progress1">
   <link rel="stylesheet" href="assets/phosphor/bold/style.css">
   <link rel="stylesheet" href="assets/phosphor/fill/style.css">
@@ -166,19 +166,44 @@
     </header>
     <div class="info-scroll">
       <section class="info-section" aria-labelledby="reading-settings-title">
-        <h3 id="reading-settings-title">Просмотр</h3>
-        <label class="setting-row" for="setting-large-text">
-          <span><strong>Крупнее текст</strong><small>В статьях, описаниях и сторис</small></span>
-          <input id="setting-large-text" type="checkbox" role="switch"><span class="setting-switch" aria-hidden="true"></span>
-        </label>
-        <label class="setting-row" for="setting-reduce-motion">
-          <span><strong>Меньше анимации</strong><small>Экраны будут открываться без движения</small></span>
-          <input id="setting-reduce-motion" type="checkbox" role="switch"><span class="setting-switch" aria-hidden="true"></span>
+        <h3 id="reading-settings-title">Вид</h3>
+        <div class="setting-row setting-size">
+          <div><strong>Размер текста</strong><small>Выберите удобный размер текста на всём сайте.</small></div>
+          <div class="setting-segments" role="group" aria-label="Размер текста">
+            <button type="button" data-text-size="normal" aria-pressed="true">Обычный</button>
+            <button type="button" data-text-size="large" aria-pressed="false">Крупный</button>
+            <button type="button" data-text-size="largest" aria-pressed="false">Очень крупный</button>
+          </div>
+        </div>
+        <label class="setting-row" for="setting-high-contrast">
+          <span><strong>Высокий контраст</strong><small>Текст и границы будут заметнее.</small></span>
+          <input id="setting-high-contrast" type="checkbox" role="switch" aria-label="Высокий контраст"><span class="setting-switch" aria-hidden="true"></span>
         </label>
       </section>
+      <section class="info-section" aria-labelledby="motion-settings-title">
+        <h3 id="motion-settings-title">Движение и звук</h3>
+        <label class="setting-row" for="setting-reduce-motion">
+          <span><strong>Меньше анимации</strong><small>Без движущихся экранов и автопрокрутки сторис.</small></span>
+          <input id="setting-reduce-motion" type="checkbox" role="switch" aria-label="Меньше анимации"><span class="setting-switch" aria-hidden="true"></span>
+        </label>
+        <label class="setting-row" for="setting-sound">
+          <span><strong>Звук</strong><small>Звук в играх и видео; изначально выключен.</small></span>
+          <input id="setting-sound" type="checkbox" role="switch" aria-label="Звук"><span class="setting-switch" aria-hidden="true"></span>
+        </label>
+        <label class="setting-row" for="setting-autoplay-video">
+          <span><strong>Автовоспроизведение видео</strong><small>Запускать видео без нажатия кнопки.</small></span>
+          <input id="setting-autoplay-video" type="checkbox" role="switch" aria-label="Автовоспроизведение видео"><span class="setting-switch" aria-hidden="true"></span>
+        </label>
+      </section>
+      <button class="settings-reset" id="settings-reset" type="button">Сбросить настройки</button>
       <p class="info-footnote">Настройки сохраняются только в этом браузере.</p>
       <p class="settings-feedback" id="settings-feedback" role="status" hidden></p>
     </div>
+  </dialog>
+  <dialog class="confirm-dialog" id="settings-reset-confirm" aria-labelledby="settings-reset-title">
+    <h2 id="settings-reset-title">Сбросить настройки?</h2>
+    <p>Размер текста станет обычным, а остальные настройки вернутся к исходным значениям.</p>
+    <div class="confirm-actions"><button id="settings-reset-cancel" type="button">Отмена</button><button id="settings-reset-apply" type="button">Сбросить</button></div>
   </dialog>
   <dialog class="info-screen" id="about-screen" aria-labelledby="about-title">
     <header class="info-header">
@@ -221,7 +246,7 @@
           <details><summary>Как найти материал по возрасту?</summary><p>На главной странице откройте блок «По возрастам» или выберите тему в разделе «Контент». В списке материалов можно выбрать возраст и формат.</p></details>
           <details><summary>Почему материал не открывается?</summary><p>Проверьте подключение к интернету и обновите страницу. Если сайт открыт внутри Telegram, попробуйте открыть его в браузере телефона.</p></details>
           <details><summary>Где сохраняются настройки?</summary><p>Они сохраняются на вашем телефоне в том браузере, где вы открыли сайт. На другом устройстве или после очистки данных браузера их может не быть.</p></details>
-          <details><summary>Как убрать звук или анимацию?</summary><p>Видео в сторис запускаются без звука. Звук можно включить или выключить в самой сторис. Чтобы уменьшить движение и увеличить текст, откройте «Меню» → «Настройки».</p></details>
+          <details><summary>Как убрать звук или анимацию?</summary><p>Звук в играх и видео изначально выключен. Его можно включить в настройках или в плеере. Чтобы уменьшить движение и увеличить текст, откройте «Меню» → «Настройки».</p></details>
           <details><summary>Как добавить сайт на экран телефона?</summary><p>Откройте в меню вкладку «Ярлык». Там есть шаги для iPhone и Android.</p></details>
         </div>
       </section>

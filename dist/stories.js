@@ -46,7 +46,7 @@ let storyResumeVideo = false;
 let storyClosing = false;
 let storyMotion = [];
 const storyMotionDuration = 360;
-const reduceStoryMotion = () => window.childpagePreferences?.prefersReducedMotion() || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduceStoryMotion = () => window.childpagePreferences?.prefersReducedMotion() ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function storySourceRect() {
   if (!storyTrigger?.isConnected) return null;
@@ -120,12 +120,12 @@ function tickStory(now) {
   if (storyVideoCurrent()) storyElapsed = storyVideo.currentTime * 1000;
   else if (storyLastTime && !document.hidden) storyElapsed += now - storyLastTime;
   storyLastTime = now;
-  if (!storyVideoCurrent() && storyElapsed >= storyDuration) {
+  if (!reduceStoryMotion() && !storyVideoCurrent() && storyElapsed >= storyDuration) {
     goToStory(storyIndex + 1);
     return;
   }
   paintStoryProgress();
-  storyFrame = requestAnimationFrame(tickStory);
+  if (!reduceStoryMotion()) storyFrame = requestAnimationFrame(tickStory);
 }
 
 function goToStory(index) {
@@ -148,20 +148,21 @@ function goToStory(index) {
   storyScreen.classList.toggle('has-video', Boolean(story.video));
   storySound.hidden = !story.video;
   storyVideo.controls = false;
-  storyVideo.muted = false;
-  storySound.setAttribute('aria-label', 'Выключить звук');
-  storySound.firstElementChild.className = 'ph-bold ph-speaker-high';
+  storyVideo.muted = !window.childpagePreferences.get().sound;
+  storySound.setAttribute('aria-label', storyVideo.muted ? 'Включить звук' : 'Выключить звук');
+  storySound.firstElementChild.className = `ph-bold ph-speaker-${storyVideo.muted ? 'slash' : 'high'}`;
   if (story.video) {
     storyVideo.poster = story.image || '';
     storyVideo.src = story.video;
-    storyVideo.play().catch(() => { storyVideo.controls = true; });
+    if (window.childpagePreferences.get().autoplayVideo) storyVideo.play().catch(() => { storyVideo.controls = true; });
+    else storyVideo.controls = true;
   }
   storyLink.hidden = !story.link;
   if (story.link) storyLink.href = story.link;
   paintStoryProgress();
   cancelAnimationFrame(storyFrame);
   clearTimeout(storyTimeout);
-  storyFrame = requestAnimationFrame(tickStory);
+  if (!reduceStoryMotion()) storyFrame = requestAnimationFrame(tickStory);
 }
 
 async function openStory(index, trigger) {
@@ -231,10 +232,11 @@ stories.forEach((story, index) => {
 storyScreen.querySelector('.story-close').addEventListener('click', closeStory);
 storySound.addEventListener('click', () => {
   storyVideo.muted = !storyVideo.muted;
+  window.childpagePreferences.set('sound', !storyVideo.muted);
   storySound.setAttribute('aria-label', storyVideo.muted ? 'Включить звук' : 'Выключить звук');
   storySound.firstElementChild.className = `ph-bold ph-speaker-${storyVideo.muted ? 'slash' : 'high'}`;
 });
-storyVideo.addEventListener('ended', () => goToStory(storyIndex + 1));
+storyVideo.addEventListener('ended', () => { if (!reduceStoryMotion()) goToStory(storyIndex + 1); });
 storyVideo.addEventListener('error', () => {
   if (!storyScreen.open || !storyVideoCurrent()) return;
   storyScreen.classList.remove('has-video');
@@ -286,4 +288,11 @@ storyScreen.addEventListener('close', () => {
   document.body.classList.remove('story-open');
   document.documentElement.classList.remove('story-open');
   storyTrigger?.focus({ preventScroll: true });
+});
+
+document.addEventListener('childpage-preferences-change', event => {
+  if (!storyScreen.open) return;
+  storyVideo.muted = !event.detail.sound;
+  if (event.detail.effectiveReduceMotion) { cancelAnimationFrame(storyFrame); storyFrame = 0; }
+  else if (!storyFrame) { storyLastTime = 0; storyFrame = requestAnimationFrame(tickStory); }
 });

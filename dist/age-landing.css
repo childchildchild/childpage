@@ -15,23 +15,23 @@ html[data-age-page] .age-landing-hero{display:block;position:relative;width:100%
 .age-landing-rays{position:absolute;inset:0;-webkit-mask-image:linear-gradient(to right,transparent,#000 10%,#000 90%,transparent),linear-gradient(to bottom,transparent,#000 10%,#000 90%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 10%,#000 90%,transparent),linear-gradient(to bottom,transparent,#000 10%,#000 90%,transparent);mask-composite:intersect;pointer-events:none}
 .age-landing-rays::before{content:"";position:absolute;inset:0;background:var(--age-accent);opacity:.1;-webkit-mask:url('assets/under_planet.svg') center/cover no-repeat;mask:url('assets/under_planet.svg') center/cover no-repeat}
 html[data-age-page] .catalog-header{display:none}
-.age-landing-header{position:relative;display:grid;place-items:center;height:76px;padding:32px 60px 0}
-.age-landing-header h1{margin:0;font-family:Roboto,Arial,sans-serif;font-size:clamp(21px,5.7cqw,26px);font-weight:700;line-height:1.1;text-align:center}
+.age-landing-header{position:relative;display:grid;place-items:center;height:76px;padding:2rem 3.75rem 0}
+.age-landing-header h1{margin:0;font-family:Roboto,Arial,sans-serif;font-size:clamp(1.3125rem,calc(5.7cqw * var(--font-scale, 1)),1.625rem);font-weight:700;line-height:1.1;text-align:center}
 .age-landing-header a{position:absolute;left:22px;bottom:0;display:grid;place-items:center;width:44px;height:44px;color:white;text-decoration:none}
 .age-landing-header a svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 .age-landing-art{position:absolute;top:30cqw;left:50%;width:68cqw;height:72cqw;transform:translateX(-50%)}
 .age-landing-circle{position:absolute;top:3cqw;left:7.5cqw;width:53cqw;aspect-ratio:1;background:var(--age-accent);-webkit-mask:var(--age-pattern) center/contain no-repeat;mask:var(--age-pattern) center/contain no-repeat}
 .age-portrait-mask{position:absolute;inset:0;-webkit-mask-image:radial-gradient(ellipse calc(26.5cqw + 2px) calc(26.5cqw + 2px) at 34cqw 29.5cqw,#000 99%,transparent 100%),radial-gradient(ellipse var(--head-rx) var(--head-ry) at var(--head-x) calc(var(--head-y) - 12cqw),#000 99%,transparent 100%);mask-image:radial-gradient(ellipse calc(26.5cqw + 2px) calc(26.5cqw + 2px) at 34cqw 29.5cqw,#000 99%,transparent 100%),radial-gradient(ellipse var(--head-rx) var(--head-ry) at var(--head-x) calc(var(--head-y) - 12cqw),#000 99%,transparent 100%)}
 .age-portrait-mask img{position:absolute;bottom:12cqw;left:calc(50% + var(--age-portrait-x));display:block;width:72cqw;height:auto;max-width:none;transform:translateX(-50%)}
-#age-landing-label{position:absolute;z-index:1;bottom:13cqw;left:50%;max-width:90%;padding:1.5cqw 2.7cqw 1.2cqw;border-radius:3.5cqw 3px 3.5cqw 3px;background:var(--age-accent);color:white;font:400 5.8cqw/1 Arco,sans-serif;white-space:nowrap;transform:translateX(-50%) rotate(-2.5deg)}
-html[data-age-page] .catalog-content{position:relative;z-index:2;min-height:calc(100svh - 350px);margin-top:-21px;padding:32px 25px 60px;border-radius:min(34px,8cqw) min(34px,8cqw) 0 0;background:#fffdfb}
+#age-landing-label{position:absolute;z-index:1;bottom:13cqw;left:50%;max-width:90%;padding:1.5cqw 2.7cqw 1.2cqw;border-radius:3.5cqw 3px 3.5cqw 3px;background:var(--age-accent);color:white;font:400 calc(5.8cqw * var(--font-scale, 1))/1 Arco,sans-serif;white-space:nowrap;transform:translateX(-50%) rotate(-2.5deg)}
+html[data-age-page] .catalog-content{position:relative;z-index:2;min-height:calc(100svh - 21.875rem);margin-top:-21px;padding:2rem 1.5625rem 3.75rem;border-radius:min(34px,8cqw) min(34px,8cqw) 0 0;background:#fffdfb}
 html[data-age-page] .age-content-toolbar{display:grid;position:relative}
 html[data-age-page] .catalog-controls{display:none}
-.age-format-popover{position:absolute;top:calc(100% + 4px);left:0;z-index:30;width:min(250px,calc(100vw - 50px));overflow-y:auto;overscroll-behavior:contain;padding:14px;border:1px solid #e1e0ec;border-radius:18px;background:var(--paper);box-shadow:0 12px 32px #1b1b3440}
+.age-format-popover{position:absolute;top:calc(100% + 4px);left:0;z-index:30;width:min(250px,calc(100vw - 50px));overflow-y:auto;overscroll-behavior:contain;padding:0.875rem;border:1px solid #e1e0ec;border-radius:18px;background:var(--paper);box-shadow:0 12px 32px #1b1b3440}
 .age-format-popover[hidden]{display:none}
-.age-format-popover strong{display:block;margin:0 0 8px;font-size:16px}
-.age-format-options{display:grid;gap:3px}
-.age-format-options button{min-height:44px;padding:10px 12px;border:0;border-radius:11px;background:transparent;color:#050505;font:500 15px/1.25 Roboto,Arial,sans-serif;text-align:left;cursor:pointer}
+.age-format-popover strong{display:block;margin:0 0 0.5rem;font-size:1rem}
+.age-format-options{display:grid;gap:0.1875rem}
+.age-format-options button{min-height:2.75rem;padding:0.625rem 0.75rem;border:0;border-radius:11px;background:transparent;color:#050505;font:500 0.9375rem/1.25 Roboto,Arial,sans-serif;text-align:left;cursor:pointer}
 .age-format-options button[hidden]{display:none}
 .age-format-options button[aria-pressed=true]{background:#eeeefa;color:#5449ac;font-weight:700}
 .age-format-options button:active{background:#e7e7f4}
@@ -39,12 +39,12 @@ html[data-age-page] .catalog-controls{display:none}
 @media(max-width:350px){.age-landing-art{top:34cqw}}
 
 @media(min-width:600px){
-  html[data-age-page] .catalog-page{padding-top:24px;box-shadow:none}
+  html[data-age-page] .catalog-page{padding-top:1.5rem;box-shadow:none}
   html[data-age-page] .age-landing-hero{--age-visual-center-y:187px;height:320px;border-radius:32px}
   .age-landing-rays{left:50%;right:auto;width:min(100%,869.822px);transform:translateX(-50%)}
   .age-landing-rays::before{inset:auto;left:50%;top:var(--age-visual-center-y);width:100%;height:auto;aspect-ratio:5891/5933;transform:translate(-50.93%,-56.46%)}
-  .age-landing-header{z-index:2;height:80px;padding:24px 64px 0}
-  .age-landing-header h1{font-size:32px}
+  .age-landing-header{z-index:2;height:80px;padding:1.5rem 4rem 0}
+  .age-landing-header h1{font-size:2rem}
   .age-landing-header a{left:24px;bottom:8px}
   .age-landing-art{z-index:1;top:76px;left:50%;right:auto;width:340px;height:300px;transform:translateX(-50%) scale(.73);transform-origin:top center}
   .age-landing-circle{top:28px;left:46px;width:248px}
@@ -52,22 +52,22 @@ html[data-age-page] .catalog-controls{display:none}
   html[data-age-page=blue] .age-portrait-mask{--portrait-head-x:40%;--portrait-head-y:28%;--portrait-head-rx:25%;--portrait-head-ry:42%}
   html[data-age-page=red] .age-portrait-mask{--portrait-head-x:74%;--portrait-head-y:28%;--portrait-head-rx:20%;--portrait-head-ry:34%}
   .age-portrait-mask img{bottom:-8px;left:calc(50% + var(--age-portrait-x));width:360px}
-  #age-landing-label{display:grid;place-items:center;top:auto;bottom:4px;left:50%;max-width:90%;padding:10px 18px 8px;border-radius:24px;font-size:30px;line-height:1.1;white-space:nowrap;text-align:center;transform:translateX(-50%)}
-  html[data-age-page] .catalog-content{min-height:0;margin-top:0;padding:28px 0 64px;border-radius:0}
-  html[data-age-page] .age-content-toolbar{margin-bottom:28px}
-  .age-content-toolbar h2{font-size:36px}
+  #age-landing-label{display:grid;place-items:center;top:auto;bottom:4px;left:50%;max-width:90%;padding:0.625rem 1.125rem 0.5rem;border-radius:24px;font-size:1.875rem;line-height:1.1;white-space:nowrap;text-align:center;transform:translateX(-50%)}
+  html[data-age-page] .catalog-content{min-height:0;margin-top:0;padding:1.75rem 0 4rem;border-radius:0}
+  html[data-age-page] .age-content-toolbar{margin-bottom:1.75rem}
+  .age-content-toolbar h2{font-size:2.25rem}
   .age-format-popover{width:280px}
 }
 
 @media(min-width:600px) and (max-width:1099px){
-  html[data-age-page] .catalog-page{padding-top:16px}
+  html[data-age-page] .catalog-page{padding-top:1rem}
   html[data-age-page] .age-landing-hero{--age-visual-center-y:172.6px;height:280px;border-radius:28px}
   .age-landing-rays{width:min(100%,750.994px)}
-  .age-landing-header{height:72px;padding-top:20px}
-  .age-landing-header h1{font-size:28px}
+  .age-landing-header{height:72px;padding-top:1.25rem}
+  .age-landing-header h1{font-size:1.75rem}
   .age-landing-art{top:76px;width:280px;height:260px;transform:translateX(-50%) scale(.69)}
   .age-landing-circle{top:28px;left:28px;width:224px}
   .age-portrait-mask{--portrait-radius:112px;--portrait-center-x:140px;--portrait-center-y:140px}
   .age-portrait-mask img{width:310px}
-  .age-content-toolbar h2{font-size:32px}
+  .age-content-toolbar h2{font-size:2rem}
 }

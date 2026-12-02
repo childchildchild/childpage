@@ -14,12 +14,13 @@ const bestLabel=document.querySelector('#tower-best');
 const praise=document.querySelector('#tower-praise');
 const announcement=document.querySelector('#tower-announcement');
 const audio=createGameAudio();
+if(window.childpagePreferences?.get().sound){soundButton.setAttribute('aria-pressed','true');soundButton.setAttribute('aria-label','Выключить звук');soundButton.firstElementChild.className='ph-bold ph-speaker-high';}
 const recordKey='childpage-tower-best-v1';
 let best=0;
 try{const saved=Number(localStorage.getItem(recordKey));if(Number.isSafeInteger(saved)&&saved>0)best=saved;}catch{}
 bestLabel.textContent=String(best);
 let world=createTower();
-let running=false,started=false,soundEnabled=false;
+let running=false,started=false,soundEnabled=window.childpagePreferences?.get().sound===true;
 let frame=0,lastTime=0,accumulator=0,praiseTimer;
 let displayedBalance='';
 let width=360,height=640,ratio=1,scale=1,originX=180,originY=500,sky;
@@ -260,7 +261,7 @@ function resume(){
   started=true;running=true;overlay.hidden=true;pauseButton.disabled=false;
   syncBalance();
   pauseButton.setAttribute('aria-pressed','false');pauseButton.setAttribute('aria-label','Пауза');pauseButton.firstElementChild.className='ph-bold ph-pause';
-  accumulator=0;lastTime=performance.now();cancelAnimationFrame(frame);frame=requestAnimationFrame(tick);canvas.focus({preventScroll:true});
+  accumulator=0;lastTime=performance.now();cancelAnimationFrame(frame);frame=requestAnimationFrame(tick);canvas.focus({preventScroll:true});if(window.childpagePreferences?.prefersReducedMotion())pause();
 }
 function drop(){if(running&&dropTowerBlock(world))audio.play('flap');}
 start.addEventListener('click',resume);
@@ -287,3 +288,5 @@ new ResizeObserver(()=>{
 if('serviceWorker'in navigator)navigator.serviceWorker.register('../../sw.js').catch(()=>{});
 
 showGameTutorial('tower', resume);
+
+document.addEventListener('childpage-preferences-change', event => { if (event.detail.effectiveReduceMotion && running) pause(); });
