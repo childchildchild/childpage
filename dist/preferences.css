@@ -2,8 +2,3 @@ html{font-size:16px}
 html[data-reading-size="large"]{font-size:19px;--font-scale:1.1875}
 html[data-reduce-motion="true"],html[data-reduce-motion="true"] *{scroll-behavior:auto!important}
 html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *::before,html[data-reduce-motion="true"] *::after{animation:none!important;transition:none!important}
-html[data-high-contrast="true"]{--ink:#000;--paper:#fff;color:#000}
-html[data-high-contrast="true"] :is(.latest-card p,.catalog-card p,.article-intro,.article-text,.info-copy,.setting-row small,.support-questions p,.search-result span,.game-tutorial p){color:#000!important}
-html[data-high-contrast="true"] :is(button,input,select,textarea,.setting-row,.latest-card,.catalog-card,.age-card,.search-result,.article-text,.story-content,.site-video,.game-page a){border-color:#000!important}
-html[data-high-contrast="true"] :is(.setting-row,.latest-card,.catalog-card,.age-card,.search-result){outline:2px solid #000}
-html[data-high-contrast="true"] :is(button,a,input):focus-visible{outline:3px solid #000!important;outline-offset:3px}

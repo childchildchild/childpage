@@ -5,7 +5,6 @@
   const state = {
     textSize: ['normal', 'large'].includes(saved.textSize) ? saved.textSize : saved.textSize === 'largest' || saved.largeText ? 'large' : 'normal',
     reduceMotion: typeof saved.reduceMotion === 'boolean' ? saved.reduceMotion : null,
-    highContrast: saved.highContrast === true,
     sound: typeof saved.sound === 'boolean' ? saved.sound : true,
     autoplayVideo: saved.autoplayVideo === true,
   };
@@ -15,7 +14,6 @@
     const root = document.documentElement;
     root.dataset.readingSize = state.textSize;
     root.dataset.reduceMotion = String(reduced());
-    root.dataset.highContrast = String(state.highContrast);
     root.dataset.sound = String(state.sound);
     root.dataset.autoplayVideo = String(state.autoplayVideo);
     document.dispatchEvent(new CustomEvent('childpage-preferences-change', { detail: { ...state, effectiveReduceMotion: reduced() } }));
@@ -32,7 +30,7 @@
       return persist();
     },
     reset() {
-      Object.assign(state, { textSize: 'normal', reduceMotion: null, highContrast: false, sound: true, autoplayVideo: false });
+      Object.assign(state, { textSize: 'normal', reduceMotion: null, sound: true, autoplayVideo: false });
       apply();
       try { localStorage.removeItem(key); return true; } catch { return false; }
     },

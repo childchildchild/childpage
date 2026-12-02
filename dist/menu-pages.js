@@ -218,7 +218,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 
 const settingSwitches = [
-  ['#setting-high-contrast', 'highContrast'],
   ['#setting-reduce-motion', 'reduceMotion'],
   ['#setting-sound', 'sound'],
   ['#setting-autoplay-video', 'autoplayVideo'],
