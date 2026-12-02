@@ -5,18 +5,18 @@
   <meta name="robots" content="noindex,nofollow">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'">
   <title>Управление сайтом — Детская страница</title>
-  <link rel="stylesheet" href="../tokens.css">
-  <link rel="stylesheet" href="admin.css?v=20261129-1"><link rel="stylesheet" href="../video-card.css?v=20261201-video-card3"><link rel="stylesheet" href="../playlist.css?v=20261130-1"><link rel="stylesheet" href="../cartoon.css?v=20261201-no-cartoon-title-shadow1">
+  <link rel="stylesheet" href="../tokens.css?v=20261202-no-focus-kicker1">
+  <link rel="stylesheet" href="admin.css?v=20261129-1"><link rel="stylesheet" href="../video-card.css?v=20261201-video-card3"><link rel="stylesheet" href="../playlist.css?v=20261202-blue-controls1"><link rel="stylesheet" href="../cartoon.css?v=20261202-blue-controls1">
   <link rel="stylesheet" href="crop.css?v=20261127-1">
   <link rel="stylesheet" href="../assets/phosphor/bold/style.css">
-  <link rel="stylesheet" href="../card-badges.css?v=20261201-card-type-choice1">
+  <link rel="stylesheet" href="../card-badges.css?v=20261202-recommended1">
   <link rel="stylesheet" href="admin-ui.css?v=20261201-custom-controls1">
   <link rel="stylesheet" href="editor-preview-layout.css?v=20261201-restore-preview1">
   <link rel="stylesheet" href="emoji-picker.css?v=20261127-1">
   <link rel="stylesheet" href="rich-editor-improvements.css?v=20261127-2">
   <link rel="stylesheet" href="../action-buttons.css">
-  <link rel="stylesheet" href="admin-theme.css?v=20261202-1">
-  <script src="admin.js?v=20261202-admin-theme1" type="module"></script>
+  <link rel="stylesheet" href="admin-theme.css?v=20261202-no-focus-kicker1">
+  <script src="admin.js?v=20261202-focused-editors1" type="module"></script>
 </head>
 <body><!-- page-loader:body --><div class="site-loader" role="status" aria-label="Загрузка страницы"><span class="site-loader-ring" aria-hidden="true"></span></div><!-- /page-loader:body --><div id="admin-loading" class="admin-loading" role="status">Загружаю панель…</div>
   <div id="notice" role="status" aria-live="polite"></div>
@@ -73,33 +73,38 @@
           <form id="content-form" class="form-card" novalidate>
             <p id="editor-save-state" class="editor-save-state" role="status" aria-live="polite"></p>
             <p id="editor-validation" class="editor-validation" role="alert" hidden></p>
-            <div class="form-heading"><div><p class="eyebrow">Материал</p><h2 id="editor-title">Новый материал</h2></div><button id="delete-item" class="danger-text action-button" type="button" hidden>Удалить</button></div>
-            <section class="form-section"><h3 class="section-heading"><span>1</span>Основное</h3><p class="section-description">Название, раздел и возраст помогут найти материал на сайте.</p><div class="two-cols"><label>Тип материала<select name="type" id="item-type"><option value="article">Статья</option><option value="story">Сторис</option><option value="video">Видео</option><option value="cartoon">Мультфильм</option><option value="playlist">Плейлист</option><option value="audio">Аудио</option><option value="game" hidden disabled>Игра</option></select></label><label>Раздел<select name="category"><option value="for_all">Интересно всем</option><option value="cartoons">Мультики</option><option value="games">Игры</option><option value="tales">Сказки на ночь</option><option value="creativity">Творчество</option><option value="help_ideas">Полезные советы</option><option value="techno">Технологии</option><option value="history_russia">История России</option><option value="music">Музыка</option><option value="animals">Животные</option><option value="logic">Логика</option><option value="medicine">Медицина</option></select></label></div>
-            <label>Название<input name="title" maxlength="160" required placeholder="Например, почему светят звёзды?"></label>
-            <label>Короткое описание<textarea name="description" maxlength="400" rows="3" required placeholder="Этот текст появится на карточке"></textarea><small>Длина описания на карточке подстраивается под заголовок.</small></label>
+            <div class="form-heading"><div><p class="eyebrow" id="editor-kind-label">Материал</p><h2 id="editor-title">Новый материал</h2></div><button id="delete-item" class="danger-text action-button" type="button" hidden>Удалить</button></div>
+            <section class="form-section" data-editor-section="1"><h3 class="section-heading"><span>1</span><b id="main-section-title">Основное</b></h3><p class="section-description">Название, раздел и возраст помогут найти материал на сайте.</p><div class="two-cols"><label>Тип материала<select name="type" id="item-type"><option value="article">Статья</option><option value="story">Сторис</option><option value="video">Видео</option><option value="cartoon">Мультфильм</option><option value="playlist">Плейлист</option><option value="audio">Аудио</option><option value="game" hidden disabled>Игра</option></select></label><label>Раздел<select name="category"><option value="for_all">Интересно всем</option><option value="cartoons">Мультики</option><option value="games">Игры</option><option value="tales">Сказки на ночь</option><option value="creativity">Творчество</option><option value="help_ideas">Полезные советы</option><option value="techno">Технологии</option><option value="history_russia">История России</option><option value="music">Музыка</option><option value="animals">Животные</option><option value="logic">Логика</option><option value="medicine">Медицина</option></select></label></div>
+            <label><span id="title-field-label">Название</span><input name="title" maxlength="160" required placeholder="Например, почему светят звёзды?"></label>
+            <label><span id="description-field-label">Короткое описание</span><textarea name="description" maxlength="400" rows="3" required placeholder="Этот текст появится на карточке"></textarea><small id="description-card-hint">Длина описания на карточке подстраивается под заголовок.</small></label>
             <fieldset class="age-choices"><legend>Для кого</legend><label><input type="checkbox" name="ages" value="0-3"> 0–3 года</label><label><input type="checkbox" name="ages" value="4-12"> 4–12 лет</label><label><input type="checkbox" name="ages" value="13+"> 13+ лет</label></fieldset>
             <div class="tag-field" id="tags-field"><label for="tags-entry">Темы материала</label><div class="tag-entry-area"><div class="tag-control"><span class="tag-chips"></span><input id="tags-entry" maxlength="500" placeholder="Например, собаки" autocomplete="off" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tags-options" aria-describedby="tags-help tags-error"><input type="hidden" name="tags"></div><div id="tags-options" class="tag-autocomplete" role="listbox" aria-label="Существующие темы" hidden></div></div><div class="tag-meta"><small id="tags-help">Напишите тему и нажмите запятую или Enter. Лучше 3–5 тем для «Похожего».</small><small class="tag-count">0 / 10</small></div><p id="tags-error" class="tag-error" role="alert" hidden></p><div class="tag-suggestions" hidden><div class="tag-suggestions-heading"><span>Подходящие темы</span><small>По названию и тексту</small></div><div class="tag-suggestions-list"></div></div><span class="tag-feedback sr-only" role="status" aria-live="polite"></span></div>
-            </section><section class="form-section"><h3 class="section-heading"><span>2</span><b id="cover-section-title">Обложка и оформление</b></h3><p class="section-description">Так материал будет выглядеть в подборке.</p><div class="image-row"><div id="image-preview" class="image-preview" tabindex="0" role="button" aria-label="Выбрать обложку. Нажмите Enter или перетащите изображение сюда">Перетащите фото сюда</div><div class="image-controls"><label data-for="article video playlist cartoon audio game">Обложка или фото<input name="image" placeholder="assets/... или https://..."></label><div class="image-actions"><label class="upload-label"><span id="image-upload-label">Загрузить фото</span><input id="image-upload" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif"></label><button id="crop-cover" type="button" class="secondary action-button">Кадрировать</button></div><small id="image-upload-hint">Перетащите JPG, PNG, WebP, AVIF или GIF на область обложки. До 2,5 МБ.</small></div></div>
-            <label data-for="article story">Надзаголовок<input name="label" maxlength="80" placeholder="Например, Полезный совет"></label>
+            </section><section class="form-section" data-editor-section="2"><h3 class="section-heading"><span>2</span><b id="cover-section-title">Обложка и оформление</b></h3><p class="section-description">Так материал будет выглядеть в подборке.</p><div class="image-row"><div id="image-preview" class="image-preview" tabindex="0" role="button" aria-label="Выбрать обложку. Нажмите Enter или перетащите изображение сюда">Перетащите фото сюда</div><div class="image-controls"><label data-for="article video playlist cartoon audio game">Обложка или фото<input name="image" placeholder="assets/... или https://..."></label><div class="image-actions"><label class="upload-label"><span id="image-upload-label">Загрузить фото</span><input id="image-upload" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif"></label><button id="crop-cover" type="button" class="secondary action-button">Кадрировать</button></div><small id="image-upload-hint">Перетащите JPG, PNG, WebP, AVIF или GIF на область обложки. До 2,5 МБ.</small></div></div>
+            <label data-for="article">Надзаголовок<input name="label" maxlength="80" placeholder="Например, Полезный совет"></label>
             <input type="hidden" name="imageAlt">
             <label data-for="article video playlist cartoon audio game">Значок типа на карточке<select name="cardType"><option value="">По формату материала</option><option value="video">Видео</option><option value="cartoon">Мультик</option><option value="article">Статья</option><option value="tale">Сказка</option><option value="game">Игра</option><option value="audio">Слушать</option></select></label>
-            <label data-for="article video playlist cartoon audio game">Наклейка на карточке<select name="cardStatus"><option value="">Без наклейки</option><option value="new">Новое</option><option value="interesting">Интересно</option></select></label>
-            </section><section class="form-section"><h3 class="section-heading"><span>3</span>Содержимое</h3><p class="section-description">Текст или ссылка на материал, который откроет посетитель.</p><div class="rich-editor-field" data-for="article">
+            <label data-for="article video playlist cartoon audio game">Наклейка на карточке<select name="cardStatus"><option value="">Без наклейки</option><option value="interesting">Интересно</option><option value="recommended">Советуем</option></select><small>«Новое» появляется автоматически.</small></label>
+            </section><section class="form-section" data-editor-section="3"><h3 class="section-heading"><span>3</span><b id="content-section-title">Содержимое</b></h3><p class="section-description">Текст или ссылка на материал, который откроет посетитель.</p><div class="rich-editor-field" data-for="article">
               <span class="field-label">Текст статьи</span>
               <div class="rich-toolbar" role="toolbar" aria-label="Форматирование статьи">
+                <button type="button" id="rich-undo" aria-label="Отменить изменение" title="Отменить изменение (Ctrl+Z)" disabled>Назад</button>
+                <button type="button" id="rich-redo" aria-label="Повторить изменение" title="Повторить изменение (Ctrl+Shift+Z)" disabled>Вперёд</button>
                 <button type="button" data-rich-command="bold" aria-label="Жирный"><strong>Ж</strong></button>
                 <button type="button" data-rich-command="italic" aria-label="Курсив"><em>К</em></button>
                 <button type="button" data-rich-command="underline" aria-label="Подчёркнутый"><u>Ч</u></button>
                 <button type="button" data-rich-command="strikeThrough" aria-label="Зачёркнутый"><s>З</s></button>
+                <button type="button" data-rich-command="formatBlock" data-rich-value="P" aria-label="Обычный текст">Обычный текст</button>
                 <button type="button" data-rich-command="formatBlock" data-rich-value="H2" aria-label="Заголовок">H2</button>
                 <button type="button" data-rich-command="insertUnorderedList" aria-label="Маркированный список">• Список</button>
                 <button type="button" data-rich-command="insertOrderedList" aria-label="Нумерованный список">1. Список</button>
-                <label class="color-picker-label">Цвет
+                <button type="button" id="rich-quote" aria-label="Цитата" title="Цитата" aria-pressed="false">Цитата</button>
+                <label class="color-picker-label"><span class="sr-only">Цвет</span>
                   <select id="rich-color" aria-label="Цвет текста">
                     <option value="#222334">Чёрный</option><option value="#d73c3c">Красный</option><option value="#e77b1e">Оранжевый</option><option value="#c69a00">Жёлтый</option><option value="#25834a">Зелёный</option><option value="#2962c8">Синий</option><option value="#7a4da3">Фиолетовый</option>
                   </select>
                 </label>
                 <button type="button" id="rich-insert-link">Ссылка</button>
+                <button type="button" data-rich-command="unlink" aria-label="Убрать ссылку" title="Убрать ссылку">Убрать ссылку</button>
                 <button type="button" id="rich-insert-emoji" aria-expanded="false" aria-controls="emoji-picker">Эмодзи</button>
                 <button type="button" id="rich-insert-image">Фото / GIF</button>
                 <button type="button" id="rich-insert-carousel">Карусель</button>
@@ -117,7 +122,7 @@
             <label data-for="story">Куда ведёт сторис<select name="linkedId" id="linked-item"><option value="">Без кнопки перехода</option></select></label>
             <div class="story-video-field" data-for="video"><span class="field-label">Файл видео</span><label class="upload-label">Загрузить MP4 до 100 МБ<input id="material-video-upload" type="file" accept="video/mp4,.mp4"></label></div>
             <label data-for="video audio">Ссылка на файл<input name="mediaUrl" type="url" placeholder="https://.../file.mp4 или .../file.mp3"><small>Видео и аудио проигрываются прямо на сайте. Можно использовать прямую HTTPS-ссылку.</small></label>
-            <label data-for="game">Ссылка на игру<input name="gameUrl" type="url" placeholder="https://.../game"><small>Игра откроется отдельной страницей.</small></label>
+            <label data-for="game">Ссылка на игру<input name="gameUrl" type="url" placeholder="https://.../game"><small>Игра запускается сразу по этому адресу.</small></label>
             </section><div class="editor-actions"><button id="save-draft" type="button" class="secondary action-button">Сохранить черновик</button><button id="publish" type="button" class="primary action-button">Опубликовать</button></div>
             <button id="unpublish" type="button" class="danger-text action-button" hidden>Снять с публикации</button>
           </form>

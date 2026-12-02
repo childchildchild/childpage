@@ -1,5 +1,8 @@
-import { initUI, syncSelects, ask } from './ui.js?v=20261202-admin-theme1';
-import { initEmojiPicker } from './emoji-picker.js?v=20261127-2';
+import { initUI, syncSelects, ask } from './ui.js?v=20261202-recommended1';
+import { createEditorHistory } from './editor-history.js?v=20261202-editor-tools1';
+import { renderStoryPreview } from './story-preview.js?v=20261202-no-focus-kicker1';
+import { textPalette } from '../text-palette.js?v=20261202-expanded-palette1';
+import { initEmojiPicker } from './emoji-picker.js?v=20261202-expanded-emoji1';
 import { initPhotoCarousel } from '../article-carousel.js?v=20261127-2';
 import { cropImage } from './crop.js?v=20261129-gif1';
 import { normalizeTags } from '../content-tags.js?v=20261127-1';
@@ -19,7 +22,8 @@ const contentForm = $('#content-form');
 const articleEditor = $('#article-editor');
 const tagsControl = createTagInput($('#tags-field'));
 const trashLifetime = 7 * 24 * 60 * 60 * 1000;
-const richColors = new Set(['#222334', '#d73c3c', '#e77b1e', '#c69a00', '#25834a', '#2962c8', '#7a4da3']);
+const richColors = new Set(textPalette.map(color => color.value));
+$('#rich-color').replaceChildren(...textPalette.map(color => new Option(color.label, color.value)));
 let content = { version: 1, items: [] };
 let sha = '';
 let currentId = '';
@@ -29,6 +33,10 @@ let noticeTimer;
 let editorGeneration = 0;
 let savedEditorSnapshot = '';
 let mutationBusy = false;
+const editorHistory = createEditorHistory(articleEditor, $('#rich-undo'), $('#rich-redo'), {
+  isBusy: () => mutationBusy,
+  onRestore: () => { savedEditorRange = null; updateRichBlockControls(); rememberEditorSelection(); updatePreview(); },
+});
 let releaseMutation = null;
 let previewTimer = 0;
 let previewRevision = 0;
@@ -218,7 +226,11 @@ function imageSource(path) {
 function contentUrl(item) {
   if (item.status !== 'published') return '';
   const publicRoot = location.hostname === 'admin.kidspage.ru' ? 'https://kidspage.ru/' : '../';
-  if (item.type === 'story') return publicRoot;
+  if (item.type === 'story') return `${publicRoot}?story=${encodeURIComponent(item.id)}`;
+  if (item.type === 'game') {
+    const path = String(item.gameUrl || '').replace(/^(assets\/games\/[a-z0-9-]+)\.html$/, '$1');
+    return path.startsWith('assets/') ? `${publicRoot}${path}` : path.startsWith('https://') ? path : '';
+  }
   return item.id === 'handwashing' ? `${publicRoot}handwashing` : `${publicRoot}read/${item.slug || slugify(item.title)}`;
 }
 function statusBadge(status) {
@@ -410,10 +422,18 @@ function readRichBlocks() {
       if (items.length) blocks.push({ type: 'list', ordered: tag === 'ol', items });
     } else if (/^h[1-6]$/.test(tag)) {
       blocks.push({ type: 'heading', runs: editorRuns(node) });
+    } else if (tag === 'blockquote') {
+      const quote = node.cloneNode(true);
+      quote.querySelectorAll('br').forEach(br => br.replaceWith(document.createTextNode('\n')));
+      quote.querySelectorAll('p,div,blockquote').forEach(child => {
+        if (child.previousSibling) child.before(document.createTextNode('\n'));
+      });
+      const runs = editorRuns(quote);
+      if (runs.some(run => run.text.trim())) blocks.push({ type: 'quote', runs });
     } else if (tag === 'p') {
       const runs = editorRuns(node);
       if (runs.some(run => run.text.trim())) blocks.push({ type: 'paragraph', runs });
-    } else if (tag === 'div' && [...node.children].some(child => /^(p|h[1-6]|ul|ol|figure)$/.test(child.tagName.toLowerCase()))) {
+    } else if (tag === 'div' && [...node.children].some(child => /^(p|h[1-6]|ul|ol|figure|blockquote)$/.test(child.tagName.toLowerCase()))) {
       for (const child of node.childNodes) readNode(child);
     } else if (tag !== 'br') {
       const runs = editorRuns(node);
@@ -451,17 +471,21 @@ function setRichEditor(item) {
       articleEditor.append(list);
       continue;
     }
-    const element = document.createElement(block.type === 'heading' ? 'h2' : 'p');
+    const element = document.createElement(block.type === 'heading' ? 'h2' : block.type === 'quote' ? 'blockquote' : 'p');
     appendRichRuns(document, element, block.runs);
     articleEditor.append(element);
   }
   updateRichBlockControls();
+  editorHistory.reset();
 }
 let savedEditorRange;
 function rememberEditorSelection() {
   if (document.activeElement !== articleEditor) return;
   const selection = window.getSelection();
   if (selection?.rangeCount && articleEditor.contains(selection.anchorNode)) savedEditorRange = selection.getRangeAt(0).cloneRange();
+  const node = selection?.anchorNode;
+  const quote = (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest('blockquote');
+  $('#rich-quote').setAttribute('aria-pressed', String(Boolean(quote && articleEditor.contains(quote))));
 }
 function restoreEditorSelection() {
   const range = savedEditorRange?.cloneRange();
@@ -612,13 +636,31 @@ function updateTypeFields() {
   const type = contentForm.elements.type.value;
   contentForm.querySelectorAll('[data-for]').forEach(field => { field.hidden = !field.dataset.for.split(' ').includes(type); });
   const story = type === 'story';
+  const game = type === 'game';
+  const focused = story || game;
+  contentForm.dataset.editorType = type;
+  contentForm.querySelector('.two-cols').hidden = focused;
+  $('.age-choices').hidden = focused;
+  $('#tags-field').hidden = focused;
+  contentForm.elements.cardType.closest('label').hidden = focused;
+  $('#description-card-hint').hidden = story;
+  $('#story-video-preview').closest('.story-video-field').hidden = true;
+  $('#editor-kind-label').textContent = story ? 'Сторис' : game ? 'Игра' : 'Материал';
+  $('#title-field-label').textContent = story ? 'Заголовок сторис' : game ? 'Название игры' : 'Название';
+  $('#description-field-label').textContent = story ? 'Текст сторис' : game ? 'Описание игры' : 'Короткое описание';
+  contentForm.elements.description.placeholder = story ? 'Текст поверх фото или видео' : game ? 'Коротко расскажите, что нужно делать в игре' : 'Этот текст появится на карточке';
+  $('#main-section-title').textContent = story ? 'Текст сторис' : game ? 'Об игре' : 'Основное';
+  contentForm.querySelector('[data-editor-section="1"] .section-description').textContent = story ? 'Заголовок и текст появятся поверх фото или видео.' : game ? 'Название и описание будут видны на карточке игры.' : 'Название, раздел и возраст помогут найти материал на сайте.';
+  contentForm.querySelector('[data-editor-section="2"] .section-description').textContent = story ? 'Фон сторис: фото, GIF или видео.' : game ? 'Обложка и наклейка для карточки в каталоге.' : 'Так материал будет выглядеть в подборке.';
+  $('#content-section-title').textContent = story ? 'Кнопка перехода' : game ? 'Запуск игры' : 'Содержимое';
+  contentForm.querySelector('[data-editor-section="3"] .section-description').textContent = story ? 'Выберите материал, который откроется по кнопке в сторис. Кнопку можно не добавлять.' : game ? 'Карточка открывает игру сразу по этому адресу.' : 'Текст или ссылка на материал, который откроет посетитель.';
   if(type === 'cartoon') contentForm.elements.category.value = 'cartoons';
-  $('#cover-section-title').textContent = story ? 'Фото или видео сторис' : 'Обложка и оформление';
+  $('#cover-section-title').textContent = story ? 'Фото или видео сторис' : game ? 'Карточка игры' : 'Обложка и оформление';
   $('#image-upload-label').textContent = story ? 'Загрузить фото или видео' : 'Загрузить фото';
   $('#image-upload').accept = `image/jpeg,image/png,image/webp,image/avif,image/gif${story ? ',video/mp4,.mp4' : ''}`;
   $('#image-upload-hint').textContent = story ? 'Фото или GIF до 2,5 МБ, MP4 до 100 МБ. Для видео миниатюра создаётся из первого кадра автоматически.' : 'Перетащите JPG, PNG, WebP, AVIF или GIF на область обложки. До 2,5 МБ.';
   $('#image-preview').setAttribute('aria-label', story ? 'Загрузить фото или видео сторис' : 'Выбрать обложку');
-  $('#editor-title').textContent = `${currentId ? 'Редактирование' : 'Новый материал'}: ${labels[type].toLocaleLowerCase('ru')}`;
+  $('#editor-title').textContent = story ? currentId ? 'Редактирование сторис' : 'Новая сторис' : game ? 'Редактирование игры' : `${currentId ? 'Редактирование' : 'Новый материал'}: ${labels[type].toLocaleLowerCase('ru')}`;
   updatePreview();
 }
 function updateStoryVideoPreview() {
@@ -637,9 +679,9 @@ function updateStoryVideoPreview() {
 function previewDocument(stylesheet) {
   const frame = $('#site-preview');
   const doc = frame.contentDocument;
-  const css = new URL(`../${stylesheet}?v=20261130-related1`, location.href).href;
+  const css = new URL(`../${stylesheet}?v=20261202-blue-controls1`, location.href).href;
   doc.open();
-  doc.write(`<!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="${new URL("../styles.css?v=20261130-fixed-search1", location.href).href}"><link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${new URL("../cartoon.css?v=20261201-cartoon-layout1", location.href).href}"><link rel="stylesheet" href="${new URL("../video-player.css?v=20261130-clean-seek1", location.href).href}"><link rel="stylesheet" href="${new URL("../playlist.css?v=20261130-1", location.href).href}"><link rel="stylesheet" href="${new URL("../video-card.css?v=20261201-video-card3", location.href).href}"><link rel="stylesheet" href="${new URL("../card-badges.css?v=20261201-card-type-choice1", location.href).href}"><link rel="stylesheet" href="${new URL("../assets/phosphor/bold/style.css", location.href).href}"><link rel="stylesheet" href="${new URL("../assets/phosphor/fill/style.css", location.href).href}"><link rel="stylesheet" href="${new URL("preview.css?v=20261127-3", location.href).href}"><link rel="stylesheet" href="${new URL("../page-header.css?v=20261201-nav2", location.href).href}"></head><body></body></html>`);
+  doc.write(`<!doctype html><html lang="ru"><head><link rel="stylesheet" href="${new URL("../tokens.css?v=20261202-no-focus-kicker1", location.href).href}"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="${new URL("../styles.css?v=20261130-fixed-search1", location.href).href}"><link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${new URL("../cartoon.css?v=20261202-blue-controls1", location.href).href}"><link rel="stylesheet" href="${new URL("../video-player.css?v=20261130-clean-seek1", location.href).href}"><link rel="stylesheet" href="${new URL("../playlist.css?v=20261202-blue-controls1", location.href).href}"><link rel="stylesheet" href="${new URL("../video-card.css?v=20261201-video-card3", location.href).href}"><link rel="stylesheet" href="${new URL("../card-badges.css?v=20261202-recommended1", location.href).href}"><link rel="stylesheet" href="${new URL("../assets/phosphor/bold/style.css", location.href).href}"><link rel="stylesheet" href="${new URL("../assets/phosphor/fill/style.css", location.href).href}"><link rel="stylesheet" href="${new URL("preview.css?v=20261202-story-preview1", location.href).href}"><link rel="stylesheet" href="${new URL("../page-header.css?v=20261201-nav2", location.href).href}"></head><body></body></html>`);
   doc.close();
   return doc;
 }
@@ -687,8 +729,8 @@ function renderPreviewBody(doc, container, markdown) {
 }
 function renderPreviewRichBody(doc, container, blocks) {
   for (const block of blocks) {
-    if (block.type === 'paragraph' || block.type === 'heading') {
-      const element = doc.createElement(block.type === 'heading' ? 'h2' : 'p');
+    if (block.type === 'paragraph' || block.type === 'heading' || block.type === 'quote') {
+      const element = doc.createElement(block.type === 'heading' ? 'h2' : block.type === 'quote' ? 'blockquote' : 'p');
       appendRichRuns(doc, element, block.runs);
       container.append(element);
     } else if (block.type === 'list') {
@@ -734,7 +776,9 @@ function renderPreviewCard(doc, item) {
   const title = doc.createElement('h2'); title.textContent = item.title || 'Название материала';
   const description = doc.createElement('p'); description.textContent = item.description || 'Короткое описание материала';
   link.append(visual, ...(item.type === 'story' ? [kind] : []), title, description);
-  link.addEventListener('click', event => { event.preventDefault(); previewMode = 'page'; updatePreview(); });
+  if (item.type === 'game') {
+    link.href = imageSource(item.gameUrl); link.target = '_blank'; link.rel = 'noopener noreferrer';
+  } else link.addEventListener('click', event => { event.preventDefault(); previewMode = 'page'; updatePreview(); });
   card.append(link); grid.append(card); section.append(grid); page.append(section); doc.body.append(page);
 }
 function renderPreviewPage(doc, item) {
@@ -780,8 +824,6 @@ function renderPreviewPage(doc, item) {
       }
       body.append(list);
     }
-  } else if (item.type === 'game' && item.gameUrl) {
-    const game = doc.createElement('a'); game.className = 'article-home'; game.href = item.gameUrl.startsWith('assets/') ? `../${item.gameUrl}` : item.gameUrl; game.textContent = 'Открыть игру'; game.target = '_blank'; game.rel = 'noopener noreferrer'; body.append(game);
   }
   const text = doc.createElement('div'); text.className = 'article-text';
   if (Array.isArray(item.bodyBlocks)) renderPreviewRichBody(doc, text, item.bodyBlocks);
@@ -807,25 +849,37 @@ function updatePreview() {
   const item = readForm('draft');
   $('#crop-cover').hidden = item.type === 'story' && Boolean(item.mediaUrl);
   if (pendingCoverUrl) item.image = pendingCoverUrl;
-  tagsControl.setContext({items:content.items,title:item.title,description:item.description,text:item.type==='article'?articleEditor.innerText:''});
+  if (!['story','game'].includes(item.type)) tagsControl.setContext({items:content.items,title:item.title,description:item.description,text:item.type==='article'?articleEditor.innerText:''});
   $('#crop-cover').disabled = mutationBusy || !item.image;
   syncSelects();
-  for (const button of document.querySelectorAll('[data-preview-view]')) button.classList.toggle('active', button.dataset.previewView === previewMode);
+  if (item.type === 'game') previewMode = 'card';
+  $('.preview-card').dataset.previewType = item.type;
+  $('.preview-switch').hidden = ['story','game'].includes(item.type);
+  for (const button of document.querySelectorAll('[data-preview-view]')) {
+    button.hidden = item.type === 'game' && button.dataset.previewView === 'page';
+    button.classList.toggle('active', button.dataset.previewView === previewMode);
+  }
   const frame = $('#site-preview');
+  frame.title = item.type === 'story' ? 'Предпросмотр сторис' : item.type === 'game' ? 'Предпросмотр карточки игры' : 'Интерактивный предпросмотр карточки и страницы';
+  $('#preview-dialog-title').textContent = item.type === 'story' ? 'Предпросмотр сторис' : item.type === 'game' ? 'Предпросмотр карточки игры' : 'Предпросмотр материала';
   const oldScroll = frame.contentDocument?.body?.dataset.previewMode === previewMode ? frame.contentWindow.scrollY : 0;
   const revision = ++previewRevision;
   frame.addEventListener('load', () => {
     if (revision === previewRevision) frame.contentWindow.scrollTo(0, oldScroll);
   }, { once: true });
-  const doc = previewDocument(previewMode === 'card' ? 'catalog.css' : 'content-page.css');
-  doc.body.dataset.previewMode = previewMode;
-  if (previewMode === 'card') renderPreviewCard(doc, item);
+  const doc = previewDocument(item.type === 'story' ? 'stories.css?v=20261202-no-focus-kicker1' : previewMode === 'card' ? 'catalog.css?v=20261202-blue-controls1' : 'content-page.css?v=20261202-blue-controls1');
+  doc.body.dataset.previewMode = item.type === 'story' ? 'story' : previewMode;
+  if (item.type === 'story') {
+    const linked = content.items.find(candidate => candidate.id === item.linkedId && candidate.status === 'published');
+    const modal = $('#preview-dialog');
+    renderStoryPreview(doc, item, {image:imageSource(item.image), video:imageSource(item.mediaUrl), link:linked ? contentUrl(linked) : '', onClose:modal.open ? () => modal.close() : null});
+  } else if (previewMode === 'card') renderPreviewCard(doc, item);
   else renderPreviewPage(doc, item);
   const imagePreview = $('#image-preview');
   imagePreview.replaceChildren();
   const path = imageSource(item.image);
   if (path) { const img = document.createElement('img'); img.src = path; img.alt = ''; img.addEventListener('error', () => { if (img.isConnected) imagePreview.textContent = 'Фото не загрузилось. Проверьте ссылку.'; }, { once: true }); imagePreview.append(img); }
-  else imagePreview.textContent = 'Нет изображения';
+  else imagePreview.textContent = item.type === 'story' ? 'Фото или видео сторис' : 'Нет изображения';
 }
 async function openEditor(id = '', type = 'article', force = false) {
   if (!id && type === 'game') return;
@@ -842,7 +896,9 @@ async function openEditor(id = '', type = 'article', force = false) {
   const gameOption = contentForm.elements.type.querySelector('option[value="game"]');
   gameOption.hidden = gameOption.disabled = item.type !== 'game' || !id;
   for (const key of ['type', 'category', 'title', 'description', 'image', 'imageAlt', 'label', 'cardType', 'cardStatus', 'body', 'mediaUrl', 'gameUrl', 'linkedId']) {
-    if (item[key] !== undefined && contentForm.elements[key]) contentForm.elements[key].value = item[key];
+    if (item[key] !== undefined && contentForm.elements[key]) {
+      contentForm.elements[key].value = key === 'cardStatus' && item[key] === 'new' ? '' : item[key];
+    }
   }
   contentForm.elements.storyVideoUrl.value = item.type === 'story' ? item.mediaUrl || '' : '';
   contentForm.elements.episodeIds.value = JSON.stringify(item.episodeIds || []);
@@ -878,7 +934,7 @@ function readForm(status) {
   const old = content.items.find(item => item.id === currentId) || {};
   const get = name => contentForm.elements[name].value.trim();
   const now = new Date().toISOString();
-  return {
+  const item = {
     ...old,
     id: old.id || `item-${crypto.randomUUID()}`,
     slug: old.slug || '',
@@ -899,6 +955,8 @@ function readForm(status) {
     publishedAt: status === 'published' ? old.publishedAt || now : old.publishedAt || '',
     updatedAt: now,
   };
+  if (item.type === 'story') delete item.label;
+  return item;
 }
 function validMaterialUrl(value, mp4 = false) {
   if (/^assets\//.test(value)) {
@@ -1348,12 +1406,32 @@ document.querySelector('.rich-toolbar').addEventListener('pointerdown', remember
 document.querySelectorAll('[data-rich-command]').forEach(button => {
   button.addEventListener('mousedown', event => event.preventDefault());
   button.addEventListener('click', () => {
+    if (mutationBusy) return;
     restoreEditorSelection();
+    if (button.dataset.richCommand === 'unlink') {
+      const selection = window.getSelection();
+      const node = selection?.anchorNode;
+      const link = (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest('a');
+      if (selection?.isCollapsed && link && articleEditor.contains(link)) {
+        const range = document.createRange(); range.selectNodeContents(link);
+        selection.removeAllRanges(); selection.addRange(range);
+      }
+    }
     document.execCommand(button.dataset.richCommand, false, button.dataset.richValue || null);
     if (['insertOrderedList','insertUnorderedList'].includes(button.dataset.richCommand)) normalizeEditorLists();
     rememberEditorSelection();
     updatePreview();
   });
+});
+$('#rich-quote').addEventListener('mousedown', event => event.preventDefault());
+$('#rich-quote').addEventListener('click', () => {
+  if (mutationBusy) return;
+  restoreEditorSelection();
+  const node = window.getSelection()?.anchorNode;
+  const quote = (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest('blockquote');
+  document.execCommand('formatBlock', false, quote && articleEditor.contains(quote) ? 'p' : 'blockquote');
+  rememberEditorSelection();
+  updatePreview();
 });
 $('#rich-color').addEventListener('change', event => {
   restoreEditorSelection();

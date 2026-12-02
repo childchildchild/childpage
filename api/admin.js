@@ -7,7 +7,7 @@ import { normalizeCartoonEpisodes } from '../content/cartoons.mjs';
 
 const kinds = new Set(['article', 'story', 'video', 'playlist', 'cartoon', 'audio', 'game']);
 const cardTypes = new Set(['video', 'article', 'cartoon', 'tale', 'game', 'audio']);
-const cardStatuses = new Set(['new', 'interesting']);
+const cardStatuses = new Set(['new', 'interesting', 'recommended']);
 const activeStatuses = new Set(['draft', 'planned', 'published']);
 const statuses = new Set([...activeStatuses, 'trashed']);
 const categories = new Set(['cartoons', 'games', 'for_all', 'tales', 'medicine', 'creativity', 'help_ideas', 'techno', 'history_russia', 'music', 'logic', 'animals', 'more']);
@@ -127,7 +127,7 @@ export async function validate(input) {
       tags: normalizeTags(item.tags),
       image: text(item.image, 500),
       imageAlt: text(item.imageAlt, 200),
-      label: text(item.label, 80),
+      ...(item.type === 'story' ? {} : {label: text(item.label, 80)}),
       body: text(item.body, 30000),
       mediaUrl: text(item.mediaUrl, 500),
       gameUrl: gameUrl(text(item.gameUrl, 500)),

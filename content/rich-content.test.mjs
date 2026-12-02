@@ -1,6 +1,26 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { hasRichText, normalizeRichBlocks, renderRichBody } from './rich-content.mjs';
+import { textPalette } from './text-palette.mjs';
+
+test('all editor palette colors survive saving and publication', () => {
+  const blocks = textPalette.map(({value,label}) => ({type:'paragraph',runs:[{text:label,color:value}]}));
+  assert.equal(new Set(textPalette.map(color=>color.value)).size, textPalette.length);
+  assert.deepEqual(normalizeRichBlocks(blocks), blocks);
+  const html = renderRichBody(blocks);
+  for (const {value} of textPalette) assert.ok(html.includes(`color:${value}`));
+});
+
+test('quotes survive normalization and render safe formatted text', () => {
+  const blocks = [{type:'quote', runs:[{text:'Цитата <script>\nПродолжение', marks:['italic'], href:'https://example.com'}]}];
+  assert.deepEqual(normalizeRichBlocks(blocks), blocks);
+  assert.equal(hasRichText(blocks), true);
+  const html = renderRichBody(blocks);
+  assert.match(html, /^<blockquote><a href="https:\/\/example.com"/);
+  assert.match(html, /<em>Цитата &lt;script&gt;<br>Продолжение<\/em>/);
+  assert.match(html, /<\/blockquote>$/);
+  assert.throws(() => normalizeRichBlocks([{type:'quote', runs:[{text:'Текст', href:'javascript:alert(1)'}]}]));
+});
 
 test('video blocks reference published video pages with escaped metadata and a play button', () => {
   const blocks = [{type:'video', videoId:'sample-video'}];

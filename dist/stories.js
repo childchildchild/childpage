@@ -1,6 +1,5 @@
 const publishedStories = (window.siteContent || []).filter(item => item.type === 'story' && item.status === 'published').sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
 const stories = publishedStories.map(item => ({
-  kicker: item.label,
   title: item.title,
   text: item.description,
   image: item.image,
@@ -9,7 +8,6 @@ const stories = publishedStories.map(item => ({
 }));
 
 const storyScreen = document.querySelector('#story-screen');
-const storyKicker = storyScreen.querySelector('.story-kicker');
 const storyTitle = storyScreen.querySelector('#story-title');
 const storyText = storyScreen.querySelector('.story-text');
 const storyArt = storyScreen.querySelector('.story-art');
@@ -141,7 +139,6 @@ function goToStory(index) {
   storyVideo.removeAttribute('src');
   storyVideo.load();
   const story = stories[storyIndex];
-  storyKicker.textContent = story.kicker;
   storyTitle.textContent = story.title;
   storyText.textContent = story.text;
   storyArt.style.backgroundImage = story.imageLoaded ? `url("${story.image}")` : '';

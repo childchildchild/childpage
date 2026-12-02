@@ -10,6 +10,7 @@
   const statuses = {
     new: { label: 'Новое', icon: 'sparkle' },
     interesting: { label: 'Интересно', icon: 'fire' },
+    recommended: { label: 'Советуем', icon: 'thumbs-up' },
   };
 
   function badge(doc, className, data) {

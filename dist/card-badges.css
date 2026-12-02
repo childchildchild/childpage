@@ -7,5 +7,6 @@
 .card-status-badge i{flex:none;font-size:1.0625rem}
 .card-status-badge>span{min-width:0;text-wrap:balance}
 .card-status-new{background:#ff752b}
+.card-status-recommended{background:var(--color-accent)}
 .card-status-interesting{max-width:min(calc(100% - 20px),142px);background:#ff3034;font-size:clamp(0.8125rem,calc(3.6cqw * var(--font-scale, 1)),0.9375rem);white-space:nowrap}
 @media(prefers-reduced-transparency:reduce){.card-type-badge{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}}

@@ -27,10 +27,9 @@ html[data-reduce-motion="true"] .story-screen::backdrop{animation:none}
 .story-preview video{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;pointer-events:none}
 .story-content{min-height:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 0.25rem max(2.125rem,calc(env(safe-area-inset-bottom,0rem) + 0.75rem))}
 .story-copy{padding:0 0 0.25rem}
-.story-kicker{color:#dedbff;font-size:0.9375rem;font-weight:700;letter-spacing:.01em}
 .story-copy h2{margin:0.5rem 0 0.75rem;font-size:clamp(2rem,calc(9cqw * var(--font-scale, 1)),2.875rem);line-height:1.05}
 .story-copy p{margin:0;font-size:clamp(1.125rem,calc(5cqw * var(--font-scale, 1)),1.375rem);line-height:1.3}
-.story-link{display:flex;align-items:center;justify-content:center;gap:0.5rem;min-height:3.25rem;margin:1.5rem 0 0;border-radius:28px;background:#cbcced;color:#050505;font-size:1.125rem;font-weight:700;text-decoration:none}
+.story-link{display:flex;align-items:center;justify-content:center;gap:0.5rem;min-height:3.25rem;margin:1.5rem 0 0;border-radius:28px;background:var(--color-accent);color:var(--color-white);font-size:1.125rem;font-weight:700;text-decoration:none}
 .story-link[hidden]{display:none}
 .story-link i{font-size:1.25rem}
 html.story-open,body.story-open{background:#080808}

@@ -1,7 +1,8 @@
 :root {
   /* Colors */
   --color-accent: #315dca;
-  --color-accent-purple: #7369bb;
+  --color-accent-soft: #e5eafa;
+  --color-accent-purple: var(--color-accent);
   --color-danger: #ff3034;
   --color-page: #fffdfb;
   --color-surface: #f4f4f4;
@@ -80,5 +81,5 @@
 }
 
 a{text-decoration:none}
-*:focus,*:focus-visible{outline:none!important}
+*:focus,*:focus-visible,*:focus-within{outline:none!important}
 *{-webkit-tap-highlight-color:transparent}

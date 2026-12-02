@@ -15,7 +15,7 @@ body.info-open{overflow:hidden}
 .info-back i{font-size:2rem}
 .info-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:1.75rem 0.125rem max(1.5rem,env(safe-area-inset-bottom,0rem));scrollbar-width:none}
 .info-scroll::-webkit-scrollbar{display:none}
-.info-eyebrow{color:#7369bb;font-size:0.9375rem;font-weight:700}
+.info-eyebrow{color:var(--color-accent);font-size:0.9375rem;font-weight:700}
 .info-intro h3{margin:0.5rem 0 0.5rem;font-size:1.9375rem;line-height:1.06}
 .info-copy{margin:0;color:#454454;font-family:RobotoVariable,Roboto,Arial,sans-serif;font-size:1.0625rem;line-height:1.45;font-weight:500;font-variation-settings:'wght' 500}
 .info-section{margin-top:1.75rem}

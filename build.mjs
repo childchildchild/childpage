@@ -15,6 +15,7 @@ import { withPageLoader } from './content/page-loader.mjs';
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, 'dist');
 const source = JSON.parse(await readFile(process.env.CONTENT_FILE || join(root, 'content', 'content.json'), 'utf8'));
+await writeFile(join(dist, 'text-palette.js'), await readFile(join(root, 'content', 'text-palette.mjs'), 'utf8'));
 await writeFile(join(dist, 'content-tags.js'), await readFile(join(root, 'content', 'tags.mjs'), 'utf8'));
 await writeFile(join(dist, 'content-slugs.js'), await readFile(join(root, 'content', 'slugs.mjs'), 'utf8'));
 await writeFile(join(dist, 'tag-suggestions.js'), (await readFile(join(root, 'content', 'tag-suggestions.mjs'), 'utf8')).replace("from './tags.mjs'", "from './content-tags.js?v=20261127-1'"));
@@ -30,7 +31,7 @@ for (const item of source.items) {
 const types = new Set(['article', 'story', 'video', 'playlist', 'cartoon', 'audio', 'game']);
 const statuses = new Set(['draft', 'planned', 'published', 'trashed']);
 const cardTypes = new Set(['video', 'article', 'cartoon', 'tale', 'game', 'audio']);
-const cardStatuses = new Set(['new', 'interesting']);
+const cardStatuses = new Set(['new', 'interesting', 'recommended']);
 const ids = new Set();
 for (const item of source.items) {
   if (!/^[a-z0-9][a-z0-9-]{1,63}$/.test(item.id) || ids.has(item.id)) throw new Error(`Invalid or duplicate id: ${item.id}`);
@@ -55,8 +56,8 @@ const safePath = value => {
 };
 const imageFor = item => item.image || (['playlist','cartoon'].includes(item.type) ? playlistEpisodes(item, source.items)[0]?.image || '' : '');
 const urlFor = item => item.id === 'handwashing' ? 'handwashing' : `read/${item.slug}`;
-// Built-in games open directly; their ordinary material page remains available.
-const publicUrlFor = item => item.type === 'game' && /^assets\/games\/[a-z0-9-]+$/.test(item.gameUrl || '') ? item.gameUrl : urlFor(item);
+// Game cards link straight to the game; games have no separate material page.
+const publicUrlFor = item => item.type === 'game' ? safePath(item.gameUrl) : urlFor(item);
 const published = source.items.filter(item => item.status === 'published');
 const publicItems = source.items.filter(item => item.status === 'published' || item.status === 'planned').map(item => ({
   id: item.id,
@@ -72,7 +73,7 @@ const publicItems = source.items.filter(item => item.status === 'published' || i
   tags: item.tags,
   image: safePath(imageFor(item)),
   mediaUrl: item.type === 'story' ? safePath(item.mediaUrl) : '',
-  label: item.label || '',
+  ...(item.type === 'story' ? {} : {label: item.label || ''}),
   linkedId: item.linkedId || '',
   publishedAt: item.publishedAt || '',
   url: item.type === 'story' ? '' : item.status === 'published' ? publicUrlFor(item) : '',
@@ -121,7 +122,7 @@ function renderRelated(item, prefix) {
   const cards = matches.map(candidate => {
     const image = safePath(candidate.image);
     const [label, icon] = types[materialType(candidate)] || types.article;
-    const status = candidate.cardStatus === 'new' ? ['Новое','sparkle'] : candidate.cardStatus === 'interesting' ? ['Интересно','fire'] : null;
+    const status = candidate.cardStatus === 'new' ? ['Новое','sparkle'] : candidate.cardStatus === 'interesting' ? ['Интересно','fire'] : candidate.cardStatus === 'recommended' ? ['Советуем','thumbs-up'] : null;
     return `<li class="related-card"><a href="${prefix}${escape(publicUrlFor(candidate))}"><div class="related-image card-visual">${image ? `<img src="${escape(image.startsWith('assets/') ? prefix + image : image)}" alt="" loading="lazy" decoding="async">` : ''}<span class="card-type-badge"><i class="ph-bold ph-${icon}" aria-hidden="true"></i><span>${label}</span></span>${status ? `<span class="card-status-badge card-status-${candidate.cardStatus}"><i class="ph-bold ph-${status[1]}" aria-hidden="true"></i><span>${status[0]}</span></span>` : ''}</div><h3>${escape(candidate.title)}</h3><p>${escape(candidate.description || '')}</p></a></li>`;
   }).join('');
   return `<section class="related-section" aria-labelledby="related-title"><header class="related-heading"><h2 id="related-title">Похожее</h2><div class="related-controls" hidden><button type="button" class="carousel-button" data-related-previous aria-label="Предыдущие материалы" aria-controls="related-track"><i class="ph-bold ph-caret-left" aria-hidden="true"></i></button><button type="button" class="carousel-button" data-related-next aria-label="Следующие материалы" aria-controls="related-track"><i class="ph-bold ph-caret-right" aria-hidden="true"></i></button></div></header><ul class="related-track" id="related-track" tabindex="0" aria-label="Похожие материалы">${cards}</ul></section>`;
@@ -142,11 +143,10 @@ function renderPlaylist(item, prefix, heading) {
 }
 
 function renderPage(item, watch = false) {
-  const kind = { article: 'Статья', video: 'Видео', playlist: 'Плейлист', cartoon: 'Мультфильм', audio: 'Аудио', game: 'Игра' }[item.type];
+  const kind = { article: 'Статья', video: 'Видео', playlist: 'Плейлист', cartoon: 'Мультфильм', audio: 'Аудио' }[item.type];
   const title = escape(item.title);
   const image = safePath(imageFor(item));
   const media = safePath(item.mediaUrl);
-  const link = safePath(item.gameUrl);
   const prefix = item.id === 'handwashing' ? '' : '../';
   const imageUrl = image.startsWith('assets/') ? prefix + image : image;
   const blocks = item.bodyBlocks?.map(block => block.type === 'image'
@@ -162,11 +162,10 @@ function renderPage(item, watch = false) {
   if (item.type === 'video' && media) player = `<video id="video-player" class="content-player" playsinline preload="metadata" ${image ? `poster="${escape(imageUrl)}"` : ''} src="${escape(media.startsWith('assets/') ? prefix + media : media)}"></video>`;
   if (item.type === 'playlist') player = renderPlaylist(item, prefix, heading);
   if (item.type === 'audio' && media) player = `<audio class="content-audio" controls preload="metadata" src="${escape(media.startsWith('assets/') ? prefix + media : media)}"></audio>`;
-  if (item.type === 'game' && link) player = `<a class="article-home" href="${escape(link.startsWith('assets/') ? prefix + link : link)}" ${link.startsWith('https://') ? 'target="_blank" rel="noopener noreferrer"' : ''}>Открыть игру</a>`;
   return `<!doctype html>
 <html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name="color-scheme" content="light"><meta name="theme-color" content="#cbcced"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Детская"><link rel="manifest" href="${prefix}manifest.webmanifest"><link rel="apple-touch-icon" href="${prefix}assets/apple-touch-icon.png?v=20261129-icon1"><link rel="icon" type="image/png" sizes="192x192" href="${prefix}assets/icon-192.png?v=20261129-icon1"><link rel="icon" type="image/svg+xml" sizes="any" href="${prefix}assets/icon.svg?v=20261129-icon1"><script src="${prefix}preferences.js?v=20261202-highcontrast-remove1"></script>${watch ? '' : `<script src="${prefix}article-navigation.js?v=20261202-history-content3"></script>`}
 <meta name="article:published" content="${escape(item.publishedAt)}"><meta name="article:title" content="${title}"><meta name="article:description" content="${escape(item.description || '')}"><meta name="article:image" content="${escape(image)}">
-<title>${title} — Детская страница</title>${item.type === 'cartoon' ? `<link rel="stylesheet" href="${prefix}styles.css?v=20261202-large-layout1">` : ''}<link rel="stylesheet" href="${prefix}tokens.css?v=20261202-no-focus-ring1"><link rel="stylesheet" href="${prefix}action-buttons.css?v=20261202-action-buttons1"><link rel="stylesheet" href="${prefix}content-page.css?v=20261202-action-buttons1"><link rel="stylesheet" href="${prefix}video-card.css?v=20261201-video-card3"><link rel="stylesheet" href="${prefix}playlist.css?v=20261130-1"><link rel="stylesheet" href="${prefix}cartoon.css?v=20261202-no-underline1"><link rel="stylesheet" href="${prefix}video-player.css?v=20261130-clean-seek1"><link rel="stylesheet" href="${prefix}preferences.css?v=20261202-highcontrast-remove1"><link rel="stylesheet" href="${prefix}assets/phosphor/bold/style.css"><link rel="stylesheet" href="${prefix}assets/phosphor/fill/style.css"><link rel="stylesheet" href="${prefix}card-badges.css?v=20261127-3"><link rel="stylesheet" href="${prefix}page-header.css?v=20261201-nav2"></head>
+<title>${title} — Детская страница</title>${item.type === 'cartoon' ? `<link rel="stylesheet" href="${prefix}styles.css?v=20261202-large-layout1">` : ''}<link rel="stylesheet" href="${prefix}tokens.css?v=20261202-no-focus-kicker1"><link rel="stylesheet" href="${prefix}action-buttons.css?v=20261202-action-buttons1"><link rel="stylesheet" href="${prefix}content-page.css?v=20261202-blue-controls1"><link rel="stylesheet" href="${prefix}video-card.css?v=20261201-video-card3"><link rel="stylesheet" href="${prefix}playlist.css?v=20261202-blue-controls1"><link rel="stylesheet" href="${prefix}cartoon.css?v=20261202-blue-controls1"><link rel="stylesheet" href="${prefix}video-player.css?v=20261130-clean-seek1"><link rel="stylesheet" href="${prefix}preferences.css?v=20261202-highcontrast-remove1"><link rel="stylesheet" href="${prefix}assets/phosphor/bold/style.css"><link rel="stylesheet" href="${prefix}assets/phosphor/fill/style.css"><link rel="stylesheet" href="${prefix}card-badges.css?v=20261202-recommended1"><link rel="stylesheet" href="${prefix}page-header.css?v=20261201-nav2"></head>
 <body>${item.type === 'cartoon' ? renderCartoon(item, prefix, watch) : `<main class="article-page"><header class="article-header"><a class="article-back" href="/" aria-label="На главную"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5 5 20l15 15M6 20h30"/></svg></a><span>${escape(item.label || kind)}</span></header>
 <article>${photo}${photoCredit}<div class="article-body">${['playlist','cartoon'].includes(item.type) ? player : item.type === 'video' ? player + heading : heading + player}<div class="article-text">${body}</div><a class="article-home article-home--return action-button" href="/">На главную</a>${renderRelated(item, prefix)}</div></article></main>`}<script src="${prefix}video-player.js?v=20261130-clean-seek1" type="module"></script><script src="${prefix}playlist-player.js?v=20261201-cartoon-current-hidden1" type="module"></script><script src="${prefix}article-carousel.js?v=20261127-2" type="module"></script><script src="${prefix}related-content.js?v=20261127-1" type="module"></script></body></html>`;
 }
@@ -180,12 +179,12 @@ for (const filename of await readdir(join(dist, 'watch'))) {
   if (filename.endsWith('.html')) await unlink(join(dist, 'watch', filename));
 }
 await unlink(join(dist, 'handwashing.html')).catch(error => { if (error.code !== 'ENOENT') throw error; });
-for (const item of published.filter(item => item.type !== 'story')) {
+for (const item of published.filter(item => !['story','game'].includes(item.type))) {
   await writeFile(join(dist, `${urlFor(item)}.html`), renderPage(item));
   if (item.type === 'cartoon') await writeFile(join(dist, 'watch', `${item.slug}.html`), renderPage(item, true));
   if (item.id !== item.slug && item.id !== 'handwashing') {
     const target = `./${escape(item.slug)}`;
-    await writeFile(join(dist, 'read', `${item.id}.html`), `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${target}"><link rel="stylesheet" href="../tokens.css?v=20261202-no-focus-ring1"><link rel="canonical" href="${target}"><script>location.replace(${JSON.stringify(target)}+location.search+location.hash)</script><title>Переход к материалу</title></head><body><a href="${target}">Открыть материал</a></body></html>`);
+    await writeFile(join(dist, 'read', `${item.id}.html`), `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${target}"><link rel="stylesheet" href="../tokens.css?v=20261202-no-focus-kicker1"><link rel="canonical" href="${target}"><script>location.replace(${JSON.stringify(target)}+location.search+location.hash)</script><title>Переход к материалу</title></head><body><a href="${target}">Открыть материал</a></body></html>`);
   }
 }
 // Keep the catalog's menu, search, and information dialogs identical to the home page.
@@ -193,25 +192,25 @@ const catalogFile = join(dist, 'catalog.html');
 const catalogHtml = await readFile(catalogFile, 'utf8');
 const homeHtml = await readFile(join(dist, 'index.html'), 'utf8');
 const catalogWithCurrentMenuStyles = catalogHtml
-  .replace('menu-pages.css?v=20261202-settings-redesign3', 'menu-pages.css?v=20261202-settings-responsive1')
-  .replace('menu-pages.css?v=20261202-action-buttons1', 'menu-pages.css?v=20261202-settings-responsive1')
-  .replace('menu-pages.css?v=20261202-motion-toggle1', 'menu-pages.css?v=20261202-settings-responsive1')
-  .replace('menu-pages.css?v=20261202-settings-responsive1', 'menu-pages.css?v=20261202-info-transitions1')
-  .replace('menu-pages.css?v=20261202-settings-motion-smooth1', 'menu-pages.css?v=20261202-info-transitions1')
-  .replace('menu-pages.css?v=20261202-history1', 'menu-pages.css?v=20261202-panel-layout1')
-  .replace('menu-pages.css?v=20261202-info-transitions1', 'menu-pages.css?v=20261202-panel-layout3')
-  .replace('menu-pages.css?v=20261202-panel-layout1', 'menu-pages.css?v=20261202-panel-layout3')
-  .replace('menu-pages.css?v=20261202-panel-layout2', 'menu-pages.css?v=20261202-panel-layout3')
-  .replace('menu-pages.css?v=20261202-panel-layout3', 'menu-pages.css?v=20261202-install-instructions2')
-  .replace('menu-pages.css?v=20261202-install-compact1', 'menu-pages.css?v=20261202-install-instructions2')
-  .replace('menu-pages.css?v=20261202-install-redesign1', 'menu-pages.css?v=20261202-install-instructions2')
-  .replace('menu-pages.css?v=20261202-install-instructions1', 'menu-pages.css?v=20261202-install-instructions2')
+  .replace('menu-pages.css?v=20261202-blue-controls1', 'menu-pages.css?v=20261202-blue-controls1')
+  .replace('menu-pages.css?v=20261202-blue-controls1', 'menu-pages.css?v=20261202-blue-controls1')
+  .replace('menu-pages.css?v=20261202-blue-controls1', 'menu-pages.css?v=20261202-blue-controls1')
+  .replace('menu-pages.css?v=20261202-blue-controls1', 'menu-pages.css?v=20261202-blue-controls1')
+  .replace('menu-pages.css?v=20261202-blue-controls1', 'menu-pages.css?v=20261202-blue-controls1')
+  .replace('menu-pages.css?v=20261202-blue-controls1', 'menu-pages.css?v=20261202-blue-controls1')
+  .replace('menu-pages.css?v=20261202-blue-controls1', 'menu-pages.css?v=20261202-blue-controls1')
+  .replace('menu-pages.css?v=20261202-blue-controls1', 'menu-pages.css?v=20261202-blue-controls1')
+  .replace('menu-pages.css?v=20261202-blue-controls1', 'menu-pages.css?v=20261202-blue-controls1')
+  .replace('menu-pages.css?v=20261202-blue-controls1', 'menu-pages.css?v=20261202-blue-controls1')
+  .replace('menu-pages.css?v=20261202-blue-controls1', 'menu-pages.css?v=20261202-blue-controls1')
+  .replace('menu-pages.css?v=20261202-blue-controls1', 'menu-pages.css?v=20261202-blue-controls1')
+  .replace('menu-pages.css?v=20261202-blue-controls1', 'menu-pages.css?v=20261202-blue-controls1')
   .replace('styles.css?v=20261202-menu-motion4', 'styles.css?v=20261202-panel-layout3')
   .replace('styles.css?v=20261202-panel-layout1', 'styles.css?v=20261202-panel-layout3')
   .replace('styles.css?v=20261202-panel-layout2', 'styles.css?v=20261202-panel-layout3')
   .replace('styles.css?v=20261202-panel-layout3', 'styles.css?v=20261202-search-back1')
   .replace('article-navigation.js?v=20261201-page-entry1', 'article-navigation.js?v=20261202-history-content3');
-if (!catalogWithCurrentMenuStyles.includes('menu-pages.css?v=20261202-panel-unify1')) {
+if (!catalogWithCurrentMenuStyles.includes('menu-pages.css?v=20261202-blue-controls1')) {
   throw new Error('Catalog menu stylesheet link not found');
 }
 const catalogWithCurrentMenuScript = catalogWithCurrentMenuStyles.replace(
@@ -227,7 +226,7 @@ if (!catalogWithCurrentMenuScript.includes('menu-pages.js?v=20261202-white-info1
 const actionButtonsLink = '<link rel="stylesheet" href="action-buttons.css?v=20261202-action-buttons1">';
 const catalogWithActionButtons = catalogWithCurrentMenuScript.includes(actionButtonsLink)
   ? catalogWithCurrentMenuScript
-  : catalogWithCurrentMenuScript.replace('<link rel="stylesheet" href="tokens.css?v=20261202-no-focus-ring1">', `<link rel="stylesheet" href="tokens.css?v=20261202-no-focus-ring1">${actionButtonsLink}`);
+  : catalogWithCurrentMenuScript.replace('<link rel="stylesheet" href="tokens.css?v=20261202-no-focus-kicker1">', `<link rel="stylesheet" href="tokens.css?v=20261202-no-focus-kicker1">${actionButtonsLink}`);
 if (!catalogWithActionButtons.includes(actionButtonsLink)) throw new Error('Catalog action-button stylesheet link not found');
 const panelsStart = homeHtml.indexOf('  <dialog class="menu-sheet"');
 const panelsEnd = homeHtml.indexOf('  <dialog class="story-screen"', panelsStart);

@@ -1,6 +1,7 @@
-const colors = new Set(['#222334', '#d73c3c', '#e77b1e', '#c69a00', '#25834a', '#2962c8', '#7a4da3']);
+import { textPalette } from './text-palette.mjs';
+const colors = new Set(textPalette.map(color => color.value));
 const marks = new Set(['bold', 'italic', 'underline', 'strike']);
-const blockTypes = new Set(['paragraph', 'heading', 'list', 'image', 'carousel', 'video']);
+const blockTypes = new Set(['paragraph', 'heading', 'quote', 'list', 'image', 'carousel', 'video']);
 
 function boundedText(value, maxLength) {
   if (typeof value !== 'string' || value.length > maxLength) throw new Error('Проверьте текст статьи.');
@@ -55,7 +56,7 @@ export function normalizeRichBlocks(value) {
       if (typeof block.videoId !== 'string' || !/^[a-z0-9][a-z0-9-]{1,63}$/.test(block.videoId)) throw new Error('Выберите видео для статьи.');
       return { type: 'video', videoId: block.videoId };
     }
-    if (block.type === 'paragraph' || block.type === 'heading') {
+    if (block.type === 'paragraph' || block.type === 'heading' || block.type === 'quote') {
       return { type: block.type, runs: normalizeRuns(block.runs, total) };
     }
     if (block.type === 'list') {
@@ -117,6 +118,7 @@ export function renderRichBody(blocks, prefix = '', videos = []) {
     }
     if (block.type === 'paragraph') return `<p>${renderRuns(block.runs)}</p>`;
     if (block.type === 'heading') return `<h2>${renderRuns(block.runs)}</h2>`;
+    if (block.type === 'quote') return `<blockquote>${renderRuns(block.runs).replace(/\n/g, '<br>')}</blockquote>`;
     if (block.type === 'list') {
       const tag = block.ordered ? 'ol' : 'ul';
       return `<${tag}>${block.items.map(item => `<li>${renderRuns(item)}</li>`).join('')}</${tag}>`;

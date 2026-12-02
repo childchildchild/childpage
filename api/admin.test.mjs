@@ -2,6 +2,24 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { validImageBytes, validStoryVideoBytes, validate, validMaterialUrl, assertNoNewGames } from './admin.js';
 
+test('stories discard legacy kickers while articles keep their labels', async () => {
+  for (const type of ['story','article']) {
+    const saved=await validate({version:1,items:[{id:`label-${type}`,type,status:'draft',label:'Надзаголовок'}]});
+    if(type==='story')assert.equal(Object.hasOwn(saved.items[0],'label'),false);
+    else assert.equal(saved.items[0].label,'Надзаголовок');
+  }
+});
+
+test('preserves quotes when saving and publishing articles', async () => {
+  const bodyBlocks = [{type:'quote', runs:[{text:'Текст цитаты', marks:['italic']}]}];
+  for (const status of ['draft','published']) {
+    const item = {id:'quoted-article', type:'article', status, title:'Статья', description:'Описание', publishedAt:'2026-12-02T00:00:00Z', bodyBlocks};
+    const saved = await validate({version:1, items:[item]});
+    assert.deepEqual(saved.items[0].bodyBlocks, bodyBlocks);
+    await assert.rejects(validate({version:1, items:[{...item, bodyBlocks:[{type:'quote', runs:[{text:'Ссылка', href:'javascript:alert(1)'}]}]}]}));
+  }
+});
+
 test('saves built-in game URLs without the HTML extension', async () => {
   for (const [url, expected] of [
     ['assets/games/blocks.html', 'assets/games/blocks'],
@@ -53,6 +71,8 @@ test('keeps card badges separate from publication status when saving content', a
   assert.equal(saved.items[0].type, 'article');
   assert.equal(saved.items[0].cardType, 'tale');
   assert.equal(saved.items[0].cardStatus, 'interesting');
+  const recommended = await validate({ version: 1, items: [{ ...item, cardStatus: 'recommended' }] });
+  assert.equal(recommended.items[0].cardStatus, 'recommended');
   const cartoonBadge = await validate({ version: 1, items: [{ ...item, id: 'cartoon-badge-example', cardType: 'cartoon' }] });
   assert.equal(cartoonBadge.items[0].cardType, 'cartoon');
   const legacy = await validate({ version: 1, items: [{ ...item, cardType: undefined, cardStatus: undefined }] });

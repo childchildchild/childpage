@@ -2,6 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { assignAutomaticNewBadges } from './card-status.mjs';
 
+test('preserves the manual recommended sticker outside the automatic new selection', () => {
+  const latest = Array.from({length:5}, (_,i) => ({id:`new-${i}`,type:'article',status:'published',publishedAt:'2026-12-02T00:00:00Z'}));
+  const older = {id:'recommended',type:'article',status:'published',publishedAt:'2026-11-01T00:00:00Z',cardStatus:'recommended'};
+  const result = assignAutomaticNewBadges([...latest,older]);
+  assert.equal(result.at(-1).cardStatus,'recommended');
+  assert.equal(result.filter(item=>item.cardStatus==='new').length,5);
+});
+
 test('marks only the five latest published non-story items as new', () => {
   const published = Array.from({ length: 7 }, (_, index) => ({
     id: `published-${index}`,

@@ -1,11 +1,23 @@
-import '../card-badges.js?v=20261201-card-type-choice1';
+import '../card-badges.js?v=20261202-recommended1';
+import { initRichToolbar } from './editor-toolbar.js?v=20261202-compact-toolbar1';
 
 const icon = name => `<i class="ph-bold ph-${name}" aria-hidden="true"></i>`;
 const selects = new Map();
+const categoryImages = {
+  for_all:'for_all', cartoons:'cartoons', games:'games', tales:'storytales',
+  creativity:'creativity', help_ideas:'help_ideas', techno:'techno',
+  history_russia:'history_russia', music:'music', animals:'animals', logic:'logic', medicine:'medicine',
+};
 let opened;
 function optionPresentation(select, option) {
   const content=document.createElement('span');content.className='select-presentation';
   if(!option){content.textContent='Выберите';return content;}
+  if(select.name==='category' && categoryImages[option.value]) {
+    const image=document.createElement('img');
+    image.className='select-category-icon'; image.alt='';
+    image.src=`../assets/optimized/${categoryImages[option.value]}.webp`;
+    content.append(image);
+  }
   if(select.id==='rich-color'){
     const swatch=document.createElement('span');swatch.className='select-color-swatch';swatch.style.backgroundColor=option.value;swatch.setAttribute('aria-hidden','true');content.append(swatch);
   }
@@ -38,26 +50,32 @@ function enhanceSelect(select, index) {
   const open = () => {
     if (opened?.select === select) { closeSelect(); return; }
     closeSelect(); const menu = document.createElement('div'); menu.className = 'select-menu'; menu.id = `select-menu-${index}`; menu.setAttribute('role', 'listbox');
+    if(select.id==='rich-color')menu.classList.add('rich-color-menu');
     button.setAttribute('aria-controls', menu.id); button.setAttribute('aria-expanded', 'true');
     let active = Math.max(0, select.selectedIndex);
     const options = [...select.options];
     const setActive = value => { active = value; [...menu.children].forEach((row, i) => row.classList.toggle('highlighted', i === active)); button.setAttribute('aria-activedescendant', `${menu.id}-${active}`); menu.children[active]?.scrollIntoView({block:'nearest'}); };
     const choose = i => { if (options[i].disabled) return; select.value = options[i].value; select.dispatchEvent(new Event('input', {bubbles:true})); select.dispatchEvent(new Event('change', {bubbles:true})); closeSelect(); syncSelects(); button.focus(); };
-    options.forEach((option, i) => { const row = document.createElement('div'); row.id = `${menu.id}-${i}`; row.className = 'select-option'; row.setAttribute('role', 'option'); row.setAttribute('aria-label',option.textContent); row.setAttribute('aria-selected', String(option.selected)); row.setAttribute('aria-disabled', String(option.disabled)); row.append(optionPresentation(select,option)); if (option.selected) row.insertAdjacentHTML('beforeend', icon('check')); row.addEventListener('mousedown', e => e.preventDefault()); row.addEventListener('click', () => choose(i)); menu.append(row); });
+    options.forEach((option, i) => { const row = document.createElement('div'); row.id = `${menu.id}-${i}`; row.className = 'select-option'; row.setAttribute('role', 'option'); row.setAttribute('aria-label',option.textContent); row.title=option.textContent; row.setAttribute('aria-selected', String(option.selected)); row.setAttribute('aria-disabled', String(option.disabled)); row.append(optionPresentation(select,option)); if (option.selected) row.insertAdjacentHTML('beforeend', icon('check')); row.addEventListener('mousedown', e => e.preventDefault()); row.addEventListener('click', () => choose(i)); menu.append(row); });
     (select.closest('dialog') || document.body).append(menu);
-    const rect = button.getBoundingClientRect(); const height = Math.min(280, menu.scrollHeight); const below = innerHeight - rect.bottom - 12;
-    menu.style.width = `${Math.min(Math.max(rect.width, 190), innerWidth - 24)}px`; menu.style.left = `${Math.max(12, Math.min(rect.left, innerWidth - parseFloat(menu.style.width) - 12))}px`;
+    const rect = button.getBoundingClientRect();
+    menu.style.width = `${Math.min(Math.max(rect.width, 190), innerWidth - 24)}px`;
+    if(select.id==='rich-color')menu.style.removeProperty('width');
+    const width=menu.getBoundingClientRect().width;
+    const height = Math.min(parseFloat(getComputedStyle(menu).maxHeight), menu.scrollHeight); const below = innerHeight - rect.bottom - 12;
+    menu.style.left = `${Math.max(12, Math.min(rect.left, innerWidth - width - 12))}px`;
     menu.style.top = `${below >= height || rect.top < height ? rect.bottom + 6 : Math.max(12, rect.top - height - 6)}px`;
     opened = {...ui, menu, setActive, choose, options, get active(){return active;}}; setActive(active);
   };
   button.addEventListener('click', open);
   button.addEventListener('keydown', event => {
-    if (['ArrowDown','ArrowUp','Home','End','Enter',' ','Escape','Tab'].includes(event.key)) {
+    if (['ArrowDown','ArrowUp','Home','End','Enter',' ','Escape','Tab'].includes(event.key) || select.id==='rich-color' && ['ArrowLeft','ArrowRight'].includes(event.key)) {
       if (event.key === 'Tab') { closeSelect(); return; }
       event.preventDefault(); if (event.key === 'Escape') { closeSelect(); return; }
       if (!opened || opened.select !== select) { open(); return; }
       if (['Enter',' '].includes(event.key)) { opened.choose(opened.active); return; }
-      const next = event.key === 'Home' ? 0 : event.key === 'End' ? opened.options.length - 1 : Math.max(0, Math.min(opened.options.length - 1, opened.active + (event.key === 'ArrowDown' ? 1 : -1)));
+      const step=event.key==='ArrowDown'?(select.id==='rich-color'?5:1):event.key==='ArrowUp'?(select.id==='rich-color'?-5:-1):event.key==='ArrowRight'?1:-1;
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? opened.options.length - 1 : Math.max(0, Math.min(opened.options.length - 1, opened.active + step));
       opened.setActive(next);
     } else if (event.key.length === 1 && opened?.select === select) { const i = opened.options.findIndex(o => o.textContent.toLocaleLowerCase().startsWith(event.key.toLocaleLowerCase())); if (i >= 0) opened.setActive(i); }
   });
@@ -85,11 +103,13 @@ export function initUI(updatePreview) {
   document.addEventListener('reset', () => queueMicrotask(syncSelects));
   const icons = {all:'squares-four',article:'article',story:'circle',video:'play-circle',cartoon:'film-strip',playlist:'queue',audio:'headphones',game:'puzzle-piece',trash:'trash'};
   document.querySelectorAll('.side-nav button').forEach(b => b.insertAdjacentHTML('afterbegin', icon(icons[b.dataset.filter])));
-  const commands = {bold:'text-b',italic:'text-italic',underline:'text-underline',strikeThrough:'text-strikethrough',formatBlock:'text-h-two',insertUnorderedList:'list-bullets',insertOrderedList:'list-numbers'};
-  document.querySelectorAll('[data-rich-command]').forEach(b => { b.innerHTML = icon(commands[b.dataset.richCommand]); b.title = b.getAttribute('aria-label'); });
+  const commands = {bold:'text-b',italic:'text-italic',underline:'text-underline',strikeThrough:'text-strikethrough',formatBlock:'text-h-two',insertUnorderedList:'list-bullets',insertOrderedList:'list-numbers',unlink:'link-break'};
+  document.querySelectorAll('[data-rich-command]').forEach(b => { b.innerHTML = icon(b.dataset.richValue==='P'?'text-align-left':commands[b.dataset.richCommand]); b.title = b.getAttribute('aria-label'); });
   const buttonIcons = {'new-item':'plus','logout':'sign-out','back-list':'arrow-left','delete-item':'trash','crop-cover':'crop','save-draft':'floppy-disk','publish':'upload-simple','rich-insert-link':'link','rich-insert-emoji':'smiley','rich-insert-image':'image','rich-insert-carousel':'images','expand-preview':'arrows-out','expand-preview-mobile':'arrows-out','close-preview':'x'};
+  Object.assign(buttonIcons, {'rich-undo':'arrow-counter-clockwise','rich-redo':'arrow-clockwise','rich-quote':'quotes','rich-insert-video':'video-camera'});
   const decorate = () => { for (const [id, name] of Object.entries(buttonIcons)) { const b = document.getElementById(id); if (b && !b.querySelector('i')) b.insertAdjacentHTML('afterbegin', icon(name)); } };
   decorate(); new MutationObserver(decorate).observe(document.querySelector('#app-view'), {childList:true,subtree:true});
+  initRichToolbar(document.querySelector('.rich-toolbar'));
   document.querySelectorAll('#type-dialog .type-options button').forEach(b => { b.insertAdjacentHTML('afterbegin', icon(icons[b.value])); const small = document.createElement('small'); small.textContent = {article:'Текст, фото и карусели',story:'Короткое фото или видео',video:'Видеоматериал',audio:'Аудиозапись',game:'Ссылка на игру'}[b.value]; b.append(small); });
   const preview = document.querySelector('.preview-card'), home = preview.parentElement, modal = document.querySelector('#preview-dialog');
   for (const trigger of document.querySelectorAll('#expand-preview, #expand-preview-mobile')) trigger.addEventListener('click', () => { modal.append(preview); modal.showModal(); updatePreview(); });
