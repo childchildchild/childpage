@@ -166,9 +166,9 @@ function renderPage(item, watch = false) {
   return `<!doctype html>
 <html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name="color-scheme" content="light"><meta name="theme-color" content="#cbcced"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Детская"><link rel="manifest" href="${prefix}manifest.webmanifest"><link rel="apple-touch-icon" href="${prefix}assets/apple-touch-icon.png?v=20261129-icon1"><link rel="icon" type="image/png" sizes="192x192" href="${prefix}assets/icon-192.png?v=20261129-icon1"><link rel="icon" type="image/svg+xml" sizes="any" href="${prefix}assets/icon.svg?v=20261129-icon1"><script src="${prefix}preferences.js?v=20261202-settings3"></script>${watch ? '' : `<script src="${prefix}article-navigation.js?v=20261201-page-entry1"></script>`}
 <meta name="article:published" content="${escape(item.publishedAt)}"><meta name="article:title" content="${title}"><meta name="article:description" content="${escape(item.description || '')}"><meta name="article:image" content="${escape(image)}">
-<title>${title} — Детская страница</title>${item.type === 'cartoon' ? `<link rel="stylesheet" href="${prefix}styles.css?v=20261130-fixed-search1">` : ''}<link rel="stylesheet" href="${prefix}tokens.css"><link rel="stylesheet" href="${prefix}content-page.css?v=20261202-home-button2"><link rel="stylesheet" href="${prefix}video-card.css?v=20261201-video-card3"><link rel="stylesheet" href="${prefix}playlist.css?v=20261130-1"><link rel="stylesheet" href="${prefix}cartoon.css?v=20261201-page-entry1"><link rel="stylesheet" href="${prefix}video-player.css?v=20261130-clean-seek1"><link rel="stylesheet" href="${prefix}preferences.css?v=20261202-settings3"><link rel="stylesheet" href="${prefix}assets/phosphor/bold/style.css"><link rel="stylesheet" href="${prefix}assets/phosphor/fill/style.css"><link rel="stylesheet" href="${prefix}card-badges.css?v=20261127-3"><link rel="stylesheet" href="${prefix}page-header.css?v=20261201-nav2"></head>
+<title>${title} — Детская страница</title>${item.type === 'cartoon' ? `<link rel="stylesheet" href="${prefix}styles.css?v=20261130-fixed-search1">` : ''}<link rel="stylesheet" href="${prefix}tokens.css"><link rel="stylesheet" href="${prefix}action-buttons.css?v=20261202-action-buttons1"><link rel="stylesheet" href="${prefix}content-page.css?v=20261202-action-buttons1"><link rel="stylesheet" href="${prefix}video-card.css?v=20261201-video-card3"><link rel="stylesheet" href="${prefix}playlist.css?v=20261130-1"><link rel="stylesheet" href="${prefix}cartoon.css?v=20261202-action-buttons1"><link rel="stylesheet" href="${prefix}video-player.css?v=20261130-clean-seek1"><link rel="stylesheet" href="${prefix}preferences.css?v=20261202-settings3"><link rel="stylesheet" href="${prefix}assets/phosphor/bold/style.css"><link rel="stylesheet" href="${prefix}assets/phosphor/fill/style.css"><link rel="stylesheet" href="${prefix}card-badges.css?v=20261127-3"><link rel="stylesheet" href="${prefix}page-header.css?v=20261201-nav2"></head>
 <body>${item.type === 'cartoon' ? renderCartoon(item, prefix, watch) : `<main class="article-page"><header class="article-header"><a class="article-back" href="/" aria-label="На главную"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5 5 20l15 15M6 20h30"/></svg></a><span>${escape(item.label || kind)}</span></header>
-<article>${photo}${photoCredit}<div class="article-body">${['playlist','cartoon'].includes(item.type) ? player : item.type === 'video' ? player + heading : heading + player}<div class="article-text">${body}</div><a class="article-home article-home--return" href="/">На главную</a>${renderRelated(item, prefix)}</div></article></main>`}<script src="${prefix}video-player.js?v=20261130-clean-seek1" type="module"></script><script src="${prefix}playlist-player.js?v=20261201-cartoon-current-hidden1" type="module"></script><script src="${prefix}article-carousel.js?v=20261127-2" type="module"></script><script src="${prefix}related-content.js?v=20261127-1" type="module"></script></body></html>`;
+<article>${photo}${photoCredit}<div class="article-body">${['playlist','cartoon'].includes(item.type) ? player : item.type === 'video' ? player + heading : heading + player}<div class="article-text">${body}</div><a class="article-home article-home--return action-button" href="/">На главную</a>${renderRelated(item, prefix)}</div></article></main>`}<script src="${prefix}video-player.js?v=20261130-clean-seek1" type="module"></script><script src="${prefix}playlist-player.js?v=20261201-cartoon-current-hidden1" type="module"></script><script src="${prefix}article-carousel.js?v=20261127-2" type="module"></script><script src="${prefix}related-content.js?v=20261127-1" type="module"></script></body></html>`;
 }
 
 await mkdir(join(dist, 'read'), { recursive: true });
@@ -192,14 +192,35 @@ for (const item of published.filter(item => item.type !== 'story')) {
 const catalogFile = join(dist, 'catalog.html');
 const catalogHtml = await readFile(catalogFile, 'utf8');
 const homeHtml = await readFile(join(dist, 'index.html'), 'utf8');
+const catalogWithCurrentMenuStyles = catalogHtml
+  .replace('menu-pages.css?v=20261202-settings-redesign3', 'menu-pages.css?v=20261202-settings-responsive1')
+  .replace('menu-pages.css?v=20261202-action-buttons1', 'menu-pages.css?v=20261202-settings-responsive1')
+  .replace('menu-pages.css?v=20261202-motion-toggle1', 'menu-pages.css?v=20261202-settings-responsive1')
+  .replace('menu-pages.css?v=20261202-settings-responsive1', 'menu-pages.css?v=20261202-settings-motion-smooth1');
+if (!catalogWithCurrentMenuStyles.includes('menu-pages.css?v=20261202-settings-motion-smooth1')) {
+  throw new Error('Catalog menu stylesheet link not found');
+}
+const catalogWithCurrentMenuScript = catalogWithCurrentMenuStyles.replace(
+  'menu-pages.js?v=20261202-settings-redesign1',
+  'menu-pages.js?v=20261202-motion-toggle1'
+).replace('script.js?v=20261202-menu-motion2', 'script.js?v=20261202-menu-motion4')
+  .replace('styles.css?v=20261202-menu-motion3', 'styles.css?v=20261202-menu-motion4');
+if (!catalogWithCurrentMenuScript.includes('menu-pages.js?v=20261202-motion-toggle1')) {
+  throw new Error('Catalog menu script link not found');
+}
+const actionButtonsLink = '<link rel="stylesheet" href="action-buttons.css?v=20261202-action-buttons1">';
+const catalogWithActionButtons = catalogWithCurrentMenuScript.includes(actionButtonsLink)
+  ? catalogWithCurrentMenuScript
+  : catalogWithCurrentMenuScript.replace('<link rel="stylesheet" href="tokens.css">', `<link rel="stylesheet" href="tokens.css">${actionButtonsLink}`);
+if (!catalogWithActionButtons.includes(actionButtonsLink)) throw new Error('Catalog action-button stylesheet link not found');
 const panelsStart = homeHtml.indexOf('  <dialog class="menu-sheet"');
 const panelsEnd = homeHtml.indexOf('  <dialog class="story-screen"', panelsStart);
 const startMarker = '<!-- shared-panels:start -->';
 const endMarker = '<!-- shared-panels:end -->';
-const slotStart = catalogHtml.indexOf(startMarker);
-const slotEnd = catalogHtml.indexOf(endMarker, slotStart);
+const slotStart = catalogWithActionButtons.indexOf(startMarker);
+const slotEnd = catalogWithActionButtons.indexOf(endMarker, slotStart);
 if (panelsStart < 0 || panelsEnd < 0 || slotStart < 0 || slotEnd < 0) throw new Error('Shared panel markup not found');
-await writeFile(catalogFile, catalogHtml.slice(0, slotStart + startMarker.length) + '\n' + homeHtml.slice(panelsStart, panelsEnd) + catalogHtml.slice(slotEnd));
+await writeFile(catalogFile, catalogWithActionButtons.slice(0, slotStart + startMarker.length) + '\n' + homeHtml.slice(panelsStart, panelsEnd) + catalogWithActionButtons.slice(slotEnd));
 // Cover static pages, games, and generated materials with the same loader.
 async function addPageLoaders(directory) {
   for (const entry of await readdir(directory, {withFileTypes:true})) {

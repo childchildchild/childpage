@@ -1,7 +1,9 @@
 .info-screen{position:fixed;inset:0;width:100%;max-width:430px;height:100%;height:100dvh;max-height:none;margin:0 auto;padding:max(2.75rem,env(safe-area-inset-top,0rem)) 1.125rem max(1.125rem,env(safe-area-inset-bottom,0rem));border:0;background:var(--paper);color:var(--ink);overflow:hidden;font-family:Roboto,Arial,sans-serif;container-type:inline-size}
-.info-screen[open]{display:flex;flex-direction:column;animation:info-slide-in .28s cubic-bezier(.22,.61,.36,1)}
+.info-screen[open]{display:flex;flex-direction:column}
+.info-screen[open]:not(.motion-preference-updated){animation:info-slide-in .28s cubic-bezier(.22,.61,.36,1)}
 .info-screen::backdrop{background:rgba(20,18,40,.16)}
 @keyframes info-slide-in{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@keyframes settings-panel-in{from{opacity:0;transform:translateX(var(--space-7))}to{opacity:1;transform:translateX(0)}}
 html.info-open,body.info-open{background:var(--paper)}
 body.info-open{overflow:hidden}
 .info-header{position:relative;display:flex;align-items:center;justify-content:center;flex:none;height:48px;margin-bottom:1.375rem}
@@ -16,7 +18,7 @@ body.info-open{overflow:hidden}
 .info-copy{margin:0;color:#454454;font-size:1.0625rem;line-height:1.42}
 .info-section{margin-top:1.75rem}
 .info-section h3{margin:0 0 0.75rem;font-size:1.4375rem;line-height:1.12}
-#settings-screen .info-scroll{width:100%;max-width:34rem;margin-inline:auto;padding:0 0 .5rem}
+#settings-screen .info-scroll{width:100%;max-width:var(--content-width-settings);margin-inline:auto;padding:0 0 .5rem}
 #settings-screen .settings-card{display:grid;gap:.875rem;margin:0 0 1rem;padding:1.125rem;border-radius:1.375rem;background:#efefef}
 #settings-screen .settings-card:first-of-type{gap:.5rem}
 #settings-screen .settings-card:last-of-type{margin-bottom:0}
@@ -37,8 +39,8 @@ body.info-open{overflow:hidden}
 #settings-screen .setting-row[aria-checked="true"] .setting-switch{background:#315dca}
 #settings-screen .setting-row[aria-checked="true"] .setting-switch-thumb{transform:translateX(1.25rem)}
 #settings-screen .setting-row:focus-visible,#settings-screen .setting-segments button:focus-visible,#settings-screen .settings-reset:focus-visible{outline:3px solid #315dca;outline-offset:3px}
-#settings-screen .settings-footer{flex:none;width:100%;max-width:34rem;margin:1rem auto 0;padding:0}
-#settings-screen .settings-reset{display:block;width:min(55%,20rem);min-height:4rem;margin:0 auto;padding:.75rem 1rem;border:0;border-radius:999px;background:#efefef;color:#050505;text-align:center;font:700 1.1875rem/1.2 Roboto,Arial,sans-serif;cursor:pointer}
+#settings-screen .settings-footer{flex:none;width:100%;max-width:var(--content-width-settings);margin:1rem auto 0;padding:0}
+#settings-screen .settings-reset{display:block;width:min(55%,var(--control-width-reset));min-height:var(--control-height-large);margin:0 auto;padding:var(--space-5) var(--space-7);border-radius:var(--radius-pill);background:var(--color-surface-control);font-size:var(--font-size-button)}
 .info-footnote{margin:1.5rem 0.25rem 0;color:#686868;font-size:0.875rem;line-height:1.35}
 .settings-feedback{margin:0.75rem 0.25rem 0;color:#a12727;font-size:0.875rem;line-height:1.3}
 .about-hero{position:relative;height:190px;overflow:hidden;padding:1.5rem;border-radius:min(28px,6.5cqw);background:#cbcced}
@@ -86,6 +88,7 @@ body.info-open{overflow:hidden}
   .info-header{margin-bottom:1.75rem}
   .info-copy{font-size:1.125rem;line-height:1.55}
   .info-intro h3{text-align:center}
+  .menu-sheet>#settings-screen.menu-panel[open]:not(.motion-preference-updated){animation:settings-panel-in .32s cubic-bezier(.22,.61,.36,1)}
 }
 
 @media(min-width:600px) and (max-width:1099px){

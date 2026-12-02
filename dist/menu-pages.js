@@ -83,6 +83,7 @@ for (const screen of infoScreens) {
   screen.addEventListener('cancel', event => { event.preventDefault(); closeInfo(screen); });
   screen.addEventListener('close', () => {
     screen.closing = false;
+    screen.classList.remove('motion-preference-updated');
     screen.getAnimations().forEach(animation => animation.cancel());
     if (!infoScreens.some(item => item.open)) {
       document.documentElement.classList.remove('info-open');
@@ -166,8 +167,13 @@ const settingSwitches = [
   ['#setting-sound', 'sound'],
   ['#setting-autoplay-video', 'autoplayVideo'],
 ];
+let lastEffectiveReduceMotion = window.childpagePreferences.get().effectiveReduceMotion;
 function syncSettings() {
   const state = window.childpagePreferences.get();
+  if (settingsScreen.open && state.effectiveReduceMotion !== lastEffectiveReduceMotion) {
+    settingsScreen.classList.add('motion-preference-updated');
+  }
+  lastEffectiveReduceMotion = state.effectiveReduceMotion;
   for (const [selector, name] of settingSwitches) {
     const enabled = name === 'reduceMotion' ? !state.effectiveReduceMotion : state[name];
     document.querySelector(selector).setAttribute('aria-checked', String(enabled));

@@ -5,8 +5,10 @@
   --color-danger: #ff3034;
   --color-page: #fffdfb;
   --color-surface: #f4f4f4;
+  --color-surface-control: #efefef;
   --color-surface-lavender: #cbcced;
   --color-surface-soft: #efedfb;
+  --color-surface-tile: #f5f5f5;
   --color-text: #050505;
   --color-text-muted: #595959;
   --color-white: #fff;
@@ -31,6 +33,7 @@
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
+  --line-height-button: 1.2;
 
   /* Spacing */
   --space-1: 0.25rem;
@@ -45,6 +48,7 @@
   --space-10: 1.5rem;
   --space-11: 1.75rem;
   --space-12: 2rem;
+  --space-13: 2.25rem;
 
   /* Border radii */
   --radius-control: 12px;
@@ -66,5 +70,11 @@
   --control-height-compact: 2.75rem;
   --control-height-standard: 3rem;
   --control-height-button: 3.375rem;
+  --control-height-return: 3.75rem;
   --control-height-large: 4rem;
+  --control-width-reset: 20rem;
+  --control-width-return: 13.75rem;
+  --control-width-wide: 360px;
+  --control-offset-cartoon-watch: 42px;
+  --content-width-settings: 760px;
 }

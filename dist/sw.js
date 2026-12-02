@@ -1,4 +1,4 @@
-const CACHE_NAME = 'childpage-shell-20261202-design-tokens1';
+const CACHE_NAME = 'childpage-shell-20261202-menu-motion4';
 const SHELL = [
   './',
   'catalog',
@@ -53,6 +53,7 @@ const SHELL = [
   'assets/games/bird-cover.svg',
   'styles.css',
   'tokens.css',
+  'action-buttons.css',
   'menu-pages.css',
   'menu-pages.js',
   'script.js',

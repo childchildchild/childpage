@@ -287,24 +287,55 @@ const menuSheet = document.querySelector('#menu-sheet');
 let menuTrigger;
 let menuClosing = false;
 let menuTouchStart;
+let menuAnimation = null;
+let menuBackdropAnimation = null;
 
 function closeMenu(afterClose) {
   if (!menuSheet.open || menuClosing) return;
   menuClosing = true;
   menuSheet.classList.remove('is-open');
-  window.setTimeout(() => {
+  menuSheet.classList.add('is-closing');
+  menuAnimation?.cancel();
+  const desktop = matchMedia('(min-width:600px)').matches;
+  const closingFrames = desktop
+    ? [{ opacity: 1, transform: 'translateY(0) scale(1)' }, { opacity: 0, transform: 'translateY(16px) scale(.985)' }]
+    : [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(100%)' }];
+  const finishClose = () => {
     menuSheet.close();
     menuClosing = false;
+    menuSheet.classList.remove('is-closing');
     if (afterClose) afterClose();
     else if (catalogReturnUrl) location.assign(catalogReturnUrl);
-  }, prefersLessMotion() ? 0 : 240);
+  };
+  if (prefersLessMotion()) {
+    finishClose();
+    return;
+  }
+  menuAnimation = menuSheet.animate(closingFrames, {
+    duration: 280,
+    easing: 'cubic-bezier(.22,.61,.36,1)',
+    fill: 'forwards',
+  });
+  menuAnimation.finished.then(finishClose).catch(() => {});
 }
 
 function openMenu(trigger) {
   menuTrigger = trigger;
   document.body.classList.add('menu-open');
+  menuSheet.classList.remove('is-closing');
   menuSheet.showModal();
-  requestAnimationFrame(() => requestAnimationFrame(() => menuSheet.classList.add('is-open')));
+  menuAnimation?.cancel();
+  menuSheet.classList.add('is-open');
+  if (prefersLessMotion()) return;
+  const desktop = matchMedia('(min-width:600px)').matches;
+  const openingFrames = desktop
+    ? [{ opacity: 0, transform: 'translateY(16px) scale(.985)' }, { opacity: 1, transform: 'translateY(0) scale(1)' }]
+    : [{ opacity: 0, transform: 'translateY(100%)' }, { opacity: 1, transform: 'translateY(0)' }];
+  menuAnimation = menuSheet.animate(openingFrames, {
+    duration: 280,
+    easing: 'cubic-bezier(.22,.61,.36,1)',
+    fill: 'both',
+  });
 }
 
 document.querySelectorAll('button[aria-label="Открыть меню"]').forEach(button => {
@@ -319,8 +350,11 @@ menuSheet.addEventListener('click', event => {
   if (event.target === menuSheet && event.clientY < menuSheet.getBoundingClientRect().top) closeMenu();
 });
 menuSheet.addEventListener('close', () => {
+  menuAnimation?.cancel();
+  menuAnimation = null;
   document.body.classList.remove('menu-open');
   menuSheet.classList.remove('is-open');
+  menuSheet.classList.remove('is-closing');
   if (!searchScreen.open) menuTrigger?.focus({ preventScroll: true });
 });
 menuSearchSlot.addEventListener('click', () => {
@@ -332,7 +366,8 @@ document.querySelectorAll('[data-menu-target]').forEach(button => {
     const target = document.querySelector(button.dataset.menuTarget);
     if (!target) { window.location.href = '/#latest-title'; return; }
     closeMenu(() => {
-      window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - 110, behavior: 'instant' });
+      const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 110);
+      window.scrollTo({ top, behavior: prefersLessMotion() ? 'instant' : 'smooth' });
       updateFloatingToolbar();
     });
   });

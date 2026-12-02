@@ -1,0 +1,10 @@
+.action-button {
+  border: 0;
+  color: var(--color-text);
+  font-family: var(--font-family-body);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-button);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
