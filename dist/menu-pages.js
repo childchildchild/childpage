@@ -168,7 +168,6 @@ function updateInstallScreen() {
   const android = /Android/i.test(ua);
   document.querySelector('#install-ios').hidden = android;
   document.querySelector('#install-android').hidden = ios;
-  document.querySelector('#install-already').hidden = !isStandalone();
   installPromptButton.hidden = isStandalone() || !pendingInstallPrompt;
 }
 

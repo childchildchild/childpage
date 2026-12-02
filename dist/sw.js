@@ -1,4 +1,4 @@
-const CACHE_NAME = 'childpage-shell-20261202-install-redesign1';
+const CACHE_NAME = 'childpage-shell-20261202-install-compact1';
 const SHELL = [
   './',
   'catalog',

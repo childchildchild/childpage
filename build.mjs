@@ -202,7 +202,7 @@ const catalogWithCurrentMenuStyles = catalogHtml
   .replace('menu-pages.css?v=20261202-info-transitions1', 'menu-pages.css?v=20261202-panel-layout3')
   .replace('menu-pages.css?v=20261202-panel-layout1', 'menu-pages.css?v=20261202-panel-layout3')
   .replace('menu-pages.css?v=20261202-panel-layout2', 'menu-pages.css?v=20261202-panel-layout3')
-  .replace('menu-pages.css?v=20261202-panel-layout3', 'menu-pages.css?v=20261202-install-redesign1')
+  .replace('menu-pages.css?v=20261202-panel-layout3', 'menu-pages.css?v=20261202-install-compact1')
   .replace('styles.css?v=20261202-menu-motion4', 'styles.css?v=20261202-panel-layout3')
   .replace('styles.css?v=20261202-panel-layout1', 'styles.css?v=20261202-panel-layout3')
   .replace('styles.css?v=20261202-panel-layout2', 'styles.css?v=20261202-panel-layout3')
