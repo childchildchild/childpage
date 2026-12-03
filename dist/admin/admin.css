@@ -35,6 +35,8 @@ dialog{width:min(440px,calc(100% - 32px));padding:26px;border:0;border-radius:22
 .editor-grid.preview-expanded .preview-card{width:min(100%,520px);margin-inline:auto}
 .editor-grid.preview-expanded #site-preview{height:min(78vh,900px);min-height:560px}
 .rich-editor-field{display:grid;gap:8px;min-width:0}
+.rich-editor-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3)}
+.rich-editor-heading #article-character-count{margin-left:auto;color:var(--color-text-muted);font-size:var(--font-size-caption)}
 .field-label{color:#3b3b4d;font-size:14px;font-weight:700}
 .rich-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;border:1px solid #d7d7e4;border-radius:12px;background:#f8f8fc}
 .rich-toolbar button,.rich-toolbar select{min-height:36px;padding:6px 10px;border:1px solid #e0dfeb;border-radius:8px;background:white;color:#39394d;font-size:13px;font-weight:700}

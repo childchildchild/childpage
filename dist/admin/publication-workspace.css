@@ -16,6 +16,8 @@
 .analytics-table .action-button { text-align:left; justify-content:flex-start; }
 .reference-list { display:grid; gap:var(--space-3); max-height:var(--control-width-wide); overflow:auto; margin-block:var(--space-7); }
 .reference-list button { text-align:left; justify-content:flex-start; }
+.workspace:has(#publication-view:not([hidden])) .top-actions { display:none; }
+.workspace:has(#publication-view:not([hidden])) .topbar { min-height:var(--control-height-button); }
 
 .publication-toolbar { justify-content:space-between; }
 .publication-toolbar .stats button { font-size:var(--font-size-body); font-weight:var(--font-weight-medium); }
@@ -26,7 +28,7 @@
 .publication-hint, .analytics-note { margin:0 0 var(--space-9); color:var(--color-text-muted); font-size:var(--font-size-small); line-height:1.5; }
 .publication-scroll { min-width:0; scrollbar-width:thin; }
 .publication-grid>strong { font-weight:var(--font-weight-medium); }
-.publication-day { box-sizing:border-box; height:var(--control-width-return); min-height:0; min-width:0; overflow:hidden; }
+.publication-day { box-sizing:border-box; height:calc(var(--control-height-large) * 2 + var(--space-12)); min-height:0; min-width:0; overflow:hidden; }
 .publication-grid[data-mode=week] .publication-day { height:var(--control-width-wide); }
 .publication-day.outside-month { background:color-mix(in srgb,var(--color-surface),var(--color-page)); }
 .publication-day-heading { display:flex; align-items:center; justify-content:space-between; flex:none; gap:var(--space-3); min-height:var(--space-11); }
@@ -36,8 +38,10 @@
 .publication-day.is-today .publication-date-compact { border-radius:var(--radius-circle); background:var(--color-accent); color:var(--color-white); }
 .publication-day-count { display:grid; place-items:center; min-width:var(--space-10); min-height:var(--space-10); padding-inline:var(--space-1); border-radius:var(--radius-pill); background:var(--color-white); color:var(--color-text-muted); font-size:var(--font-size-caption); font-variant-numeric:tabular-nums; }
 .publication-day[data-empty=true] .publication-day-count { display:none; }
-.publication-events { display:grid; align-content:start; gap:var(--space-3); flex:1; min-height:0; min-width:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--color-text-muted) transparent; }
-.publication-event { min-width:0; }
+.publication-events { display:flex; flex-direction:column; gap:var(--space-3); flex:1; min-height:0; min-width:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; }
+.publication-events::-webkit-scrollbar { display:none; }
+.publication-event { display:flex; flex:none; flex-direction:column; align-items:flex-start; justify-content:flex-start; min-width:0; }
+.publication-event>small { display:block; line-height:1.4; }
 .publication-event>span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-weight:var(--font-weight-medium); line-height:1.4; }
 .publication-event[data-kind=scheduled]>small { color:var(--color-accent); }
 .publication-event[data-kind=expiry]>small { color:var(--color-danger); }
@@ -80,14 +84,16 @@
 @media(max-width:680px) {
   .publication-grid { grid-template-columns:minmax(0,1fr); }
   .publication-grid>strong { display:none; }
-  .publication-grid .publication-day { height:var(--control-width-return); }
+  .publication-grid[data-mode] .publication-day { height:var(--control-width-return); }
   .publication-grid[data-mode=month] .publication-day[data-empty=true] { display:none; }
   .publication-grid[data-mode=week] .publication-day[data-empty=true] { height:var(--control-height-large); }
   .publication-date-compact { display:none; }
   .publication-date-full { display:inline; text-transform:capitalize; }
   .publication-day.is-today .publication-date-full { color:var(--color-accent); }
-  .analytics-summary>div { padding:var(--space-3); }
-  .analytics-summary span { font-size:var(--font-size-caption); overflow-wrap:anywhere; }
+  .analytics-summary { grid-template-columns:minmax(0,1fr); }
+  .analytics-summary>div { display:flex; align-items:center; justify-content:space-between; gap:var(--space-7); padding:var(--space-5); }
+  .analytics-summary strong { flex:none; white-space:nowrap; font-size:var(--font-size-title-small); }
+  .analytics-summary span { order:-1; min-width:0; font-size:var(--font-size-small); overflow-wrap:anywhere; }
   .analytics-table, .analytics-table tbody { display:block; width:100%; }
   .analytics-table thead { display:none; }
   .analytics-table tbody { display:grid; gap:var(--space-3); }

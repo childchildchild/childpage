@@ -1,6 +1,6 @@
 import '../card-badges.js?v=20261202-auto-type1';
 import { initRichToolbar } from './editor-toolbar.js?v=20261202-compact-toolbar1';
-import { initWorkspaceUI } from './workspace-ui.js?v=20261203-simple-pins1';
+import { initWorkspaceUI } from './workspace-ui.js?v=20261203-character-count2';
 
 const icon = name => `<i class="ph-bold ph-${name}" aria-hidden="true"></i>`;
 const icons = {all:'squares-four',article:'article',story:'circle',video:'play-circle',cartoon:'film-strip',playlist:'queue',audio:'headphones',game:'puzzle-piece',trash:'trash',calendar:'calendar-blank',analytics:'chart-bar'};

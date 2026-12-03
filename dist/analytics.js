@@ -2,8 +2,11 @@
   if (window.childpageTrack) return;
   const sent = new Set();
   window.childpageTrack = (id, metric, key = id) => {
-    if (!id || sent.has(`${metric}:${key}`)) return;
-    sent.add(`${metric}:${key}`);
+    // Clicks are actions: count every transition, including after returning
+    // to the homepage from the browser's back/forward cache.
+    const deduplicate = metric !== 'storyClicks';
+    if (!id || (deduplicate && sent.has(`${metric}:${key}`))) return;
+    if (deduplicate) sent.add(`${metric}:${key}`);
     fetch('/api/admin?action=track', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id,metric}), keepalive:true}).catch(() => {});
   };
   const id = document.body.dataset.materialId;

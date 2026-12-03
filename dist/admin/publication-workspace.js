@@ -1,4 +1,4 @@
-import {scheduleInput, scheduleDate, formatAdminDate} from './material-actions.js?v=20261203-simple-pins1';
+import {scheduleInput, scheduleDate} from './material-actions.js?v=20261203-simple-pins1';
 
 const dayKey = date => date.toISOString().slice(0,10);
 const day = key => new Date(`${key}T00:00:00Z`);
@@ -45,7 +45,7 @@ export function initPublicationWorkspace({getContent, openEditor, request, persi
     const endDate=mode==='week'?new Date(start.getTime()+6*86400000):new Date(Date.UTC(anchor.getUTCFullYear(),anchor.getUTCMonth()+1,0));
     if(mode==='month')endDate.setUTCDate(endDate.getUTCDate()+(7-endDate.getUTCDay())%7);
     const title=document.createElement('h2'); title.className='publication-title'; title.textContent=mode==='week'?`${dateLabel(start)} — ${dateLabel(endDate)}, ${endDate.getUTCFullYear()}`:new Intl.DateTimeFormat('ru-RU',{timeZone:'UTC',month:'long',year:'numeric'}).format(anchor);
-    const hint=document.createElement('p');hint.className='muted publication-hint';hint.textContent='Время по Москве. Нажмите на публикацию для редактирования или перетащите её на другой день — время и длительность сторис сохранятся.';
+    const hint=document.createElement('p');hint.className='muted publication-hint';hint.textContent='Время по Москве. Нажмите на публикацию для редактирования или перетащите её на другой день.';
     const scroll=document.createElement('div');scroll.className='publication-scroll';
     const grid=document.createElement('div');grid.className='publication-grid';grid.dataset.mode=mode;
     for(const name of ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']){const header=document.createElement('strong');header.textContent=name;grid.append(header);}
@@ -96,7 +96,7 @@ export function initPublicationWorkspace({getContent, openEditor, request, persi
       for(const [date,items] of Object.entries(data.days||{}))if(date>=dayKey(cutoff))for(const [id,values]of Object.entries(items)){
         const count=counts.get(id)||{views:0,videoStarts:0,storyClicks:0};for(const metric of metrics)count[metric]+=values[metric]||0;counts.set(id,count);
       }
-      status.classList.add('analytics-note');status.textContent=`События за выбранный период по Москве. ${data.startedAt?`Сбор начат ${formatAdminDate(data.startedAt).split(',')[0]}.`:'Событий пока нет.'}`;
+      status.classList.add('analytics-note');status.textContent='События за выбранный период по Москве.';
       const table=document.createElement('table');table.className='analytics-table';
       const head=table.createTHead().insertRow();for(const name of ['Материал','Просмотры','Запуски видео','Переходы из сторис']){const th=document.createElement('th');th.scope='col';th.textContent=name;head.append(th);}
       const body=table.createTBody();
@@ -110,7 +110,6 @@ export function initPublicationWorkspace({getContent, openEditor, request, persi
       const ids=new Set([...getContent().items.filter(item=>item.status!=='draft'&&item.status!=='scheduled').map(item=>item.id),...counts.keys()]);
       for(const id of [...ids].sort((a,b)=>(counts.get(b)?.views||0)-(counts.get(a)?.views||0))){const item=items.get(id);addRow(item?.title||`Удалённый материал (${id})`,counts.get(id),item);}
       const scroll=document.createElement('div');scroll.className='publication-scroll';scroll.append(table);root.append(scroll);
-      const explanation=document.createElement('details');explanation.className='editor-options analytics-explanation';explanation.innerHTML='<summary><span>Как считаются события</span><i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><div class="editor-options-content"><p>Просмотры — открытия материалов, запуски — начало воспроизведения видео, переходы — нажатия кнопки в сторис. Это события, а не уникальные посетители.</p></div>';root.append(explanation);
     }catch(error){if(current!==generation)return;status.textContent=error.message;root.append(button('Повторить',statistics));}
   }
   return {render(view){generation++;root.hidden=!['calendar','analytics'].includes(view);if(!root.hidden)(view==='calendar'?calendar():statistics());},hide(){generation++;root.hidden=true;}};

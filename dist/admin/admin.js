@@ -1,5 +1,5 @@
-import { initUI, syncSelects, ask } from './ui.js?v=20261203-editorial-design1';
-import { syncWorkspaceSummary, createSelectionBox } from './workspace-ui.js?v=20261203-simple-pins1';
+import { initUI, syncSelects, ask } from './ui.js?v=20261203-character-count2';
+import { syncWorkspaceSummary, createSelectionBox } from './workspace-ui.js?v=20261203-character-count2';
 import { createEditorHistory } from './editor-history.js?v=20261202-editor-tools1';
 import { renderStoryPreview } from './story-preview.js?v=20261202-no-focus-kicker1';
 import { textPalette } from '../text-palette.js?v=20261202-expanded-palette1';
@@ -16,7 +16,7 @@ import { initCartoonEditor } from './cartoon-editor.js?v=20261202-admin-ux1';
 import { renderCartoonPage } from '../cartoon-page.js?v=20261201-cartoon-back1';
 import { initPlaylistPlayer } from '../playlist-player.js?v=20261201-cartoon-current-hidden1';
 import { formatAdminDate, scheduleInput, scheduleDate, duplicateMaterial, bulkMaterials } from './material-actions.js?v=20261203-simple-pins1';
-import {initPublicationWorkspace} from './publication-workspace.js?v=20261203-editorial-design1';
+import {initPublicationWorkspace} from './publication-workspace.js?v=20261203-analytics-clean1';
 import {findReferences} from './material-references.js';
 
 const apiUrl = '/api/admin';
@@ -479,6 +479,14 @@ function readRichBlocks() {
   for (const node of articleEditor.childNodes) readNode(node);
   return blocks;
 }
+function updateArticleCharacterCount() {
+  const count = readRichBlocks().reduce((total, block) => {
+    const runs = block.type === 'list' ? block.items.flat() : block.runs || [];
+    return total + runs.reduce((length, run) => length + Array.from(run.text || '').length, 0);
+  }, 0);
+  const form = new Intl.PluralRules('ru-RU').select(count);
+  $('#article-character-count').textContent = `${count.toLocaleString('ru-RU')} ${form === 'one' ? 'символ' : form === 'few' ? 'символа' : 'символов'}`;
+}
 function normalizeEditorLists() {
   for (const paragraph of articleEditor.querySelectorAll('p')) {
     const list = [...paragraph.children].find(child => child.matches('ol,ul'));
@@ -512,6 +520,7 @@ function setRichEditor(item) {
     articleEditor.append(element);
   }
   updateRichBlockControls();
+  updateArticleCharacterCount();
   editorHistory.reset();
 }
 let savedEditorRange;
@@ -828,6 +837,7 @@ function updateTypeFields() {
   const richField=articleEditor.closest('.rich-editor-field');
   richField.parentElement.append(richField);
   richField.querySelector('.field-label').hidden=type!=='video';
+  $('#article-character-count').hidden=type!=='article';
   richField.querySelector('.field-label').textContent=type==='video'?'Текст под видео':'Текст статьи';
   articleEditor.setAttribute('aria-label',type==='video'?'Текст под видео':'Текст статьи');
   articleEditor.dataset.placeholder=type==='video'?'Необязательный текст под видео…':'Введите текст статьи…';
@@ -1015,6 +1025,7 @@ function updatePreview() {
   previewCardObserver?.disconnect();
   clearTimeout(previewTimer);
   if ($('#editor-view').hidden) return;
+  updateArticleCharacterCount();
   updateSaveState();
   updateStoryVideoPreview();
   const item = readForm('draft');
@@ -1556,6 +1567,15 @@ $('#type-dialog').addEventListener('close', event => { if (['article', 'story', 
 $('#back-list').addEventListener('click', () => showList());
 contentForm.addEventListener('input', event => {
   if (event.target.getAttribute('aria-invalid') === 'true' || event.target.closest('[aria-invalid="true"]')) clearFormError();
+  if (contentForm.elements.type.value === 'story' && ['title','description'].includes(event.target.name)) {
+    const preview = $('#site-preview').contentDocument;
+    const text = preview?.querySelector(event.target.name === 'title' ? '#story-title' : '.story-text');
+    if (text) {
+      text.textContent = event.target.value;
+      updateSaveState();
+      return;
+    }
+  }
   schedulePreview();
 });
 contentForm.elements.image.addEventListener('input', () => {
@@ -1639,6 +1659,7 @@ document.querySelectorAll('[data-preview-view]').forEach(button => button.addEve
 articleEditor.addEventListener('mouseup', rememberEditorSelection);
 articleEditor.addEventListener('keyup', rememberEditorSelection);
 articleEditor.addEventListener('input', rememberEditorSelection);
+articleEditor.addEventListener('input', updateArticleCharacterCount);
 document.addEventListener('selectionchange', rememberEditorSelection);
 articleEditor.addEventListener('click', event => {
   if (mutationBusy) return;

@@ -33,7 +33,7 @@ export function initWorkspaceUI() {
   for(const block of [metadata,appearance]){const value=document.createElement('span');value.className='editor-summary-value';block.root.querySelector('summary').insertBefore(value,block.root.querySelector('summary>i'));}
 
   form.querySelectorAll('.section-description,.section-heading>span,#description-card-hint').forEach(element=>element.remove());
-  form.querySelector('.rich-editor-field>.field-label').hidden=true;
+  form.querySelector('.rich-editor-field .field-label').hidden=true;
 
   const more=document.querySelector('#editor-more');
   more.addEventListener('click',event=>{if(event.target.closest('button,a'))more.open=false;});

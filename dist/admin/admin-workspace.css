@@ -148,6 +148,12 @@
   .items-list>.item-row:hover, .selectable-entry>.item-row:hover { background: var(--color-surface-control); }
 }
 .sidebar .brand { flex: none; }
+@media(min-width:681px) {
+  .app-shell { grid-template-columns: calc(var(--control-width-return) - var(--space-2)) minmax(0,1fr); }
+}
+@media(width > 1150px) {
+  .app-shell { grid-template-columns: calc(var(--control-width-return) + var(--space-11)) minmax(0,1fr); }
+}
 .side-nav { flex: 1; min-height: 0; align-content: start; overflow-y: auto; }
 .side-nav button { gap: var(--space-3); padding-inline: var(--space-3); }
 .side-nav button>span { display: grid; place-items: center; flex: none; min-width: var(--space-11); min-height: var(--space-11); margin-left: auto; padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--color-surface-control); color: var(--color-text-muted); font-size: var(--font-size-small); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }

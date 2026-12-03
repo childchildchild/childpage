@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'">
   <title>Управление сайтом — Детская страница</title>
   <link rel="stylesheet" href="../tokens.css?v=20261202-no-focus-kicker1">
-  <link rel="stylesheet" href="admin.css?v=20261129-1"><link rel="stylesheet" href="../video-card.css?v=20261201-video-card3"><link rel="stylesheet" href="../playlist.css?v=20261202-blue-controls1"><link rel="stylesheet" href="../cartoon.css?v=20261202-blue-controls1">
+  <link rel="stylesheet" href="admin.css?v=20261203-character-count1"><link rel="stylesheet" href="../video-card.css?v=20261201-video-card3"><link rel="stylesheet" href="../playlist.css?v=20261202-blue-controls1"><link rel="stylesheet" href="../cartoon.css?v=20261202-blue-controls1">
   <link rel="stylesheet" href="crop.css?v=20261127-1">
   <link rel="stylesheet" href="../assets/phosphor/bold/style.css">
   <link rel="stylesheet" href="../card-badges.css?v=20261202-recommended1">
@@ -16,10 +16,10 @@
   <link rel="stylesheet" href="rich-editor-improvements.css?v=20261127-2">
   <link rel="stylesheet" href="../action-buttons.css">
   <link rel="stylesheet" href="admin-theme.css?v=20261202-no-focus-kicker1">
-  <link rel="stylesheet" href="admin-workspace.css?v=20261203-simple-pins1">
+  <link rel="stylesheet" href="admin-workspace.css?v=20261203-wider-sidebar1">
   <link rel="stylesheet" href="schedule-calendar.css?v=20261203-custom-calendar1">
-  <link rel="stylesheet" href="publication-workspace.css?v=20261203-editorial-design1">
-  <script src="admin.js?v=20261203-editorial-design1" type="module"></script>
+  <link rel="stylesheet" href="publication-workspace.css?v=20261203-hidden-day-scrollbar1">
+  <script src="admin.js?v=20261203-story-focus1" type="module"></script>
 </head>
 <body><!-- page-loader:body --><div class="site-loader" role="status" aria-label="Загрузка страницы"><span class="site-loader-ring" aria-hidden="true"></span></div><!-- /page-loader:body --><div id="admin-loading" class="admin-loading" role="status">Загружаю панель…</div>
   <div id="notice" role="status" aria-live="polite"></div>
@@ -94,7 +94,7 @@
             <label data-for="article video playlist cartoon audio game">Значок типа на карточке<select name="cardType"><option value="">Автоматически</option><option value="video">Видео</option><option value="cartoon">Мультик</option><option value="article">Статья</option><option value="tale">Сказка</option><option value="game">Игра</option><option value="audio">Слушать</option></select></label>
             <label data-for="article video playlist cartoon audio game">Наклейка на карточке<select name="cardStatus"><option value="">Без наклейки</option><option value="interesting">Интересно</option><option value="recommended">Советуем</option></select><small>«Новое» появляется автоматически.</small></label>
             </section><section class="form-section" data-editor-section="3"><h3 class="section-heading"><span>3</span><b id="content-section-title">Содержимое</b></h3><p class="section-description">Текст или ссылка на материал, который откроет посетитель.</p><div class="rich-editor-field" data-for="article video">
-              <span class="field-label">Текст статьи</span>
+              <div class="rich-editor-heading"><span class="field-label">Текст статьи</span><span id="article-character-count" aria-live="off">0 символов</span></div>
               <div class="rich-toolbar" role="toolbar" aria-label="Форматирование статьи">
                 <button type="button" id="rich-undo" aria-label="Отменить изменение" title="Отменить изменение (Ctrl+Z)" disabled>Назад</button>
                 <button type="button" id="rich-redo" aria-label="Повторить изменение" title="Повторить изменение (Ctrl+Shift+Z)" disabled>Вперёд</button>
