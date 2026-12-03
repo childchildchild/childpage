@@ -84,6 +84,7 @@
 | Выбор фотографий карусели | `dist/admin/carousel-selection.js`, `dist/admin/admin-workspace.css`: `.carousel-selection` | Миниатюры с заменой по нажатию, удалением и кнопкой добавления; общие токены и локальные Phosphor Icons |
 | Выбор строк админки | `dist/admin/workspace-ui.js`, `dist/admin/admin-workspace.css`: `.selection-box` | Флажок с полным и частичным выбором; появляется в списке после нажатия «Выбрать», использует общие токены и локальные иконки |
 | Выбор даты и времени | `dist/admin/schedule-calendar.js`, `dist/admin/schedule-calendar.css` | Русский календарь с понедельника и временем в формате 24 часа по Москве; поле использует `.select-trigger`, действия — `.action-button` |
+| Календарь публикаций и статистика | `dist/admin/publication-workspace.js`, `dist/admin/publication-workspace.css` | Общие кнопки `.action-button`, переключатели `.stats`, поверхности и размеры из токенов; неделя/месяц, перенос публикаций, таблица событий |
 
 Подключай `tokens.css` раньше тематических таблиц стилей. Существующие компоненты продолжат использовать свои правила до отдельного согласованного этапа унификации.
 

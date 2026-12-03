@@ -7,6 +7,8 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {fetchImage, validImageBytes, validate, assertNoNewGames} from '../api/admin.js';
 import {applySchedule, updateRevisions} from '../content/material-lifecycle.mjs';
+import {recordEvent} from '../content/analytics.mjs';
+import {findReferences} from '../dist/admin/material-references.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = resolve(process.env.KIDSPAGE_DATA_DIR || join(root, 'site-data'));
@@ -20,6 +22,13 @@ const maxVideo = 100_000_000;
 const execFileAsync = promisify(execFile);
 let saveQueue = Promise.resolve();
 const loginFailures = new Map();
+const analyticsFile = join(dirname(contentFile), 'analytics.json');
+let analyticsQueue = Promise.resolve();
+const trackLimits = new Map();
+async function readAnalytics() {
+  try { return JSON.parse(await readFile(analyticsFile, 'utf8')); }
+  catch (error) { if (error.code === 'ENOENT') return {days:{}}; throw error; }
+}
 
 function ready() {
   return Boolean(process.env.ADMIN_SESSION_SECRET && process.env.ADMIN_USER_ONE && process.env.ADMIN_PASSWORD_ONE);
@@ -158,6 +167,24 @@ async function handler(req, res) {
   const session = sessionFrom(req);
   try {
     if (action === 'capabilities' && req.method === 'GET') return json(res, 200, {localVideoUpload:true});
+    if (action === 'track' && req.method === 'POST') {
+      const input = await jsonBody(req, 1024);
+      const now = Date.now();
+      for (const [key, value] of trackLimits) if (now - value.start > 60_000) trackLimits.delete(key);
+      const key = loginIp(req);
+      const limit = trackLimits.get(key) || {start:now,count:0};
+      if (++limit.count > 240 || trackLimits.size > 10000) return json(res, 429, {error:'Слишком много событий.'});
+      trackLimits.set(key, limit);
+      const task = analyticsQueue.then(async () => {
+        const {content} = await locked(currentContent);
+        const data = await readAnalytics();
+        if (!recordEvent(data, content.items, input)) throw Object.assign(new Error('Неверное событие.'), {status:400});
+        await atomicWrite(analyticsFile, JSON.stringify(data));
+      });
+      analyticsQueue = task.catch(() => {});
+      await task;
+      return json(res, 200, {ok:true});
+    }
     if (action === 'login' && req.method === 'POST') {
       const ip = loginIp(req);
       if (loginBlocked(ip)) return json(res, 429, {error:'Слишком много попыток входа. Повторите через 15 минут.'});
@@ -174,6 +201,16 @@ async function handler(req, res) {
     if (action === 'logout' && req.method === 'POST') return json(res, 200, {ok:true}, setCookie('', 0));
     if (!session) return json(res, 401, {error:'Войдите в админку.'});
     if (action === 'session' && req.method === 'GET') return json(res, 200, {user:session.user});
+    if (action === 'analytics' && req.method === 'GET') {
+      await analyticsQueue;
+      return json(res, 200, await readAnalytics());
+    }
+    if (action === 'references' && req.method === 'GET') {
+      const {content} = await locked(currentContent);
+      const target = content.items.find(item => item.id === url.searchParams.get('id'));
+      if (!target) return json(res, 404, {error:'Материал не найден.'});
+      return json(res, 200, {items:findReferences(content.items, target, [String(req.headers.host || '').split(':')[0]])});
+    }
     if (action === 'content' && req.method === 'GET') {
       const {content,sha} = await locked(currentContent);
       return json(res, 200, {content,sha});

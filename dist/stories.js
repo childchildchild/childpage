@@ -1,5 +1,6 @@
-const publishedStories = (window.siteContent || []).filter(item => item.type === 'story' && item.status === 'published').sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+const publishedStories = (window.siteContent || []).filter(item => item.type === 'story' && item.status === 'published').sort((a, b) => Number(Boolean(b.pinOrder)) - Number(Boolean(a.pinOrder)) || Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
 const stories = publishedStories.map(item => ({
+  id:item.id,
   title: item.title,
   text: item.description,
   image: item.image,
@@ -14,6 +15,7 @@ const storyArt = storyScreen.querySelector('.story-art');
 const storyVideo = storyScreen.querySelector('.story-video');
 const storySound = storyScreen.querySelector('.story-sound');
 const storyLink = storyScreen.querySelector('.story-link');
+storyLink.addEventListener('click',()=>window.childpageTrack?.(stories[storyIndex]?.id,'storyClicks'));
 document.querySelectorAll('.preview-bubbles').forEach(group => {
   stories.slice(0, group.classList.contains('small') ? 3 : 5).forEach((story, index) => {
     const button = document.createElement('button');
@@ -139,6 +141,8 @@ function goToStory(index) {
   storyVideo.removeAttribute('src');
   storyVideo.load();
   const story = stories[storyIndex];
+  window.childpageTrack?.(story.id, "views");
+  storyVideo.dataset.materialId=story.id;
   storyTitle.textContent = story.title;
   storyText.textContent = story.text;
   storyArt.style.backgroundImage = story.imageLoaded ? `url("${story.image}")` : '';

@@ -124,6 +124,7 @@ export async function validate(input) {
       cardType: item.cardType || '',
       cardStatus: item.cardStatus || '',
       status: item.status,
+      pinOrder: Number.isInteger(item.pinOrder) && item.pinOrder > 0 && item.pinOrder <= 500 ? item.pinOrder : 0,
       title: text(item.title, 160),
       description: text(item.description, 400),
       category: item.category === 'comics' ? 'creativity' : categories.has(item.category) ? item.category : 'more',

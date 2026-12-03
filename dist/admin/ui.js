@@ -1,8 +1,9 @@
 import '../card-badges.js?v=20261202-auto-type1';
 import { initRichToolbar } from './editor-toolbar.js?v=20261202-compact-toolbar1';
-import { initWorkspaceUI } from './workspace-ui.js?v=20261203-custom-calendar1';
+import { initWorkspaceUI } from './workspace-ui.js?v=20261203-simple-pins1';
 
 const icon = name => `<i class="ph-bold ph-${name}" aria-hidden="true"></i>`;
+const icons = {all:'squares-four',article:'article',story:'circle',video:'play-circle',cartoon:'film-strip',playlist:'queue',audio:'headphones',game:'puzzle-piece',trash:'trash',calendar:'calendar-blank',analytics:'chart-bar'};
 const selects = new Map();
 const categoryImages = {
   for_all:'for_all', cartoons:'cartoons', games:'games', tales:'storytales',
@@ -83,10 +84,19 @@ function enhanceSelect(select, index) {
   select.addEventListener('change', syncSelects);
   new MutationObserver(syncSelects).observe(select, {childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
 }
-export function ask({title, message, action = 'Продолжить', danger = false, input = false}) {
+export function ask({title, message, action = 'Продолжить', danger = false, input = false, references = []}) {
   const dialog = document.querySelector('#action-dialog');
   if (dialog.open) return Promise.resolve(input ? null : false);
   dialog.querySelector('h2').textContent = title; dialog.querySelector('p').textContent = message;
+  dialog.querySelector('.reference-list')?.remove();
+  dialog.querySelector('.reference-context')?.remove();
+  dialog.classList.toggle('has-references',Boolean(references.length));
+  if(references.length){
+    const context=document.createElement('div');context.className='reference-context';const symbol=document.createElement('i');symbol.className='ph-bold ph-link';symbol.setAttribute('aria-hidden','true');const text=document.createElement('span');text.textContent=`Связанных материалов: ${references.length}. После удаления ссылки в них перестанут работать.`;context.append(symbol,text);
+    const list=document.createElement('div');list.className='reference-list';
+    for(const reference of references){const button=document.createElement('button');button.type='button';button.className='reference-entry action-button';button.setAttribute('aria-label',reference.label);const iconNode=document.createElement('i');iconNode.className=`ph-bold ph-${icons[reference.type]||'link'}`;iconNode.setAttribute('aria-hidden','true');const copy=document.createElement('span'),title=document.createElement('strong'),meta=document.createElement('small');copy.className='reference-copy';title.textContent=reference.title||reference.label;meta.textContent=[reference.kind,reference.status].filter(Boolean).join(' · ');copy.append(title,meta);const arrow=document.createElement('i');arrow.className='ph-bold ph-caret-right';arrow.setAttribute('aria-hidden','true');button.append(iconNode,copy,arrow);button.addEventListener('click',()=>{dialog.addEventListener('close',()=>queueMicrotask(reference.open),{once:true});dialog.close('cancel');});list.append(button);}
+    dialog.querySelector('p').after(context,list);
+  }
   const field = dialog.querySelector('label'); field.hidden = !input; field.querySelector('input').value = '';
   const accept = dialog.querySelector('[value="accept"]'); accept.textContent = action; accept.className = danger ? 'danger-button action-button' : 'primary action-button';
   dialog.returnValue = 'cancel'; dialog.showModal();
@@ -103,7 +113,6 @@ export function initUI(updatePreview) {
   document.addEventListener('mousedown', e => { if (opened && !opened.menu.contains(e.target) && !opened.button.contains(e.target)) closeSelect(); });
   window.addEventListener('resize', closeSelect); document.addEventListener('scroll', e => { if (opened && !opened.menu.contains(e.target)) {const rect=opened.button.getBoundingClientRect();if(rect.top!==opened.rect.top||rect.left!==opened.rect.left)closeSelect();} }, true);
   document.addEventListener('reset', () => queueMicrotask(syncSelects));
-  const icons = {all:'squares-four',article:'article',story:'circle',video:'play-circle',cartoon:'film-strip',playlist:'queue',audio:'headphones',game:'puzzle-piece',trash:'trash'};
   document.querySelectorAll('.side-nav button').forEach(b => b.insertAdjacentHTML('afterbegin', icon(icons[b.dataset.filter])));
   const commands = {bold:'text-b',italic:'text-italic',underline:'text-underline',strikeThrough:'text-strikethrough',formatBlock:'text-h-two',insertUnorderedList:'list-bullets',insertOrderedList:'list-numbers',unlink:'link-break'};
   document.querySelectorAll('[data-rich-command]').forEach(b => { b.innerHTML = icon(b.dataset.richValue==='P'?'text-align-left':commands[b.dataset.richCommand]); b.title = b.getAttribute('aria-label'); });

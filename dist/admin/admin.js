@@ -1,5 +1,5 @@
-import { initUI, syncSelects, ask } from './ui.js?v=20261203-custom-calendar1';
-import { syncWorkspaceSummary, createSelectionBox } from './workspace-ui.js?v=20261203-custom-calendar1';
+import { initUI, syncSelects, ask } from './ui.js?v=20261203-editorial-design1';
+import { syncWorkspaceSummary, createSelectionBox } from './workspace-ui.js?v=20261203-simple-pins1';
 import { createEditorHistory } from './editor-history.js?v=20261202-editor-tools1';
 import { renderStoryPreview } from './story-preview.js?v=20261202-no-focus-kicker1';
 import { textPalette } from '../text-palette.js?v=20261202-expanded-palette1';
@@ -15,7 +15,9 @@ import { initVideoPlayer } from '../video-player.js?v=20261130-clean-seek1';
 import { initCartoonEditor } from './cartoon-editor.js?v=20261202-admin-ux1';
 import { renderCartoonPage } from '../cartoon-page.js?v=20261201-cartoon-back1';
 import { initPlaylistPlayer } from '../playlist-player.js?v=20261201-cartoon-current-hidden1';
-import { formatAdminDate, scheduleInput, scheduleDate, duplicateMaterial, bulkMaterials } from './material-actions.js?v=20261203-select-publish1';
+import { formatAdminDate, scheduleInput, scheduleDate, duplicateMaterial, bulkMaterials } from './material-actions.js?v=20261203-simple-pins1';
+import {initPublicationWorkspace} from './publication-workspace.js?v=20261203-editorial-design1';
+import {findReferences} from './material-references.js';
 
 const apiUrl = '/api/admin';
 const $ = selector => document.querySelector(selector);
@@ -71,7 +73,7 @@ const cartoonEditor = initCartoonEditor($('#cartoon-editor'), {
 });
 let listScrollY = 0;
 let loadingContent = false;
-const filterTitles = { all: 'Все материалы', article: 'Статьи', story: 'Сторис', video: 'Видео', playlist: 'Плейлисты', cartoon: 'Мультфильмы', audio: 'Аудио', game: 'Игры', trash: 'Корзина' };
+const filterTitles = { all: 'Все материалы', article: 'Статьи', story: 'Сторис', video: 'Видео', playlist: 'Плейлисты', cartoon: 'Мультфильмы', audio: 'Аудио', game: 'Игры', trash: 'Корзина', calendar:'Календарь публикаций', analytics:'Статистика' };
 
 function editorOpen() { return !$('#app-view').hidden && !$('#editor-view').hidden; }
 function editorSnapshot() {
@@ -590,7 +592,7 @@ function renderList() {
     (!query || [item.title || 'Без названия',item.description,...(item.tags || [])].join(' ').toLocaleLowerCase('ru').replaceAll('ё','е').includes(query))
   );
   const items = matching.filter(item => inTrash || status === 'all' || item.status === status);
-  $('.stats').hidden=inTrash;
+  $('#list-view .stats').hidden=inTrash;
   for(const button of document.querySelectorAll('[data-status-filter]'))button.setAttribute('aria-pressed',String(button.dataset.statusFilter===status));
   $('#stat-all').textContent=matching.length;
   for(const state of ['published','draft','scheduled'])$(`#stat-${state}`).textContent=matching.filter(item=>item.status===state).length;
@@ -600,11 +602,21 @@ function renderList() {
   if($('#new-item').textContent.trim()!==addLabel)$('#new-item').textContent=addLabel;
   const sorted = [...items].sort((a, b) => inTrash
     ? Date.parse(b.deletedAt) - Date.parse(a.deletedAt)
-    : (a.status === 'published' ? 0 : 1) - (b.status === 'published' ? 0 : 1) || Date.parse(b.publishedAt || b.updatedAt || 0) - Date.parse(a.publishedAt || a.updatedAt || 0));
+    : Number(Boolean(b.pinOrder)) - Number(Boolean(a.pinOrder)) || (a.status === 'published' ? 0 : 1) - (b.status === 'published' ? 0 : 1) || Date.parse(b.publishedAt || b.updatedAt || 0) - Date.parse(a.publishedAt || a.updatedAt || 0));
   visibleItemIds = inTrash ? [] : sorted.map(item => item.id);
   for (const id of selectedItems) if (!visibleItemIds.includes(id)) selectedItems.delete(id);
   $('#toggle-selection').hidden = !visibleItemIds.length;
+  const pinnedCount = inTrash ? 0 : sorted.filter(item => item.pinOrder).length;
+  let group = '';
   for (const item of sorted) {
+    if (pinnedCount && group !== (item.pinOrder ? 'pinned' : 'other')) {
+      group = item.pinOrder ? 'pinned' : 'other';
+      const heading=document.createElement('h2');heading.className='section-heading material-group-heading';
+      if(item.pinOrder){const icon=document.createElement('i');icon.className='ph-bold ph-push-pin';icon.setAttribute('aria-hidden','true');heading.append(icon);}
+      heading.append(document.createTextNode(item.pinOrder ? 'Закреплённые' : 'Остальные материалы'));
+      if(item.pinOrder){const count=document.createElement('span');count.className='material-group-count';count.textContent=pinnedCount;heading.append(count);}
+      list.append(heading);
+    }
     if (inTrash) {
       const entry = document.createElement('div');
       entry.className = 'trash-entry';
@@ -656,6 +668,7 @@ function renderList() {
     const meta = document.createElement('small');
     meta.textContent = labels[item.type] + (item.status === 'scheduled' ? ` · ${formatAdminDate(item.scheduledAt)} МСК` : item.publishedAt && item.status === 'published' ? ` · ${new Date(item.publishedAt).toLocaleDateString('ru-RU')}` : '');
     if (item.status === 'published' && item.unpublishAt) meta.textContent += ` · до ${formatAdminDate(item.unpublishAt)} МСК`;
+    if(item.pinOrder)meta.textContent+=' · Закреплено';
     main.append(title, meta);
     const arrow = document.createElement('i'); arrow.className = 'item-arrow ph-bold ph-caret-right'; arrow.setAttribute('aria-hidden','true');
     row.append(thumb, main, statusBadge(item.status), arrow);
@@ -683,6 +696,10 @@ function renderList() {
   navCount('#count-all',content.items.filter(item => item.status !== 'trashed').length);
   navCount('#count-trash',content.items.filter(item => item.status === 'trashed').length);
   updateBulkState();
+  const special=['calendar','analytics'].includes(typeFilter);
+  $('#list-view').hidden=special || editorOpen();
+  if(!editorOpen())publicationWorkspace.render(typeFilter);
+  if(special)$('#new-item').hidden=true;
 }
 function selectItem(id, event, checked=!selectedItems.has(id)) {
   const from=visibleItemIds.indexOf(selectionAnchor),to=visibleItemIds.indexOf(id);
@@ -709,12 +726,17 @@ function updateBulkState() {
   for (const row of document.querySelectorAll('.item-row[data-item-id]')) {if(selectionMode)row.setAttribute('aria-pressed',String(selectedItems.has(row.dataset.itemId)));else row.removeAttribute('aria-pressed');}
   for (const id of ['bulk-publish', 'bulk-trash']) $(`#${id}`).disabled = mutationBusy || !count;
   $('#bulk-unpublish').disabled = mutationBusy || !content.items.some(item => selectedItems.has(item.id) && ['published','scheduled'].includes(item.status));
+  const selected = content.items.filter(item => selectedItems.has(item.id) && item.status !== 'trashed');
+  $('#bulk-pin').hidden = !selected.some(item => !item.pinOrder);
+  $('#bulk-unpin').hidden = !selected.some(item => item.pinOrder);
+  for(const id of ['bulk-pin','bulk-unpin'])$(`#${id}`).disabled=mutationBusy || !count;
 }
 async function runBulk(action) {
   if (mutationBusy || !selectedItems.size) return false;
   const ids = [...selectedItems];
   const publish=action==='publish';
-  if (!(await ask({title:publish?'Выложить выбранные черновики?':action === 'trash' ? 'Переместить выбранные материалы в корзину?' : 'Снять выбранные материалы с публикации?', message:publish?`Выбрано: ${ids.length}. Они сразу появятся на сайте. Если что-то не заполнено, публикация не выполнится.`:action === 'trash' ? `Выбрано: ${ids.length}. Материалы можно будет восстановить в течение 7 дней.` : 'Опубликованные и запланированные материалы станут черновиками. Остальные останутся без изменений.', action:publish?'Выложить':action === 'trash' ? 'В корзину' : 'Снять с публикации', danger:action==='trash'}))) return false;
+  const pinning=action==='pin'||action==='unpin';
+  if (!pinning && !(await ask({title:publish?'Выложить выбранные черновики?':action === 'trash' ? 'Переместить выбранные материалы в корзину?' : 'Снять выбранные материалы с публикации?', message:publish?`Выбрано: ${ids.length}. Они сразу появятся на сайте. Если что-то не заполнено, публикация не выполнится.`:action === 'trash' ? `Выбрано: ${ids.length}. Материалы можно будет восстановить в течение 7 дней.` : 'Опубликованные и запланированные материалы станут черновиками. Остальные останутся без изменений.', action:publish?'Выложить':action === 'trash' ? 'В корзину' : 'Снять с публикации', danger:action==='trash', ...(action==='trash'?deletionReferences(ids):{})}))) return false;
   if (!beginMutation('Сохраняю выбранные материалы…')) return false;
   try {
     if(publish)for(const item of content.items.filter(item=>selectedItems.has(item.id)&&item.type==='story'&&item.mediaUrl))await validateStoryVideoDuration(localVideoUrls.get(item.mediaUrl)||imageSource(item.mediaUrl));
@@ -722,7 +744,7 @@ async function runBulk(action) {
     selectedItems.clear();
     selectionMode=false;
     renderList();
-    notice(publish?`Выложено: ${ids.length}.`:'Изменения выбранных материалов сохранены.');
+    notice(pinning ? action==='pin'?'Материалы закреплены.':'Материалы откреплены.' : publish?`Выложено: ${ids.length}.`:'Изменения выбранных материалов сохранены.');
     return true;
   } catch (error) {const message=content.items.filter(item=>selectedItems.has(item.id)).reduce((message,item)=>message.replaceAll(item.id,`«${item.title||'Без названия'}»`),error.message);notice(message, true); return false; }
   finally { endMutation(); }
@@ -1091,6 +1113,7 @@ async function openEditor(id = '', type = 'article', force = false, revision = n
   if (item.status === 'scheduled') $('#publish').textContent = 'Опубликовать сейчас';
   const link = $('#public-link'); link.hidden = item.status !== 'published'; link.href = contentUrl(item);
   $('#list-view').hidden = true;
+  publicationWorkspace.hide();
   $('#editor-view').hidden = false;
   $('#view-title').textContent = id ? item.title || 'Без названия' : 'Новый материал';
   updateTypeFields();
@@ -1199,10 +1222,16 @@ async function persistContent(updated) {
   sha = result.sha;
   renderList();
 }
+function deletionReferences(ids) {
+  const selected=new Set(ids);
+  const sources=new Map();
+  for(const id of ids){const target=content.items.find(item=>item.id===id);if(target)for(const source of findReferences(content.items,target,[location.hostname]))if(!selected.has(source.id))sources.set(source.id,source);}
+  return {references:[...sources.values()].map(item=>({label:`${labels[item.type]}: ${item.title || 'Без названия'} · ${states[item.status]}`,title:item.title||'Без названия',type:item.type,kind:labels[item.type],status:states[item.status],open:()=>item.status==='trashed'?(typeFilter='trash',showList(true)):openEditor(item.id)}))};
+}
 async function removeItem() {
   if (mutationBusy) return;
   const item = content.items.find(record => record.id === currentId);
-  if (!item || item.status === 'trashed' || !(await ask({title:'Переместить в корзину?', message:`«${item.title || 'Без названия'}» можно будет восстановить в течение 7 дней.`, action:'В корзину', danger:true}))) return;
+  if (!item || item.status === 'trashed' || !(await ask({title:'Переместить в корзину?', message:`«${item.title || 'Без названия'}» можно будет восстановить в течение 7 дней.`, action:'В корзину', danger:true, ...deletionReferences([item.id])}))) return;
   const trashedItem = { ...item, status: 'trashed', previousStatus: item.status, deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
   const updated = { version: 1, items: content.items.map(record => record.id === item.id ? trashedItem : record) };
   if (!beginMutation('Перемещаю в корзину…')) return;
@@ -1229,7 +1258,7 @@ async function restoreItem(id) {
 async function deletePermanently(id) {
   if (mutationBusy) return;
   const item = content.items.find(record => record.id === id && record.status === 'trashed');
-  if (!item || !(await ask({title:'Удалить навсегда?', message:`«${item.title || 'Без названия'}» нельзя будет восстановить.`, action:'Удалить навсегда', danger:true}))) return;
+  if (!item || !(await ask({title:'Удалить навсегда?', message:`«${item.title || 'Без названия'}» нельзя будет восстановить.`, action:'Удалить навсегда', danger:true, ...deletionReferences([item.id])}))) return;
   const updated = { version: 1, items: content.items.filter(record => record.id !== id) };
   if (!beginMutation('Удаляю материал…')) return;
   try { await persistContent(updated); notice('Материал удалён навсегда.'); }
@@ -1552,6 +1581,8 @@ $('#bulk-select-all').addEventListener('change', event => {
 $('#bulk-trash').addEventListener('click', () => runBulk('trash'));
 $('#bulk-unpublish').addEventListener('click', () => runBulk('unpublish'));
 $('#bulk-publish').addEventListener('click', () => runBulk('publish'));
+$('#bulk-pin').addEventListener('click', () => runBulk('pin'));
+$('#bulk-unpin').addEventListener('click', () => runBulk('unpin'));
 document.addEventListener('keydown',event=>{
   if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'&&editorOpen()){
     event.preventDefault();
@@ -1724,6 +1755,8 @@ for (const id of ['media-dialog', 'carousel-dialog']) {
     dialog.querySelectorAll('button').forEach(button => { button.disabled = false; });
   });
 }
+
+const publicationWorkspace=initPublicationWorkspace({getContent:()=>content,openEditor,request,persist:persistContent,begin:beginMutation,end:endMutation,notice});
 
 try {
   const session = await request('session');

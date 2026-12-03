@@ -104,7 +104,7 @@ function render() {
   }
   history.replaceState(null, '', url);
   const available = (window.siteContent || []).filter(item => item.status === 'published' && item.type !== 'story' && (category === 'all' || category === 'more' || item.category === category));
-  const items = available.filter(item => (age === 'all' || !item.ages?.length || item.ages.includes(age)) && matchesFormat(item, type)).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+  const items = available.filter(item => (age === 'all' || !item.ages?.length || item.ages.includes(age)) && matchesFormat(item, type)).sort((a, b) => Number(Boolean(b.pinOrder)) - Number(Boolean(a.pinOrder)) || Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   for (const item of items) {
     const card = document.createElement('article'); card.className = 'catalog-card';
     const link = document.createElement('a'); link.href = item.url;

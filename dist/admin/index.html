@@ -16,9 +16,10 @@
   <link rel="stylesheet" href="rich-editor-improvements.css?v=20261127-2">
   <link rel="stylesheet" href="../action-buttons.css">
   <link rel="stylesheet" href="admin-theme.css?v=20261202-no-focus-kicker1">
-  <link rel="stylesheet" href="admin-workspace.css?v=20261203-selection-top1">
+  <link rel="stylesheet" href="admin-workspace.css?v=20261203-simple-pins1">
   <link rel="stylesheet" href="schedule-calendar.css?v=20261203-custom-calendar1">
-  <script src="admin.js?v=20261203-custom-calendar1" type="module"></script>
+  <link rel="stylesheet" href="publication-workspace.css?v=20261203-editorial-design1">
+  <script src="admin.js?v=20261203-editorial-design1" type="module"></script>
 </head>
 <body><!-- page-loader:body --><div class="site-loader" role="status" aria-label="Загрузка страницы"><span class="site-loader-ring" aria-hidden="true"></span></div><!-- /page-loader:body --><div id="admin-loading" class="admin-loading" role="status">Загружаю панель…</div>
   <div id="notice" role="status" aria-live="polite"></div>
@@ -49,6 +50,8 @@
         <button type="button" data-filter="audio">Аудио <span id="count-audio"></span></button>
         <button type="button" data-filter="game">Игры <span id="count-game"></span></button>
         <button type="button" data-filter="trash">Корзина <span id="count-trash"></span></button>
+        <button type="button" data-filter="calendar">Календарь публикаций</button>
+        <button type="button" data-filter="analytics">Статистика</button>
       </nav>
       <div class="sidebar-bottom"><span id="signed-user"></span><button id="logout" type="button">Выйти</button></div>
     </aside>
@@ -59,6 +62,7 @@
         <div class="top-actions"><button id="new-item" class="primary action-button" type="button">Добавить</button></div>
       </header>
 
+      <section id="publication-view" aria-label="Публикации и статистика" hidden></section>
       <section id="list-view" class="list-view" aria-label="Материалы">
         <p id="content-loading" class="editor-save-state" role="status" hidden>Загружаю материалы…</p>
         <div id="content-load-error" class="editor-validation" role="alert" hidden><p id="content-error-message"></p><button id="retry-content" class="secondary action-button" type="button">Повторить загрузку</button></div>
@@ -67,7 +71,7 @@
           <label class="bulk-select-label"><input id="bulk-select-all" type="checkbox" aria-label="Все в списке">Все</label>
           <span id="bulk-count" role="status" aria-live="polite">Выбрано: 0</span>
 
-        </div><div id="bulk-action-bar" class="bulk-action-bar" hidden><div class="bulk-buttons"><button id="bulk-publish" type="button" class="primary action-button" hidden><i class="ph-bold ph-upload-simple" aria-hidden="true"></i>Выложить</button><button id="bulk-unpublish" type="button" class="secondary action-button"><i class="ph-bold ph-eye-slash" aria-hidden="true"></i>Снять с публикации</button><button id="bulk-trash" type="button" class="secondary danger-text action-button"><i class="ph-bold ph-trash" aria-hidden="true"></i>В корзину</button></div></div><div class="selection-toggle"><button id="toggle-selection" class="selection-toggle-button" type="button" aria-pressed="false"><span id="toggle-selection-label">Выбрать</span></button></div></div>
+        </div><div id="bulk-action-bar" class="bulk-action-bar" hidden><div class="bulk-buttons"><button id="bulk-publish" type="button" class="primary action-button" hidden><i class="ph-bold ph-upload-simple" aria-hidden="true"></i>Выложить</button><button id="bulk-pin" type="button" class="secondary action-button" hidden><i class="ph-bold ph-push-pin" aria-hidden="true"></i>Закрепить</button><button id="bulk-unpin" type="button" class="secondary action-button" hidden><i class="ph-bold ph-push-pin-slash" aria-hidden="true"></i>Открепить</button><button id="bulk-unpublish" type="button" class="secondary action-button"><i class="ph-bold ph-eye-slash" aria-hidden="true"></i>Снять с публикации</button><button id="bulk-trash" type="button" class="secondary danger-text action-button"><i class="ph-bold ph-trash" aria-hidden="true"></i>В корзину</button></div></div><div class="selection-toggle"><button id="toggle-selection" class="selection-toggle-button" type="button" aria-pressed="false"><span id="toggle-selection-label">Выбрать</span></button></div></div>
 
         <div id="items-list" class="items-list"></div>
         <p id="empty-list" class="empty-list" hidden>Здесь пока нет материалов.</p>

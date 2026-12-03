@@ -21,6 +21,7 @@ export function duplicateMaterial(item, id, now = new Date().toISOString()) {
   const copy = { ...structuredClone(item), id, slug: '', title: `Копия — ${item.title || 'Без названия'}`.slice(0, 160), status: 'draft', publishedAt: '', scheduledAt: '', unpublishAt: '', updatedAt: now };
   delete copy.deletedAt;
   delete copy.previousStatus;
+  copy.pinOrder = 0;
   return copy;
 }
 
@@ -28,6 +29,10 @@ export function bulkMaterials(content, ids, action, now = new Date().toISOString
   const selected = new Set(ids);
   return { ...content, items: content.items.map(item => {
     if (!selected.has(item.id) || item.status === 'trashed') return item;
+    if (action === 'pin' || action === 'unpin') {
+      const pinOrder = action === 'pin' ? 1 : 0;
+      return Boolean(item.pinOrder) === Boolean(pinOrder) ? item : {...item, pinOrder, updatedAt:now};
+    }
     if (action === 'trash') return { ...item, status: 'trashed', previousStatus: item.status, deletedAt: now, updatedAt: now };
     if (action === 'unpublish' && ['published', 'scheduled'].includes(item.status)) return { ...item, status: 'draft', scheduledAt: '', unpublishAt: '', updatedAt: now };
     if (action === 'publish' && item.status === 'draft') return { ...item, status: 'published', publishedAt: item.publishedAt || now, scheduledAt: '', unpublishAt: '', updatedAt: now };

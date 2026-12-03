@@ -53,6 +53,8 @@
 .stats button>strong { color: inherit; font-size: var(--font-size-small); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; }
 .item-arrow { flex: none; font-size: var(--font-size-body-large); }
 .items-list { gap: var(--space-1); }
+.material-group-heading { display:flex; align-items:center; gap:var(--space-3); margin:var(--space-7) var(--space-5) var(--space-3); font-size:var(--font-size-body); }
+.material-group-heading:first-child { margin-top:0; }
 .list-filters { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: var(--space-3); margin-bottom: var(--space-5); min-width: 0; }
 .list-filters .stats { min-width: 0; max-width: 100%; margin: 0; }
 .list-filters:has(.stats[hidden]):has(#toggle-selection[hidden]) { display: none; }

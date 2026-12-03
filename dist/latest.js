@@ -1,7 +1,7 @@
 const latestGrid = document.querySelector('.latest-grid');
 const contentItems = window.siteContent || [];
 const visibleCards = [
-  ...contentItems.filter(item => item.status === 'published' && item.type !== 'story').sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)),
+  ...contentItems.filter(item => item.status === 'published' && item.type !== 'story').sort((a, b) => Number(Boolean(b.pinOrder)) - Number(Boolean(a.pinOrder)) || Date.parse(b.publishedAt) - Date.parse(a.publishedAt)),
 ];
 
 for (const item of visibleCards) {
