@@ -1,4 +1,4 @@
-import { initUI, syncSelects, ask } from './ui.js?v=20261203-character-count2';
+import { initUI, syncSelects, ask } from './ui.js?v=20261203-activity1';
 import { syncWorkspaceSummary, createSelectionBox } from './workspace-ui.js?v=20261203-character-count2';
 import { createEditorHistory } from './editor-history.js?v=20261202-editor-tools1';
 import { renderStoryPreview } from './story-preview.js?v=20261202-no-focus-kicker1';
@@ -16,7 +16,8 @@ import { initCartoonEditor } from './cartoon-editor.js?v=20261202-admin-ux1';
 import { renderCartoonPage } from '../cartoon-page.js?v=20261201-cartoon-back1';
 import { initPlaylistPlayer } from '../playlist-player.js?v=20261201-cartoon-current-hidden1';
 import { formatAdminDate, scheduleInput, scheduleDate, duplicateMaterial, bulkMaterials } from './material-actions.js?v=20261203-simple-pins1';
-import {initPublicationWorkspace} from './publication-workspace.js?v=20261203-analytics-clean1';
+import {initPublicationWorkspace} from './publication-workspace.js?v=20261203-statistics-ui1';
+import {initActivityView} from './activity-view.js?v=20261203-activity1';
 import {findReferences} from './material-references.js';
 
 const apiUrl = '/api/admin';
@@ -28,6 +29,13 @@ let selectionMode = false;
 let selectionAnchor = '';
 let visibleItemIds = [];
 const contentForm = $('#content-form');
+const revisionBar = document.createElement('div'); revisionBar.className = 'revision-preview-bar'; revisionBar.hidden = true;
+const revisionBarLabel = document.createElement('strong');
+const revisionCurrent = document.createElement('button'); revisionCurrent.type = 'button'; revisionCurrent.className = 'secondary action-button'; revisionCurrent.textContent = 'Вернуться к текущей';
+const revisionRestore = document.createElement('button'); revisionRestore.type = 'button'; revisionRestore.className = 'primary action-button'; revisionRestore.textContent = 'Восстановить эту версию';
+revisionBar.append(revisionBarLabel, revisionCurrent, revisionRestore);
+document.querySelector('.editor-head').after(revisionBar);
+let previewedRevision = null;
 const bubbleImageField = document.createElement('input');
 bubbleImageField.type = 'hidden'; bubbleImageField.name = 'bubbleImage'; contentForm.append(bubbleImageField);
 const bubbleTools = document.createElement('div'); bubbleTools.className = 'story-bubble-tools';
@@ -91,7 +99,7 @@ async function autoSaveDraft() {
   const index = updated.items.findIndex(record => record.id === item.id);
   if (index < 0) updated.items.push(item); else updated.items[index] = item;
   $('#editor-save-state').textContent = 'Сохраняю черновик…';
-  autoSaveRequest = request('save',{content:updated,sha});
+  autoSaveRequest = request('save',{content:updated,sha,mode:'autosave'});
   try {
     const result = await autoSaveRequest;
     content = result.content || updated; sha = result.sha;
@@ -149,7 +157,7 @@ const cartoonEditor = initCartoonEditor($('#cartoon-editor'), {
 });
 let listScrollY = 0;
 let loadingContent = false;
-const filterTitles = { all: 'Все материалы', article: 'Статьи', story: 'Сторис', video: 'Видео', playlist: 'Плейлисты', cartoon: 'Мультфильмы', audio: 'Аудио', game: 'Игры', trash: 'Корзина', calendar:'Календарь публикаций', analytics:'Статистика' };
+const filterTitles = { all: 'Все материалы', article: 'Статьи', story: 'Сторис', video: 'Видео', playlist: 'Плейлисты', cartoon: 'Мультфильмы', audio: 'Аудио', game: 'Игры', trash: 'Корзина', calendar:'Календарь публикаций', analytics:'Статистика', activity:'Журнал действий' };
 
 function editorOpen() { return !$('#app-view').hidden && !$('#editor-view').hidden; }
 function editorSnapshot() {
@@ -217,6 +225,9 @@ function endMutation() {
 }
 async function showList(force = false, keepNotice = false) {
   if (!force && !(await allowNavigation())) return;
+  previewedRevision = null;
+  revisionBar.hidden = true;
+  contentForm.inert = false;
   clearTimeout(autoSaveTimer);
   if (!keepNotice) { clearTimeout(noticeTimer); $('#notice').classList.remove('show', 'error'); }
   const focusId = currentId;
@@ -782,9 +793,9 @@ function renderList() {
   navCount('#count-all',content.items.filter(item => item.status !== 'trashed').length);
   navCount('#count-trash',content.items.filter(item => item.status === 'trashed').length);
   updateBulkState();
-  const special=['calendar','analytics'].includes(typeFilter);
+  const special=['calendar','analytics','activity'].includes(typeFilter);
   $('#list-view').hidden=special || editorOpen();
-  if(!editorOpen())publicationWorkspace.render(typeFilter);
+  if(!editorOpen()){publicationWorkspace.render(typeFilter);activityView.render(typeFilter);}
   if(special)$('#new-item').hidden=true;
 }
 function selectItem(id, event, checked=!selectedItems.has(id)) {
@@ -859,29 +870,54 @@ async function showRevisionHistory() {
     const result = await request('history', undefined, {id});
     if (!dialog.open || currentId !== id) return;
     list.replaceChildren();
-    if (!result.revisions.length) message('Предыдущих версий пока нет. Они появятся после следующего сохранения.');
+    const currentItem = content.items.find(item => item.id === id);
+    const currentEntry = document.createElement('section'); currentEntry.className = 'revision-entry revision-entry-current';
+    const currentIcon = document.createElement('i'); currentIcon.className = 'revision-icon ph-bold ph-check-circle'; currentIcon.setAttribute('aria-hidden','true');
+    const currentCopy = document.createElement('div'); currentCopy.className = 'revision-copy';
+    const currentName = document.createElement('strong'); currentName.textContent = 'Текущая версия';
+    const currentTitle = document.createElement('span'); currentTitle.textContent = currentItem?.title || 'Без названия';
+    const currentDate = document.createElement('p'); currentDate.textContent = currentItem?.updatedAt ? `${formatAdminDate(currentItem.updatedAt)} МСК` : '';
+    currentCopy.append(currentName,currentTitle,currentDate);
+    const openCurrent = document.createElement('button'); openCurrent.type = 'button'; openCurrent.className = 'secondary action-button'; openCurrent.textContent = 'Открыть';
+    openCurrent.addEventListener('click', async () => { dialog.close(); if (await allowNavigation()) await openEditor(id, 'article', true, content.items.find(item => item.id === id)); });
+    currentEntry.append(currentIcon,currentCopy,openCurrent); list.append(currentEntry);
+    if (!result.revisions.length) { const empty=document.createElement('p'); empty.className='muted'; empty.textContent='Предыдущих версий пока нет.'; list.append(empty); }
     for (const revision of result.revisions) {
       const entry = document.createElement('section'); entry.className = 'revision-entry';
       const date = document.createElement('strong'); date.textContent = `${formatAdminDate(revision.savedAt)} МСК`;
       const title = document.createElement('span'); title.textContent = revision.item.title || 'Без названия';
       const description = document.createElement('p'); description.textContent = revision.item.description || '';
-      const restore = document.createElement('button'); restore.type = 'button'; restore.className = 'secondary action-button'; restore.textContent = 'Открыть';restore.setAttribute('aria-label',`Открыть версию от ${formatAdminDate(revision.savedAt)}`);
-      restore.addEventListener('click', async () => {
+      const inspect = document.createElement('button'); inspect.type = 'button'; inspect.className = 'secondary action-button'; inspect.textContent = 'Посмотреть'; inspect.setAttribute('aria-label',`Посмотреть версию от ${formatAdminDate(revision.savedAt)}`);
+      inspect.addEventListener('click', async () => {
         dialog.close();
         if (!(await allowNavigation())) return;
-        await openEditor(id, 'article', true);
-        const baseline = savedEditorSnapshot;
         await openEditor(id, 'article', true, revision.item);
-        savedEditorSnapshot = baseline;
-        updateSaveState();
-        notice('Предыдущая версия открыта. Проверьте её и сохраните материал.');
+        previewedRevision = structuredClone(revision.item);
+        revisionBarLabel.textContent = `Версия от ${formatAdminDate(revision.savedAt)} МСК · просмотр`;
+        revisionBar.hidden = false;
+        contentForm.inert = true;
+        revisionCurrent.focus({preventScroll:true});
       });
       const icon=document.createElement('i');icon.className='revision-icon ph-bold ph-clock-counter-clockwise';icon.setAttribute('aria-hidden','true');
       const copy=document.createElement('div');copy.className='revision-copy';copy.append(date,title,description);
-      entry.append(icon,copy,restore); list.append(entry);
+      entry.append(icon,copy,inspect); list.append(entry);
     }
   } catch (error) { if (dialog.open) message(error.message,'warning-circle'); }
 }
+revisionCurrent.addEventListener('click', () => { if (currentId) openEditor(currentId, 'article', true, content.items.find(item => item.id === currentId)); });
+revisionRestore.addEventListener('click', async () => {
+  if (!previewedRevision || !currentId || mutationBusy) return;
+  const id = currentId;
+  const current = content.items.find(item => item.id === id);
+  if (!current || !beginMutation('Восстанавливаю версию…', {notify:false})) return;
+  try {
+    const restored = {...structuredClone(current),...structuredClone(previewedRevision),id,slug:current.slug,status:current.status,pinOrder:current.pinOrder,publishedAt:current.publishedAt,scheduledAt:current.scheduledAt,unpublishAt:current.unpublishAt,updatedAt:new Date().toISOString()};
+    await persistContent({...content,items:content.items.map(item => item.id === id ? restored : item)});
+    await openEditor(id, 'article', true, content.items.find(item => item.id === id));
+    notice('Версия восстановлена и сохранена как новая. Предыдущая текущая версия осталась в истории.');
+  } catch (error) { notice(error.message,true); }
+  finally { endMutation(); }
+});
 function updateTypeFields() {
   const type = contentForm.elements.type.value;
   contentForm.querySelectorAll('[data-for]').forEach(field => { field.hidden = !field.dataset.for.split(' ').includes(type); });
@@ -1152,6 +1188,9 @@ function updatePreview() {
 async function openEditor(id = '', type = 'article', force = false, revision = null) {
   if (!id && type === 'game') return;
   if (!force && !(await allowNavigation())) return;
+  previewedRevision = null;
+  revisionBar.hidden = true;
+  contentForm.inert = false;
   if (!force) { clearTimeout(noticeTimer); $('#notice').classList.remove('show', 'error'); }
   if (!editorOpen()) listScrollY = window.scrollY;
   const disclosureState=new Map(['editor-metadata','editor-appearance'].map(id=>[id,$(`#${id}`).open]));
@@ -1162,7 +1201,7 @@ async function openEditor(id = '', type = 'article', force = false, revision = n
   previewMode = force ? previewMode : 'card';
   const liveItem = content.items.find(record => record.id === id) || { type, status: 'draft', ages: [] };
   const sourceItem = revision ? { ...revision, id, slug: liveItem.slug, status: liveItem.status, publishedAt: liveItem.publishedAt, scheduledAt: liveItem.scheduledAt, unpublishAt: liveItem.unpublishAt } : liveItem;
-  const item = recoverDraftBackup(id, sourceItem);
+  const item = revision ? sourceItem : recoverDraftBackup(id, sourceItem);
   pendingDraftId = id || item.id || `item-${crypto.randomUUID()}`;
   contentForm.reset();
   for (const key of ['type', 'category', 'title', 'description', 'image', 'bubbleImage', 'imageAlt', 'label', 'cardType', 'cardStatus', 'body', 'mediaUrl', 'gameUrl', 'linkedId']) {
@@ -1207,6 +1246,7 @@ async function openEditor(id = '', type = 'article', force = false, revision = n
   const link = $('#public-link'); link.hidden = item.status !== 'published'; link.href = contentUrl(item);
   $('#list-view').hidden = true;
   publicationWorkspace.hide();
+  activityView.hide();
   $('#editor-view').hidden = false;
   $('#view-title').textContent = id ? item.title || 'Без названия' : 'Новый материал';
   updateTypeFields();
@@ -1276,6 +1316,7 @@ function validateItem(item) {
   return null;
 }
 async function save(status) {
+  if (previewedRevision) return;
   clearTimeout(autoSaveTimer);
   if (autoSaveRequest) await autoSaveRequest.catch(() => {});
   if (!tagsControl.commit()) { showFormError({field:'tags', message:tagsControl.error}); return; }
@@ -1723,7 +1764,7 @@ $('#bulk-unpin').addEventListener('click', () => runBulk('unpin'));
 document.addEventListener('keydown',event=>{
   if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'&&editorOpen()){
     event.preventDefault();
-    if(document.querySelector('dialog[open], [popover]:popover-open')||mutationBusy)return;
+    if(document.querySelector('dialog[open], [popover]:popover-open')||mutationBusy||previewedRevision)return;
     const status=content.items.find(item=>item.id===currentId)?.status;
     save(status==='published'?'published':status==='scheduled'?'scheduled':'draft');
   }
@@ -1898,6 +1939,7 @@ for (const id of ['media-dialog', 'carousel-dialog']) {
 }
 
 const publicationWorkspace=initPublicationWorkspace({getContent:()=>content,openEditor,request,persist:persistContent,begin:beginMutation,end:endMutation,notice});
+const activityView=initActivityView({request});
 
 try {
   const session = await request('session');

@@ -90,6 +90,13 @@
 .revision-entry { padding: var(--space-5); border-radius: var(--radius-control); background: var(--color-surface-control); overflow-wrap: anywhere; }
 .revision-entry p { margin: 0; font-size: var(--font-size-small); color: var(--color-text-muted); }
 .revision-entry button { justify-self: start; }
+.revision-entry-current { background:var(--color-accent-soft); }
+.revision-entry-current .revision-icon { color:var(--color-accent); }
+.revision-preview-bar { display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-3);padding:var(--space-5);border-radius:var(--radius-control);background:var(--color-accent-soft); }
+.revision-preview-bar[hidden] { display:none; }
+.revision-preview-bar strong { flex:1;min-width:0;font-size:var(--font-size-small); }
+#editor-view:has(.revision-preview-bar:not([hidden])) .editor-actions,
+#editor-view:has(.revision-preview-bar:not([hidden])) #editor-more { display:none; }
 #editor-schedule button { justify-self: start; }
 .selection-box { position: relative; display: inline-grid; place-items: center; flex: none; width: var(--space-9); height: var(--space-9); }
 .selection-box input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; appearance: none; border: 0; border-radius: var(--space-1); background: color-mix(in srgb,var(--color-surface-control),color-mix(in srgb,var(--color-text-muted),var(--color-surface-control))); cursor: pointer; }

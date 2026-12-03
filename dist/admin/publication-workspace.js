@@ -6,7 +6,7 @@ const today = () => day(scheduleInput(new Date().toISOString()).slice(0,10));
 const dateLabel = date => new Intl.DateTimeFormat('ru-RU',{timeZone:'UTC',day:'numeric',month:'long'}).format(date);
 export function initPublicationWorkspace({getContent, openEditor, request, persist, begin, end, notice}) {
   const root = document.querySelector('#publication-view');
-  let mode = 'month', anchor = today(), period = 30, generation = 0;
+  let mode = 'month', anchor = today(), period = 30, metric = 'views', search = '', generation = 0;
   const button = (text, action, className = 'secondary action-button') => {
     const node = document.createElement('button'); node.type='button'; node.className=className; node.textContent=text; node.addEventListener('click',action); return node;
   };
@@ -96,20 +96,43 @@ export function initPublicationWorkspace({getContent, openEditor, request, persi
       for(const [date,items] of Object.entries(data.days||{}))if(date>=dayKey(cutoff))for(const [id,values]of Object.entries(items)){
         const count=counts.get(id)||{views:0,videoStarts:0,storyClicks:0};for(const metric of metrics)count[metric]+=values[metric]||0;counts.set(id,count);
       }
-      status.classList.add('analytics-note');status.textContent='События за выбранный период по Москве.';
-      const table=document.createElement('table');table.className='analytics-table';
-      const head=table.createTHead().insertRow();for(const name of ['Материал','Просмотры','Запуски видео','Переходы из сторис']){const th=document.createElement('th');th.scope='col';th.textContent=name;head.append(th);}
-      const body=table.createTBody();
+      status.classList.add('analytics-note');status.textContent=`${dateLabel(cutoff)} — ${dateLabel(today())} · Москва`;
       const totals={views:0,videoStarts:0,storyClicks:0};for(const values of counts.values())for(const metric of metrics)totals[metric]+=values[metric];
-      const labels=['Просмотры','Запуски видео','Переходы из сторис'];
+      const labels={views:'Просмотры',videoStarts:'Запуски видео',storyClicks:'Переходы из сторис'};
+      const typeLabels={article:'Статья',story:'Сторис',video:'Видео',playlist:'Плейлист',cartoon:'Мультфильм',audio:'Аудио',game:'Игра'};
       const summary=document.createElement('div');summary.className='analytics-summary';
-      metrics.forEach((metric,index)=>{const card=document.createElement('div'),value=document.createElement('strong'),caption=document.createElement('span');value.textContent=totals[metric].toLocaleString('ru-RU');caption.textContent=labels[index];card.append(value,caption);summary.append(card);});
-      status.after(summary);
-      const addRow=(name,values,item)=>{const row=body.insertRow();const label=row.insertCell();if(item&&item.status!=='trashed')label.append(button(name,()=>openEditor(item.id),'text-button action-button'));else label.textContent=name;metrics.forEach((metric,index)=>{const cell=row.insertCell();cell.dataset.label=['Просмотры','Запуски','Переходы'][index];cell.textContent=(values?.[metric]||0).toLocaleString('ru-RU');});};
+      const listHeading=document.createElement('div');listHeading.className='analytics-list-heading';
+      const listTitle=document.createElement('h2');listTitle.className='publication-title';
+      const listCount=document.createElement('span');listCount.className='muted';listHeading.append(listTitle,listCount);
+      const searchControls=document.createElement('div');searchControls.className='list-controls analytics-search';
+      const searchLabel=document.createElement('label');searchLabel.className='search-label';
+      const searchDescription=document.createElement('span');searchDescription.className='sr-only';searchDescription.textContent='Поиск материала в статистике';
+      const searchInput=document.createElement('input');searchInput.type='search';searchInput.placeholder='Поиск по названию';searchInput.value=search;searchLabel.append(searchDescription,searchInput);searchControls.append(searchLabel);
+      const list=document.createElement('div');list.className='analytics-list';
+      const empty=document.createElement('p');empty.className='analytics-empty';empty.hidden=true;
       const items=new Map(getContent().items.map(item=>[item.id,item]));
-      const ids=new Set([...getContent().items.filter(item=>item.status!=='draft'&&item.status!=='scheduled').map(item=>item.id),...counts.keys()]);
-      for(const id of [...ids].sort((a,b)=>(counts.get(b)?.views||0)-(counts.get(a)?.views||0))){const item=items.get(id);addRow(item?.title||`Удалённый материал (${id})`,counts.get(id),item);}
-      const scroll=document.createElement('div');scroll.className='publication-scroll';scroll.append(table);root.append(scroll);
+      const renderList=()=>{
+        summary.querySelectorAll('button').forEach(control=>control.setAttribute('aria-pressed',String(control.dataset.metric===metric)));
+        listTitle.textContent=labels[metric];
+        const query=search.trim().toLocaleLowerCase('ru-RU');
+        const rows=[...counts.entries()].filter(([,values])=>values[metric]>0).map(([id,values])=>({id,values,item:items.get(id)}))
+          .filter(({id,item})=>(item?.title||`Удалённый материал (${id})`).toLocaleLowerCase('ru-RU').includes(query))
+          .sort((a,b)=>b.values[metric]-a.values[metric]||(a.item?.title||a.id).localeCompare(b.item?.title||b.id,'ru-RU'));
+        listCount.textContent=`Материалов: ${rows.length}`;list.replaceChildren();
+        for(const {id,values,item} of rows){
+          const row=document.createElement(item&&item.status!=='trashed'?'button':'div');row.className='analytics-entry';
+          if(row.tagName==='BUTTON'){row.type='button';row.addEventListener('click',()=>openEditor(id));}
+          const copy=document.createElement('span');copy.className='analytics-entry-copy';
+          const name=document.createElement('strong');name.textContent=item?.title||`Удалённый материал (${id})`;
+          const kind=document.createElement('small');kind.textContent=item?`${typeLabels[item.type]||'Материал'}${item.status==='trashed'?' · в корзине':''}`:'Материал удалён';copy.append(name,kind);
+          const value=document.createElement('strong');value.className='analytics-entry-value';value.textContent=values[metric].toLocaleString('ru-RU');
+          row.append(copy,value);if(row.tagName==='BUTTON')row.insertAdjacentHTML('beforeend','<i class="ph-bold ph-caret-right" aria-hidden="true"></i>');list.append(row);
+        }
+        empty.hidden=rows.length>0;empty.textContent=query?'По вашему запросу событий нет.':'За этот период событий нет.';
+      };
+      metrics.forEach(key=>{const card=button('',()=>{metric=key;renderList();},'analytics-metric');card.dataset.metric=key;const value=document.createElement('strong'),caption=document.createElement('span');value.textContent=totals[key].toLocaleString('ru-RU');caption.textContent=labels[key];card.append(value,caption);summary.append(card);});
+      searchInput.addEventListener('input',()=>{search=searchInput.value;renderList();});
+      status.after(summary,listHeading,searchControls,list,empty);renderList();
     }catch(error){if(current!==generation)return;status.textContent=error.message;root.append(button('Повторить',statistics));}
   }
   return {render(view){generation++;root.hidden=!['calendar','analytics'].includes(view);if(!root.hidden)(view==='calendar'?calendar():statistics());},hide(){generation++;root.hidden=true;}};

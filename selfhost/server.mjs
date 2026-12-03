@@ -1,6 +1,6 @@
 import {createServer} from 'node:http';
 import {createHash, createHmac, randomUUID, timingSafeEqual} from 'node:crypto';
-import {readFile, writeFile, mkdir, rename, unlink} from 'node:fs/promises';
+import {readFile, writeFile, appendFile, mkdir, rename, unlink} from 'node:fs/promises';
 import {join, dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFile} from 'node:child_process';
@@ -8,12 +8,14 @@ import {promisify} from 'node:util';
 import {fetchImage, validImageBytes, validate, assertNoNewGames} from '../api/admin.js';
 import {applySchedule, updateRevisions} from '../content/material-lifecycle.mjs';
 import {recordEvent} from '../content/analytics.mjs';
+import {materialActions} from '../content/activity-log.mjs';
 import {findReferences} from '../dist/admin/material-references.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = resolve(process.env.KIDSPAGE_DATA_DIR || join(root, 'site-data'));
 const contentFile = resolve(process.env.CONTENT_FILE || join(dataDir, 'content.json'));
 const historyFile = join(dirname(contentFile), 'revisions.json');
+const activityFile = join(dirname(contentFile), 'activity.jsonl');
 const uploadDir = join(dataDir, 'assets', 'uploads');
 const port = Number(process.env.PORT || 3000);
 const cookieName = 'childpage_admin';
@@ -123,7 +125,7 @@ async function readRevisions() {
   try { return JSON.parse(await readFile(historyFile, 'utf8')); }
   catch (error) { if (error.code === 'ENOENT') return {}; throw error; }
 }
-async function persist(updated, previous) {
+async function persist(updated, previous, actor = 'Система', options = {}) {
   const history = await readRevisions();
   const revisions = updateRevisions(await validate(previous.content), updated, history);
   const bytes = Buffer.from(JSON.stringify(updated, null, 2) + '\n');
@@ -137,6 +139,8 @@ async function persist(updated, previous) {
     await build().catch(() => {});
     throw error;
   }
+  const entries = materialActions(previous.content, updated, actor, new Date().toISOString(), options);
+  if (entries.length) await appendFile(activityFile, entries.map(entry => JSON.stringify(entry) + '\n').join(''), {mode:0o600});
   return {sha:createHash('sha1').update(bytes).digest('hex'), content:updated};
 }
 async function runSchedule() {
@@ -215,6 +219,14 @@ async function handler(req, res) {
       const {content,sha} = await locked(currentContent);
       return json(res, 200, {content,sha});
     }
+    if (action === 'activity' && req.method === 'GET') {
+      const kind = String(url.searchParams.get('kind') || '');
+      const query = String(url.searchParams.get('q') || '').trim().toLocaleLowerCase('ru').slice(0,160);
+      const offset = Math.max(0, Number.parseInt(url.searchParams.get('offset') || '0', 10) || 0);
+      const raw = await readFile(activityFile, 'utf8').catch(error => { if (error.code === 'ENOENT') return ''; throw error; });
+      const entries = raw.trim() ? raw.trim().split('\n').map(line => JSON.parse(line)).reverse().filter(entry => (!kind || entry.kind === kind) && (!query || entry.title.toLocaleLowerCase('ru').includes(query))) : [];
+      return json(res, 200, {entries:entries.slice(offset,offset+100),total:entries.length});
+    }
     if (action === 'history' && req.method === 'GET') {
       const id = url.searchParams.get('id');
       return json(res, 200, await locked(async () => {
@@ -233,7 +245,7 @@ async function handler(req, res) {
         const previous = await currentContent();
         if (input.sha !== previous.sha) throw Object.assign(new Error('Материалы изменились в другой вкладке. Обновите список и повторите правку.'), {status:409});
         assertNoNewGames(updated, previous.content);
-        return persist(updated, previous);
+        return persist(updated, previous, session.user, {autosave:input.mode === 'autosave'});
       }));
     }
     if (action === 'upload' && req.method === 'POST') {

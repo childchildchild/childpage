@@ -16,10 +16,11 @@
   <link rel="stylesheet" href="rich-editor-improvements.css?v=20261127-2">
   <link rel="stylesheet" href="../action-buttons.css">
   <link rel="stylesheet" href="admin-theme.css?v=20261202-no-focus-kicker1">
-  <link rel="stylesheet" href="admin-workspace.css?v=20261203-long-titles1">
+  <link rel="stylesheet" href="admin-workspace.css?v=20261203-revision-history1">
   <link rel="stylesheet" href="schedule-calendar.css?v=20261203-custom-calendar1">
-  <link rel="stylesheet" href="publication-workspace.css?v=20261203-hidden-day-scrollbar1">
-  <script src="admin.js?v=20261203-zoom-control1" type="module"></script>
+  <link rel="stylesheet" href="publication-workspace.css?v=20261203-statistics-ui1">
+  <link rel="stylesheet" href="activity-view.css?v=20261203-activity1">
+  <script src="admin.js?v=20261203-activity1" type="module"></script>
 </head>
 <body><!-- page-loader:body --><div class="site-loader" role="status" aria-label="Загрузка страницы"><span class="site-loader-ring" aria-hidden="true"></span></div><!-- /page-loader:body --><div id="admin-loading" class="admin-loading" role="status">Загружаю панель…</div>
   <div id="notice" role="status" aria-live="polite"></div>
@@ -52,6 +53,7 @@
         <button type="button" data-filter="trash">Корзина <span id="count-trash"></span></button>
         <button type="button" data-filter="calendar">Календарь публикаций</button>
         <button type="button" data-filter="analytics">Статистика</button>
+        <button type="button" data-filter="activity">Журнал действий</button>
       </nav>
       <div class="sidebar-bottom"><span id="signed-user"></span><button id="logout" type="button">Выйти</button></div>
     </aside>
@@ -63,6 +65,7 @@
       </header>
 
       <section id="publication-view" aria-label="Публикации и статистика" hidden></section>
+      <section id="activity-view" aria-label="Журнал действий" hidden></section>
       <section id="list-view" class="list-view" aria-label="Материалы">
         <p id="content-loading" class="editor-save-state" role="status" hidden>Загружаю материалы…</p>
         <div id="content-load-error" class="editor-validation" role="alert" hidden><p id="content-error-message"></p><button id="retry-content" class="secondary action-button" type="button">Повторить загрузку</button></div>
@@ -158,6 +161,6 @@
   </dialog>
 <dialog id="action-dialog" aria-labelledby="action-dialog-title"><form method="dialog"><h2 id="action-dialog-title"></h2><p></p><label class="dialog-input" hidden>HTTPS-ссылка<input type="url" placeholder="https://…"></label><div class="dialog-actions"><button class="secondary action-button" value="cancel" formnovalidate>Отмена</button><button class="primary action-button" value="accept">Продолжить</button></div></form></dialog>
   <dialog id="preview-dialog" aria-labelledby="preview-dialog-title"><header class="preview-dialog-header"><h2 id="preview-dialog-title">Предпросмотр материала</h2><button id="close-preview" class="text-button action-button" type="button" aria-label="Закрыть предпросмотр"></button></header></dialog>
-  <dialog id="revision-dialog" aria-labelledby="revision-title"><form method="dialog" class="media-dialog-form"><header class="preview-dialog-header"><h2 id="revision-title">История версий</h2><button type="button" class="dialog-close text-button action-button" aria-label="Закрыть" data-close-dialog><i class="ph-bold ph-x" aria-hidden="true"></i></button></header><p>Три предыдущие версии. Выбранная откроется в редакторе — её нужно сохранить.</p><div id="revision-list" class="revision-list" role="status" aria-live="polite"></div></form></dialog>
+  <dialog id="revision-dialog" aria-labelledby="revision-title"><form method="dialog" class="media-dialog-form"><header class="preview-dialog-header"><h2 id="revision-title">История версий</h2><button type="button" class="dialog-close text-button action-button" aria-label="Закрыть" data-close-dialog><i class="ph-bold ph-x" aria-hidden="true"></i></button></header><p>Выберите версию, чтобы посмотреть её содержимое. Восстановление сохранит её как новую версию.</p><div id="revision-list" class="revision-list" role="status" aria-live="polite"></div></form></dialog>
 </body>
 </html>
