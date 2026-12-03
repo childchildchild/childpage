@@ -15,9 +15,12 @@
 .activity-diff-dialog .preview-dialog-header { padding:0; }
 .activity-diff-dialog h2 { min-width:0; overflow-wrap:anywhere; font-size:var(--font-size-title-small); }
 .activity-diff-meta { margin:var(--space-5) 0; color:var(--color-text-muted); font-size:var(--font-size-small); }
+.activity-change-list { display:grid; gap:var(--space-5); }
+.activity-change { min-width:0; padding:var(--space-7); border-radius:var(--radius-control); background:var(--color-surface); }
+.activity-change h3 { margin:0 0 var(--space-5); font-size:var(--font-size-body); font-weight:var(--font-weight-semibold); }
 .activity-comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-5); }
-.activity-comparison>section { min-width:0; padding:var(--space-7); border-radius:var(--radius-control); background:var(--color-surface); }
-.activity-comparison h3 { margin:0 0 var(--space-5); font-size:var(--font-size-body); }
+.activity-comparison>div { min-width:0; padding:var(--space-5); border-radius:var(--radius-control); background:var(--color-white); }
+.activity-comparison h4 { margin:0 0 var(--space-3); color:var(--color-text-muted); font-size:var(--font-size-small); font-weight:var(--font-weight-medium); }
 .activity-comparison pre { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font:var(--font-weight-regular) var(--font-size-small) var(--font-family-body); }
 .activity-comparison mark { border-radius:var(--radius-control); background:var(--color-accent-soft); color:var(--color-text); }
 @media(max-width:680px) { .activity-controls { grid-template-columns:minmax(0,1fr) auto; }.activity-controls input { grid-column:1/-1; } }

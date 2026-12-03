@@ -7,13 +7,17 @@ test('records material lifecycle actions with actor and original title', () => {
   const item=(status,title='Article')=>({id:'one',type:'article',title,status});
   const action=(before,after)=>materialActions({items:before},{items:after},'editor',at);
   assert.deepEqual(action([],[item('draft')]).map(entry=>entry.kind),['created']);
+  assert.ok(action([],[item('draft')])[0].changes.some(change=>change.key==='title'&&change.after==='Article'));
   assert.deepEqual(action([item('draft')],[item('published')]).map(entry=>entry.kind),['published']);
+  assert.ok(action([item('draft')],[item('published')])[0].changes.some(change=>change.key==='status'&&change.after==='На сайте'));
   assert.deepEqual(action([item('published')],[item('draft')]).map(entry=>entry.kind),['hidden']);
   assert.deepEqual(action([item('draft')],[item('trashed')]).map(entry=>entry.kind),['deleted']);
   assert.deepEqual(action([item('trashed')],[item('draft')]).map(entry=>entry.kind),['restored']);
   assert.deepEqual(action([item('draft')],[item('draft','Revised')]).map(entry=>entry.kind),['changed']);
-  assert.deepEqual(action([item('trashed','Before deletion')],[]),[{at,actor:'editor',kind:'deleted',materialId:'one',materialType:'article',title:'Before deletion'}]);
-  assert.deepEqual(materialActions({items:[item('draft')]},{items:[item('draft','Typing')]},'editor',at,{autosave:true}),[]);
+  const removed=action([item('trashed','Before deletion')],[]);
+  assert.equal(removed[0].kind,'deleted');
+  assert.ok(removed[0].changes.some(change=>change.key==='title'&&change.before==='Before deletion'));
+  assert.deepEqual(materialActions({items:[item('draft')]},{items:[item('draft','Typing')]},'editor',at,{autosave:true}).map(entry=>entry.kind),['changed']);
 });
 
 test('records pin actions and article text before and after editing',()=>{
@@ -21,10 +25,31 @@ test('records pin actions and article text before and after editing',()=>{
   const after={...before,pinOrder:1,bodyBlocks:[{type:'paragraph',runs:[{text:'Новый текст'}]}]};
   const actions=materialActions({items:[before]},{items:[after]},'editor','2026-12-03T10:00:00Z');
   assert.deepEqual(actions.map(action=>action.kind),['pinned','changed']);
-  assert.equal(actions[1].beforeText,'Старый текст');
-  assert.equal(actions[1].afterText,'Новый текст');
+  const text=actions[1].changes.find(change=>change.key==='bodyBlocks');
+  assert.match(text.before,/Старый текст/);
+  assert.match(text.after,/Новый текст/);
   assert.deepEqual(materialActions({items:[after]},{items:[{...after,pinOrder:0}]},'editor').map(action=>action.kind),['unpinned']);
   const autosave=materialActions({items:[before]},{items:[{...before,bodyBlocks:after.bodyBlocks}]},'editor',undefined,{autosave:true});
   assert.equal(autosave[0].kind,'changed');
-  assert.equal(autosave[0].afterText,'Новый текст');
+  assert.match(autosave[0].changes[0].after,/Новый текст/);
+});
+
+test('shows every edited field across all material types',()=>{
+  const samples=[
+    {type:'article',before:{bodyBlocks:[{type:'paragraph',runs:[{text:'До'}]}]},after:{bodyBlocks:[{type:'paragraph',runs:[{text:'После',marks:['bold'],href:'https://example.com'}]}]}},
+    {type:'story',before:{image:'assets/old.jpg',linkedId:'article-one'},after:{image:'assets/new.jpg',linkedId:'video-one'}},
+    {type:'video',before:{mediaUrl:'assets/old.mp4'},after:{mediaUrl:'assets/new.mp4'}},
+    {type:'cartoon',before:{episodes:[{id:'one',title:'Первая',mediaUrl:'assets/old.mp4'}]},after:{episodes:[{id:'one',title:'Новая',mediaUrl:'assets/new.mp4'}]}},
+    {type:'playlist',before:{episodeIds:['video-one']},after:{episodeIds:['video-two']}},
+    {type:'audio',before:{mediaUrl:'assets/old.mp3'},after:{mediaUrl:'assets/new.mp3'}},
+    {type:'game',before:{ages:['4-12'],gameUrl:'assets/games/old'},after:{ages:['0-3','4-12'],gameUrl:'assets/games/new'}},
+  ];
+  for(const sample of samples){
+    const base={id:`test-${sample.type}`,type:sample.type,status:'draft',title:'Материал',...sample.before};
+    const updated={...base,...sample.after};
+    const [entry]=materialActions({items:[base]},{items:[updated]},'editor');
+    assert.equal(entry.kind,'changed');
+    assert.deepEqual(entry.changes.map(change=>change.key),Object.keys(sample.after));
+    assert.ok(entry.changes.every(change=>change.before!==change.after));
+  }
 });

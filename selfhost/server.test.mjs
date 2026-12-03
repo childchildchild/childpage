@@ -65,8 +65,13 @@ try {
   await saveContent(bulkMaterials(live.content, ['test-copy',source.id], 'unpin'));
   assert.equal(live.content.items.find(item=>item.id===source.id).pinOrder,0);
   const activity = await (await fetch(`${base}?action=activity`,{headers:{Cookie:cookie}})).json();
-  assert.ok(activity.entries.some(entry=>entry.kind==='pinned'&&entry.materialId===source.id));
+  assert.ok(activity.entries.some(entry=>entry.kind==='pinned'&&entry.materialId===source.id&&entry.changes?.some(change=>change.key==='pinOrder')));
   assert.ok(activity.entries.some(entry=>entry.kind==='unpinned'&&entry.materialId===source.id));
+  assert.ok(activity.entries.some(entry=>entry.kind==='changed'&&entry.materialId==='test-copy'&&entry.changes?.some(change=>change.key==='title'&&change.after==='Version 4')));
+  const game = live.content.items.find(item=>item.type==='game');
+  await saveContent({...live.content,items:live.content.items.map(item=>item.id===game.id?{...item,ages:['0-3','4-12'],updatedAt:new Date().toISOString()}:item)});
+  const gameActivity = await (await fetch(`${base}?action=activity`,{headers:{Cookie:cookie}})).json();
+  assert.ok(gameActivity.entries.some(entry=>entry.materialId===game.id&&entry.changes?.some(change=>change.key==='ages'&&change.after.includes('0–3 года'))));
   await saveContent(bulkMaterials(live.content, ['test-copy'], 'trash'));
   assert.equal(live.content.items.find(item=>item.id==='test-copy').previousStatus, 'draft');
   const publishAt = new Date(Date.now()+2500).toISOString();
