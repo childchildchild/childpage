@@ -1,7 +1,8 @@
 import { textPalette } from './text-palette.mjs';
 const colors = new Set(textPalette.map(color => color.value));
 const marks = new Set(['bold', 'italic', 'underline', 'strike']);
-const blockTypes = new Set(['paragraph', 'heading', 'quote', 'list', 'image', 'carousel', 'video']);
+const blockTypes = new Set(['paragraph', 'heading', 'quote', 'list', 'image', 'carousel', 'video', 'poll', 'quiz']);
+const interactionId = value => typeof value === 'string' && /^[a-z0-9][a-z0-9-]{1,63}$/.test(value);
 
 function boundedText(value, maxLength) {
   if (typeof value !== 'string' || value.length > maxLength) throw new Error('Проверьте текст статьи.');
@@ -49,12 +50,33 @@ function normalizeRuns(value, total) {
 
 export function normalizeRichBlocks(value) {
   if (!Array.isArray(value) || value.length > 500) throw new Error('Проверьте блоки статьи.');
+  const interactionIds = new Set();
   const total = { value: 0 };
   return value.map(block => {
     if (!blockTypes.has(block?.type)) throw new Error('Неизвестный блок статьи.');
     if (block.type === 'video') {
       if (typeof block.videoId !== 'string' || !/^[a-z0-9][a-z0-9-]{1,63}$/.test(block.videoId)) throw new Error('Выберите видео для статьи.');
       return { type: 'video', videoId: block.videoId };
+    }
+    if (block.type === 'poll' || block.type === 'quiz') {
+      const quiz = block.type === 'quiz';
+      if (!interactionId(block.id)) throw new Error('Проверьте опрос или викторину.');
+      if (interactionIds.has(block.id)) throw new Error('Повторяющийся опрос или викторина.');
+      interactionIds.add(block.id);
+      const question = boundedText(block.question, 300).trim();
+      if (!question || !Array.isArray(block.options) || block.options.length < 2 || block.options.length > (quiz ? 4 : 6)) throw new Error(quiz ? 'В викторине нужно от 2 до 4 вариантов.' : 'В опросе нужно от 2 до 6 вариантов.');
+      const options = block.options.map(option => ({id:option?.id, text:boundedText(option?.text, 200).trim()}));
+      if (options.some(option => !interactionId(option.id) || !option.text) || new Set(options.map(option => option.id)).size !== options.length) throw new Error('Заполните все варианты ответа.');
+      const normalized = {type:block.type,id:block.id,question,options};
+      if (quiz) {
+        if (!options.some(option => option.id === block.correctOptionId)) throw new Error('Выберите правильный ответ викторины.');
+        normalized.correctOptionId = block.correctOptionId;
+        normalized.explanation = boundedText(block.explanation, 500).trim();
+        if (!normalized.explanation) throw new Error('Добавьте короткое пояснение к викторине.');
+      }
+      total.value += question.length + options.reduce((length, option) => length + option.text.length, 0) + (normalized.explanation?.length || 0);
+      if (total.value > 30000) throw new Error('Текст статьи слишком большой.');
+      return normalized;
     }
     if (block.type === 'paragraph' || block.type === 'heading' || block.type === 'quote') {
       return { type: block.type, runs: normalizeRuns(block.runs, total) };
@@ -108,6 +130,10 @@ function renderRuns(runs) {
 
 export function renderRichBody(blocks, prefix = '', videos = []) {
   return normalizeRichBlocks(blocks).map(block => {
+    if (block.type === 'poll' || block.type === 'quiz') {
+      const options = block.options.map(option => `<button type="button" class="article-interaction-option action-button" data-option-id="${escapeHtml(option.id)}"><span>${escapeHtml(option.text)}</span><span class="article-interaction-percent" aria-hidden="true"></span></button>`).join('');
+      return `<section class="article-interaction" data-interaction="${block.type}" data-block-id="${escapeHtml(block.id)}" ${block.type === 'quiz' ? `data-correct-option-id="${escapeHtml(block.correctOptionId)}"` : ''} aria-label="${block.type === 'poll' ? 'Опрос' : 'Мини-викторина'}"><span class="article-interaction-kind">${block.type === 'poll' ? 'Опрос' : 'Мини-викторина'}</span><h2>${escapeHtml(block.question)}</h2><div class="article-interaction-options">${options}</div><p class="article-interaction-feedback" role="status" aria-live="polite"></p>${block.type === 'quiz' ? `<p class="article-interaction-explanation" hidden>${escapeHtml(block.explanation)}</p>` : ''}</section>`;
+    }
     if (block.type === 'video') {
       const video = videos.find(item => item.id === block.videoId && ['video', 'playlist', 'cartoon'].includes(item.type) && item.status === 'published');
       if (!video) return '';

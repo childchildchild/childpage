@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {findReferences} from '../dist/admin/material-references.js';
-import {recordEvent} from './analytics.mjs';
+import {recordEvent, interactionResults} from './analytics.mjs';
 import {validate} from '../api/admin.js';
 import {duplicateMaterial, bulkMaterials} from '../dist/admin/material-actions.js';
 
@@ -29,6 +29,20 @@ test('counts only supported events for published materials and groups days in Mo
   for(const event of [null,{id:'draft-one',metric:'views'},{id:'missing',metric:'views'},{id:'video-one',metric:'storyClicks'},{id:'video-one',metric:'other'}])assert.equal(recordEvent(data,items,event,now),false);
   assert.deepEqual(data.days['2026-12-04']['video-one'],{views:1,videoStarts:1,storyClicks:0});
   assert.equal(data.days['2026-12-04']['story-one'].storyClicks,1);
+});
+
+test('stores anonymous poll and quiz totals without visitor identity',()=>{
+  const poll={type:'poll',id:'poll-one',options:[{id:'a',text:'А'},{id:'b',text:'Б'}]};
+  const quiz={type:'quiz',id:'quiz-one',options:[{id:'a',text:'А'},{id:'b',text:'Б'}],correctOptionId:'b'};
+  const item={id:'article-one',type:'article',status:'published',bodyBlocks:[poll,quiz]};
+  const data={};const now=new Date('2026-12-03T10:00:00Z');
+  assert.equal(recordEvent(data,[item],{id:item.id,metric:'pollAnswers',blockId:poll.id,optionId:'a'},now),true);
+  assert.equal(recordEvent(data,[item],{id:item.id,metric:'quizAnswers',blockId:quiz.id,optionId:'b'},now),true);
+  assert.equal(recordEvent(data,[item],{id:item.id,metric:'quizAnswers',blockId:quiz.id,optionId:'a'},now),true);
+  for(const event of [{id:item.id,metric:'pollAnswers',blockId:quiz.id,optionId:'a'},{id:item.id,metric:'quizAnswers',blockId:quiz.id,optionId:'missing'}])assert.equal(recordEvent(data,[item],event,now),false);
+  assert.deepEqual(interactionResults(data,item,poll),{total:1,correct:0,options:{a:1,b:0}});
+  assert.deepEqual(interactionResults(data,item,quiz),{total:2,correct:1,options:{a:1,b:1}});
+  assert.doesNotMatch(JSON.stringify(data),/visitor|session|address|ip/i);
 });
 
 test('preserves pin order through validation and clears it on a copy',async()=>{

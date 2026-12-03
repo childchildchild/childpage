@@ -16,11 +16,11 @@
   <link rel="stylesheet" href="rich-editor-improvements.css?v=20261127-2">
   <link rel="stylesheet" href="../action-buttons.css">
   <link rel="stylesheet" href="admin-theme.css?v=20261202-no-focus-kicker1">
-  <link rel="stylesheet" href="admin-workspace.css?v=20261203-revision-history1">
+  <link rel="stylesheet" href="admin-workspace.css?v=20261203-interactions1">
   <link rel="stylesheet" href="schedule-calendar.css?v=20261203-custom-calendar1">
-  <link rel="stylesheet" href="publication-workspace.css?v=20261203-statistics-ui1">
+  <link rel="stylesheet" href="publication-workspace.css?v=20261203-interactions1">
   <link rel="stylesheet" href="activity-view.css?v=20261203-activity1">
-  <script src="admin.js?v=20261203-activity1" type="module"></script>
+  <script src="admin.js?v=20261203-interactions1" type="module"></script>
 </head>
 <body><!-- page-loader:body --><div class="site-loader" role="status" aria-label="Загрузка страницы"><span class="site-loader-ring" aria-hidden="true"></span></div><!-- /page-loader:body --><div id="admin-loading" class="admin-loading" role="status">Загружаю панель…</div>
   <div id="notice" role="status" aria-live="polite"></div>
@@ -121,12 +121,15 @@
                 <button type="button" id="rich-insert-image">Фото / GIF</button>
                 <button type="button" id="rich-insert-carousel">Карусель</button>
                 <button type="button" id="rich-insert-video">Видео</button>
+                <button type="button" id="rich-insert-poll"><i class="ph-bold ph-chart-bar" aria-hidden="true"></i> Опрос</button>
+                <button type="button" id="rich-insert-quiz"><i class="ph-bold ph-question" aria-hidden="true"></i> Викторина</button>
               </div>
               <div id="emoji-picker" class="emoji-picker" aria-label="Выбрать эмодзи" hidden></div>
               <div id="article-editor" class="article-editor" contenteditable="true" role="textbox" aria-label="Текст статьи" aria-multiline="true" data-placeholder="Введите текст статьи..."></div>
               <textarea name="body" hidden></textarea>
               <small>Выделите фрагмент и выберите формат. Фото, GIF и карусели загружаются файлами.</small>
             </div>
+            <section id="interaction-stats" class="interaction-stats" data-for="article" hidden><h3>Ответы читателей</h3><div id="interaction-stats-list"></div></section>
             <input name="storyVideoUrl" type="hidden">
             <section id="cartoon-editor" data-for="cartoon" aria-labelledby="cartoon-editor-title"><h3 id="cartoon-editor-title">Серии мультфильма</h3><p>Добавляйте серии прямо здесь: название, описание и видео для каждой. Порядок серий можно изменить стрелками.</p><input name="episodes" type="hidden" value="[]"><div data-cartoon-editor-list></div><p data-cartoon-no-episodes>Серий пока нет.</p><button type="button" class="secondary action-button" data-cartoon-add><i class="ph-bold ph-plus" aria-hidden="true"></i> Добавить серию</button></section>
             <section class="playlist-editor" data-for="playlist" aria-labelledby="playlist-editor-title"><h3 id="playlist-editor-title">Серии плейлиста</h3><p>Сначала загрузите и опубликуйте каждую серию как видео. Затем добавьте их сюда и расставьте по порядку.</p><input name="episodeIds" type="hidden" value="[]"><label>Добавить серию<select id="playlist-video-select"><option value="">Выберите видео</option></select></label><button id="playlist-add-video" type="button" class="secondary action-button">Добавить в плейлист</button><ol id="playlist-episode-list" class="playlist-editor-list"></ol><p id="playlist-no-episodes">Серии пока не добавлены.</p></section>
@@ -148,6 +151,7 @@
   <dialog id="media-dialog" aria-labelledby="media-dialog-title"><form method="dialog" class="media-dialog-form"><h2 id="media-dialog-title">Вставить фото или GIF</h2><label>Загрузите файл<input id="rich-media-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif"></label><small>Фото до 2,5 МБ, GIF до 7 МБ.</small><div class="dialog-actions"><button id="rich-media-confirm" type="button" class="primary action-button">Вставить</button><button type="button" class="secondary action-button" data-close-dialog>Отмена</button></div></form></dialog>
   <dialog id="carousel-dialog" aria-labelledby="carousel-dialog-title"><form method="dialog" class="media-dialog-form"><h2 id="carousel-dialog-title">Карусель фотографий</h2><label>Фотографии · от 2 до 12<input id="rich-carousel-files" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" multiple></label><small>Перетащите фото, чтобы изменить порядок. Нажмите на него для замены. Фото — до 2,5 МБ, GIF — до 7 МБ.</small><div class="dialog-actions"><button id="rich-carousel-confirm" type="button" class="primary action-button">Вставить карусель</button><button type="button" class="secondary action-button" data-close-dialog>Отмена</button></div></form></dialog>
   <dialog id="video-dialog" aria-labelledby="video-dialog-title"><form method="dialog" class="media-dialog-form"><h2 id="video-dialog-title">Видео в статье</h2><p>Выберите опубликованное видео. В статье появится обложка с кнопкой просмотра, заголовком и описанием. Нажатие откроет страницу с плеером.</p><label>Видео<select id="rich-video-id"><option value="">Выберите видео</option></select></label><small>Новое видео добавляется через «Добавить → Видео». После публикации оно появится в этом списке.</small><div class="dialog-actions"><button id="rich-video-confirm" type="button" class="primary action-button" disabled>Вставить видео</button><button type="button" class="secondary action-button" data-close-dialog>Отмена</button></div></form></dialog>
+  <dialog id="interaction-dialog" aria-labelledby="interaction-dialog-title"><div class="interaction-dialog-content"><header class="preview-dialog-header"><h2 id="interaction-dialog-title">Опрос</h2><button type="button" class="dialog-close text-button action-button" aria-label="Закрыть" data-close-dialog><i class="ph-bold ph-x" aria-hidden="true"></i></button></header><label>Вопрос<input id="interaction-question" type="text" maxlength="300" placeholder="О чём спросить читателей?"></label><div class="interaction-dialog-options"><span class="field-label">Варианты ответа</span><div id="interaction-options"></div><button id="interaction-add-option" type="button" class="secondary action-button"><i class="ph-bold ph-plus" aria-hidden="true"></i>Добавить вариант</button></div><label id="interaction-explanation-field" hidden>Пояснение после ответа<textarea id="interaction-explanation" maxlength="500" rows="3" placeholder="Коротко объясните правильный ответ"></textarea></label><p id="interaction-dialog-error" class="editor-validation" role="alert" hidden></p><div class="dialog-actions"><button id="interaction-confirm" type="button" class="primary action-button">Вставить</button><button type="button" class="secondary action-button" data-close-dialog>Отмена</button></div></div></dialog>
   <dialog id="type-dialog" aria-labelledby="type-dialog-title"><form method="dialog"><header class="preview-dialog-header"><h2 id="type-dialog-title">Что добавить?</h2><button value="cancel" class="type-dialog-close text-button action-button" aria-label="Закрыть"><i class="ph-bold ph-x" aria-hidden="true"></i></button></header><div class="type-options"><button value="article">Статья</button><button value="story">Сторис</button><button value="video">Видео</button><button value="cartoon">Мультфильм</button><button value="playlist">Плейлист</button><button value="audio">Аудио</button></div></form></dialog>
   <dialog id="crop-dialog" aria-labelledby="crop-title">
     <div class="crop-shell">

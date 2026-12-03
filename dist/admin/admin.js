@@ -18,6 +18,7 @@ import { initPlaylistPlayer } from '../playlist-player.js?v=20261201-cartoon-cur
 import { formatAdminDate, scheduleInput, scheduleDate, duplicateMaterial, bulkMaterials } from './material-actions.js?v=20261203-simple-pins1';
 import {initPublicationWorkspace} from './publication-workspace.js?v=20261203-statistics-ui1';
 import {initActivityView} from './activity-view.js?v=20261203-activity1';
+import {summarizeInteractions, interactionStatsCard} from './interaction-stats.js?v=20261203-interactions1';
 import {findReferences} from './material-references.js';
 
 const apiUrl = '/api/admin';
@@ -52,6 +53,7 @@ const trashLifetime = 7 * 24 * 60 * 60 * 1000;
 const richColors = new Set(textPalette.map(color => color.value));
 $('#rich-color').replaceChildren(...textPalette.map(color => new Option(color.label, color.value)));
 let content = { version: 1, items: [] };
+let editorAnalytics={days:{}};
 let sha = '';
 let currentId = '';
 let typeFilter = 'all';
@@ -444,6 +446,20 @@ function createVideoCard(doc, video) {
   link.append(poster, title, description); return link;
 }
 function createRichMediaBlock(block) {
+  if (block.type === 'poll' || block.type === 'quiz') {
+    const figure=document.createElement('figure');figure.className='rich-media-block rich-interaction-block';figure.dataset.richType=block.type;figure.dataset.blockJson=JSON.stringify(block);figure.contentEditable='false';
+    const kind=document.createElement('span');kind.className='rich-interaction-kind';kind.textContent=block.type==='poll'?'Опрос':'Мини-викторина';
+    const question=document.createElement('strong');question.textContent=block.question;
+    const options=document.createElement('div');options.className='rich-interaction-options';
+    block.options.forEach(option=>{const label=document.createElement('span');label.textContent=option.text;options.append(label);});
+    const actions=document.createElement('div');actions.className='rich-media-actions';
+    for(const [name,label,icon] of [['edit','Редактировать блок','pencil-simple'],['up','Переместить выше','arrow-up'],['down','Переместить ниже','arrow-down'],['remove','Удалить блок','trash']]){
+      const control=document.createElement('button');control.type='button';control.title=label;control.setAttribute('aria-label',label);control.innerHTML=`<i class="ph-bold ph-${icon}" aria-hidden="true"></i>`;
+      if(name==='edit')control.dataset.editInteraction='';else if(name==='remove')control.dataset.removeRichBlock='';else control.dataset.moveRichBlock=name;
+      actions.append(control);
+    }
+    figure.append(kind,question,options,actions);return figure;
+  }
   const figure = document.createElement('figure');
   figure.className = block.type === 'carousel' ? 'rich-media-block rich-carousel-block' : 'rich-media-block';
   figure.dataset.richType = block.type;
@@ -538,6 +554,7 @@ function readRichBlocks() {
     const tag = node.tagName.toLowerCase();
     if (tag === 'figure' && node.dataset.richType) {
       if (node.dataset.richType === 'video') { blocks.push({type:'video', videoId:node.dataset.videoId}); return; }
+      if (['poll','quiz'].includes(node.dataset.richType)) { blocks.push(JSON.parse(node.dataset.blockJson)); return; }
       const images = [...node.querySelectorAll('img')].map(img => ({ src: img.dataset.src || img.getAttribute('src')?.replace(/^\.\.\//, ''), alt: img.dataset.alt || img.alt || '' }));
       if (node.dataset.richType === 'carousel') blocks.push({ type: 'carousel', images });
       else if (images[0]) blocks.push({ type: 'image', ...images[0] });
@@ -593,7 +610,7 @@ function setRichEditor(item) {
   articleEditor.replaceChildren();
   const blocks = Array.isArray(item.bodyBlocks) ? item.bodyBlocks : parseLegacyBody(item.body);
   for (const block of blocks) {
-    if (['image', 'carousel', 'video'].includes(block.type)) {
+    if (['image', 'carousel', 'video', 'poll', 'quiz'].includes(block.type)) {
       articleEditor.append(createRichMediaBlock(block));
       continue;
     }
@@ -674,6 +691,54 @@ function insertRichBlock(block) {
   rememberEditorSelection();
   updateRichBlockControls();
   updatePreview();
+}
+let interactionTarget=null, interactionType='poll';
+const interactionId=()=>`answer-${crypto.randomUUID()}`;
+function addInteractionOption(option={}) {
+  const row=document.createElement('div');row.className='interaction-option-row';row.dataset.optionId=option.id||interactionId();
+  const correct=document.createElement('input');correct.type='radio';correct.name='interaction-correct';correct.value=row.dataset.optionId;correct.setAttribute('aria-label','Правильный ответ');correct.checked=Boolean(option.correct);
+  const text=document.createElement('input');text.type='text';text.maxLength=200;text.placeholder='Вариант ответа';text.value=option.text||'';text.setAttribute('aria-label','Вариант ответа');
+  const remove=document.createElement('button');remove.type='button';remove.className='secondary action-button';remove.setAttribute('aria-label','Удалить вариант');remove.innerHTML='<i class="ph-bold ph-x" aria-hidden="true"></i>';
+  remove.addEventListener('click',()=>{if($('#interaction-options').children.length>2){row.remove();updateInteractionOptions();}});
+  row.append(correct,text,remove);$('#interaction-options').append(row);
+  updateInteractionOptions();
+}
+function updateInteractionOptions() {
+  const rows=[...$('#interaction-options').children];
+  rows.forEach(row=>{row.querySelector('[type=radio]').hidden=interactionType!=='quiz';row.querySelector('button').disabled=rows.length<=2;});
+  $('#interaction-add-option').disabled=rows.length>=(interactionType==='quiz'?4:6);
+}
+function openInteractionDialog(type,figure=null) {
+  interactionType=type;interactionTarget=figure;
+  const block=figure?JSON.parse(figure.dataset.blockJson):null;
+  $('#interaction-dialog-title').textContent=type==='poll'?'Опрос':'Мини-викторина';
+  $('#interaction-question').value=block?.question||'';
+  $('#interaction-explanation-field').hidden=type!=='quiz';
+  $('#interaction-explanation').value=block?.explanation||'';
+  $('#interaction-dialog-error').hidden=true;
+  $('#interaction-options').replaceChildren();
+  for(const option of block?.options||[{},{}])addInteractionOption({...option,correct:Boolean(block&&option.id===block.correctOptionId)});
+  $('#interaction-confirm').textContent=figure?'Сохранить':'Вставить';
+  $('#interaction-dialog').showModal();$('#interaction-question').focus();
+}
+function confirmInteraction() {
+  const question=$('#interaction-question').value.trim();
+  const options=[...$('#interaction-options').children].map(row=>({id:row.dataset.optionId,text:row.querySelector('[type=text]').value.trim()}));
+  const correctOptionId=$('#interaction-options [type=radio]:checked')?.value;
+  const explanation=$('#interaction-explanation').value.trim();
+  const error=!question?'Напишите вопрос.':options.some(option=>!option.text)?'Заполните все варианты.':interactionType==='quiz'&&!correctOptionId?'Выберите правильный ответ.':interactionType==='quiz'&&!explanation?'Напишите пояснение после ответа.':'';
+  if(error){$('#interaction-dialog-error').textContent=error;$('#interaction-dialog-error').hidden=false;return;}
+  const block={type:interactionType,id:interactionTarget?JSON.parse(interactionTarget.dataset.blockJson).id:interactionId(),question,options,...(interactionType==='quiz'?{correctOptionId,explanation}:{})};
+  if(interactionTarget){interactionTarget.replaceWith(createRichMediaBlock(block));updateRichBlockControls();updatePreview();}
+  else insertRichBlock(block);
+  renderEditorInteractionStats();
+  $('#interaction-dialog').close();interactionTarget=null;
+}
+function renderEditorInteractionStats() {
+  const section=$('#interaction-stats'),list=$('#interaction-stats-list');
+  const item=readForm('draft');
+  const entries=item.type==='article'?summarizeInteractions(editorAnalytics,[item]):[];
+  section.hidden=!entries.length;list.replaceChildren(...entries.map(entry=>interactionStatsCard(entry)));
 }
 function renderList() {
   const list = $('#items-list');
@@ -1033,6 +1098,14 @@ function renderPreviewRichBody(doc, container, blocks) {
     } else if (block.type === 'video') {
       const video = content.items.find(item => item.id === block.videoId && ['video', 'playlist', 'cartoon'].includes(item.type) && item.status === 'published');
       if (video) { const figure = doc.createElement('figure'); figure.className = 'article-video'; figure.append(createVideoCard(doc, video)); container.append(figure); }
+    } else if (block.type === 'poll' || block.type === 'quiz') {
+      const section=doc.createElement('section');section.className='article-interaction';
+      const kind=doc.createElement('span');kind.className='article-interaction-kind';kind.textContent=block.type==='poll'?'Опрос':'Мини-викторина';
+      const question=doc.createElement('h2');question.textContent=block.question;
+      const options=doc.createElement('div');options.className='article-interaction-options';
+      block.options.forEach(option=>{const control=doc.createElement('button');control.type='button';control.className='article-interaction-option action-button';control.textContent=option.text;control.disabled=true;options.append(control);});
+      const hint=doc.createElement('p');hint.className='article-interaction-feedback';hint.textContent='Ответить можно на опубликованной странице.';
+      section.append(kind,question,options,hint);container.append(section);
     } else if (block.type === 'image') {
       const figure = doc.createElement('figure'); figure.className = 'article-media';
       const img = doc.createElement('img'); img.src = imageSource(block.src); img.alt = block.alt; figure.append(img); container.append(figure);
@@ -1170,7 +1243,7 @@ function updatePreview() {
     const card=frame.contentDocument?.querySelector('.admin-preview-inline .catalog-card');
     if(revision===previewRevision&&card){previewCardObserver=new ResizeObserver(()=>{frame.style.height=`${Math.ceil(card.getBoundingClientRect().height)}px`;});previewCardObserver.observe(card);}
   }, { once: true });
-  const doc = previewDocument(item.type === 'story' ? 'stories.css?v=20261202-no-focus-kicker1' : previewMode === 'card' ? 'catalog.css?v=20261202-blue-controls1' : 'content-page.css?v=20261202-blue-controls1');
+  const doc = previewDocument(item.type === 'story' ? 'stories.css?v=20261202-no-focus-kicker1' : previewMode === 'card' ? 'catalog.css?v=20261202-blue-controls1' : 'content-page.css?v=20261203-interactions1');
   doc.body.dataset.previewMode = item.type === 'story' ? 'story' : previewMode;
   doc.body.classList.toggle('admin-preview-inline',!$('#preview-dialog').open);
   if (item.type === 'story') {
@@ -1253,6 +1326,11 @@ async function openEditor(id = '', type = 'article', force = false, revision = n
   clearFormError();
   savedEditorSnapshot = item === sourceItem ? editorSnapshot() : '{}';
   updateSaveState();
+  editorAnalytics={days:{}};
+  renderEditorInteractionStats();
+  if(id && item.type==='article' && item.bodyBlocks?.some(block=>['poll','quiz'].includes(block.type))){
+    request('analytics').then(data=>{if(currentId===id && !$('#editor-view').hidden){editorAnalytics=data;renderEditorInteractionStats();}}).catch(()=>{});
+  }
   if (item !== sourceItem && item.status === 'draft') scheduleDraftAutoSave();
   window.scrollTo(0, 0);
 }
@@ -1824,6 +1902,8 @@ articleEditor.addEventListener('input', updateArticleCharacterCount);
 document.addEventListener('selectionchange', rememberEditorSelection);
 articleEditor.addEventListener('click', event => {
   if (mutationBusy) return;
+  const editInteraction=event.target.closest('[data-edit-interaction]');
+  if(editInteraction){const figure=editInteraction.closest('[data-rich-type]');openInteractionDialog(figure.dataset.richType,figure);return;}
   const replace=event.target.closest('[data-replace-rich-image]');
   if(replace){openRichImage(replace.closest('.rich-media-item').querySelector('img'));return;}
   const carousel=event.target.closest('[data-edit-rich-carousel]');
@@ -1838,7 +1918,7 @@ articleEditor.addEventListener('click', event => {
     return;
   }
   const remove = event.target.closest('[data-remove-rich-block]');
-  if (remove) { remove.closest('[data-rich-type]').remove(); updateRichBlockControls(); updatePreview(); }
+  if (remove) { remove.closest('[data-rich-type]').remove(); updateRichBlockControls(); updatePreview(); renderEditorInteractionStats(); }
 });
 document.querySelector('.rich-toolbar').addEventListener('pointerdown', rememberEditorSelection, true);
 document.querySelectorAll('[data-rich-command]').forEach(button => {
@@ -1897,6 +1977,13 @@ $('#rich-insert-image').addEventListener('click', () => { rememberEditorSelectio
 $('#rich-insert-carousel').addEventListener('mousedown', event => event.preventDefault());
 $('#rich-insert-carousel').addEventListener('click', () => { rememberEditorSelection(); openRichCarousel(); });
 $('#rich-insert-video').addEventListener('mousedown', event => event.preventDefault());
+for(const type of ['poll','quiz']){
+  const control=$(`#rich-insert-${type}`);
+  control.addEventListener('mousedown',event=>event.preventDefault());
+  control.addEventListener('click',()=>{rememberEditorSelection();openInteractionDialog(type);});
+}
+$('#interaction-add-option').addEventListener('click',()=>addInteractionOption());
+$('#interaction-confirm').addEventListener('click',confirmInteraction);
 $('#playlist-video-select').addEventListener('change', event => { $('#playlist-add-video').disabled = !event.target.value; });
 $('#playlist-add-video').addEventListener('click', () => {
   const id = $('#playlist-video-select').value, ids = readEpisodeIds();

@@ -7,7 +7,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {fetchImage, validImageBytes, validate, assertNoNewGames} from '../api/admin.js';
 import {applySchedule, updateRevisions} from '../content/material-lifecycle.mjs';
-import {recordEvent} from '../content/analytics.mjs';
+import {recordEvent, interactionResults} from '../content/analytics.mjs';
 import {materialActions} from '../content/activity-log.mjs';
 import {findReferences} from '../dist/admin/material-references.js';
 
@@ -171,6 +171,14 @@ async function handler(req, res) {
   const session = sessionFrom(req);
   try {
     if (action === 'capabilities' && req.method === 'GET') return json(res, 200, {localVideoUpload:true});
+    if (action === 'interaction-results' && req.method === 'GET') {
+      const {content} = await locked(currentContent);
+      const item = content.items.find(item => item.id === url.searchParams.get('id') && item.status === 'published' && item.type === 'article');
+      const block = item?.bodyBlocks?.find(block => block.id === url.searchParams.get('blockId') && ['poll','quiz'].includes(block.type));
+      if (!block) return json(res, 404, {error:'Блок не найден.'});
+      await analyticsQueue;
+      return json(res, 200, interactionResults(await readAnalytics(), item, block));
+    }
     if (action === 'track' && req.method === 'POST') {
       const input = await jsonBody(req, 1024);
       const now = Date.now();
@@ -184,10 +192,15 @@ async function handler(req, res) {
         const data = await readAnalytics();
         if (!recordEvent(data, content.items, input)) throw Object.assign(new Error('Неверное событие.'), {status:400});
         await atomicWrite(analyticsFile, JSON.stringify(data));
+        if (['pollAnswers','quizAnswers'].includes(input.metric)) {
+          const item = content.items.find(item => item.id === input.id);
+          const block = item.bodyBlocks.find(block => block.id === input.blockId);
+          return interactionResults(data, item, block);
+        }
       });
       analyticsQueue = task.catch(() => {});
-      await task;
-      return json(res, 200, {ok:true});
+      const result = await task;
+      return json(res, 200, {ok:true, ...(result ? {results:result} : {})});
     }
     if (action === 'login' && req.method === 'POST') {
       const ip = loginIp(req);

@@ -72,3 +72,18 @@ test('renders rich blocks with escaped text and page-relative assets', () => {
   assert.match(html, /class="article-carousel-frame"/);
   assert.match(html, /<u>/);
 });
+
+test('polls and quizzes keep stable option IDs and escape visitor-facing text', () => {
+  const blocks=[
+    {type:'poll',id:'poll-one',question:'Любимый <цвет>?',options:[{id:'blue',text:'Синий'},{id:'green',text:'Зелёный'}]},
+    {type:'quiz',id:'quiz-one',question:'Сколько?',options:[{id:'one',text:'Один'},{id:'two',text:'Два'}],correctOptionId:'two',explanation:'Два — верно.'},
+  ];
+  assert.deepEqual(normalizeRichBlocks(blocks),blocks);
+  const html=renderRichBody(blocks);
+  assert.match(html,/data-interaction="poll" data-block-id="poll-one"/);
+  assert.match(html,/Любимый &lt;цвет&gt;\?/);
+  assert.match(html,/data-correct-option-id="two"/);
+  assert.throws(()=>normalizeRichBlocks([blocks[0],blocks[0]]));
+  assert.throws(()=>normalizeRichBlocks([{...blocks[1],correctOptionId:'missing'}]));
+  assert.throws(()=>normalizeRichBlocks([{...blocks[0],options:[{id:'same',text:'А'},{id:'same',text:'Б'}]}]));
+});

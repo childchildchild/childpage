@@ -1,4 +1,5 @@
 import {scheduleInput, scheduleDate} from './material-actions.js?v=20261203-simple-pins1';
+import {summarizeInteractions, interactionStatsCard} from './interaction-stats.js?v=20261203-interactions1';
 
 const dayKey = date => date.toISOString().slice(0,10);
 const day = key => new Date(`${key}T00:00:00Z`);
@@ -133,6 +134,13 @@ export function initPublicationWorkspace({getContent, openEditor, request, persi
       metrics.forEach(key=>{const card=button('',()=>{metric=key;renderList();},'analytics-metric');card.dataset.metric=key;const value=document.createElement('strong'),caption=document.createElement('span');value.textContent=totals[key].toLocaleString('ru-RU');caption.textContent=labels[key];card.append(value,caption);summary.append(card);});
       searchInput.addEventListener('input',()=>{search=searchInput.value;renderList();});
       status.after(summary,listHeading,searchControls,list,empty);renderList();
+      const interactions=summarizeInteractions(data,getContent().items.filter(item=>item.status==='published'),dayKey(cutoff));
+      if(interactions.length){
+        const section=document.createElement('section');section.className='analytics-interactions';
+        const heading=document.createElement('h2');heading.className='publication-title';heading.textContent='Опросы и викторины';
+        const cards=document.createElement('div');cards.className='interaction-stat-list';cards.append(...interactions.map(entry=>interactionStatsCard(entry,edit)));
+        section.append(heading,cards);root.append(section);
+      }
     }catch(error){if(current!==generation)return;status.textContent=error.message;root.append(button('Повторить',statistics));}
   }
   return {render(view){generation++;root.hidden=!['calendar','analytics'].includes(view);if(!root.hidden)(view==='calendar'?calendar():statistics());},hide(){generation++;root.hidden=true;}};
