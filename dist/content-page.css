@@ -24,9 +24,9 @@ html[data-reduce-motion="true"] .article-page{animation:none}
 .article-text h2{margin:1.875rem 0 0.875rem;font-size:1.75rem;line-height:1.1}
 .article-text p{margin:0 0 1.125rem}
 .article-text blockquote{margin:var(--space-7) 0;padding:var(--space-5) var(--space-7);border-left:var(--space-1) solid var(--color-accent);border-radius:var(--radius-control);background:var(--color-accent-soft);overflow-wrap:anywhere;white-space:pre-line}
-.article-interaction{display:grid;gap:var(--space-5);margin:var(--space-10) 0;padding:var(--space-9);border-radius:var(--radius-card-small);background:var(--color-surface);font-size:var(--font-size-body);line-height:1.4}
+.article-interaction{display:grid;gap:var(--space-5);margin:var(--space-10) 0;padding:var(--space-9);border-radius:var(--radius-card-small);background:var(--color-surface);font-size:var(--font-size-body)}
 .article-interaction-kind{color:var(--color-accent);font-size:var(--font-size-small);font-weight:var(--font-weight-semibold)}
-.article-text .article-interaction h2{margin:0;font-size:var(--font-size-title-small);line-height:1.25;overflow-wrap:anywhere}
+.article-text .article-interaction h2{margin:0;font-size:var(--font-size-title-small);line-height:var(--line-height-button);overflow-wrap:anywhere}
 .article-interaction-options{display:grid;gap:var(--space-3)}
 .article-interaction-option.action-button{position:relative;display:flex;justify-content:space-between;gap:var(--space-7);width:100%;min-height:var(--tap-target-min);padding:var(--space-5) var(--space-7);border:0;border-radius:var(--radius-control);background:var(--color-white);color:var(--color-text);text-align:left;font-size:var(--font-size-body);font-weight:var(--font-weight-medium);overflow:hidden;cursor:pointer}
 .article-interaction-option.action-button>span{position:relative;z-index:1;overflow-wrap:anywhere}

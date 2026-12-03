@@ -17,8 +17,8 @@ import { renderCartoonPage } from '../cartoon-page.js?v=20261201-cartoon-back1';
 import { initPlaylistPlayer } from '../playlist-player.js?v=20261201-cartoon-current-hidden1';
 import { formatAdminDate, scheduleInput, scheduleDate, duplicateMaterial, bulkMaterials } from './material-actions.js?v=20261203-simple-pins1';
 import {initPublicationWorkspace} from './publication-workspace.js?v=20261203-statistics-ui1';
-import {initActivityView} from './activity-view.js?v=20261203-activity1';
-import {summarizeInteractions, interactionStatsCard} from './interaction-stats.js?v=20261203-interactions1';
+import {initActivityView} from './activity-view.js?v=20261203-text-diff1';
+import {summarizeInteractions, interactionStatsCard} from './interaction-stats.js?v=20261203-interactions2';
 import {findReferences} from './material-references.js';
 
 const apiUrl = '/api/admin';
@@ -740,6 +740,11 @@ function renderEditorInteractionStats() {
   const entries=item.type==='article'?summarizeInteractions(editorAnalytics,[item]):[];
   section.hidden=!entries.length;list.replaceChildren(...entries.map(entry=>interactionStatsCard(entry)));
 }
+$('#refresh-interaction-stats').addEventListener('click',async()=>{
+  const id=currentId;
+  try {const data=await request('analytics');if(currentId===id){editorAnalytics=data;renderEditorInteractionStats();}}
+  catch(error){notice(error.message,true);}
+});
 function renderList() {
   const list = $('#items-list');
   list.replaceChildren();
@@ -991,11 +996,11 @@ function updateTypeFields() {
   const focused = story || game;
   contentForm.dataset.editorType = type;
   contentForm.querySelector('.two-cols').hidden = focused || type === 'cartoon';
-  $('.age-choices').hidden = focused;
+  $('.age-choices').hidden = story;
   $('#tags-field').hidden = focused;
   contentForm.elements.cardType.closest('label').hidden = focused;
-  $('#editor-metadata').hidden=focused;
-  $('#editor-metadata summary>span').textContent=type==='cartoon'?'Возраст и темы':'Раздел, возраст и темы';
+  $('#editor-metadata').hidden=story;
+  $('#editor-metadata summary>span').textContent=game?'Возраст':type==='cartoon'?'Возраст и темы':'Раздел, возраст и темы';
   contentForm.elements.category.closest('label').hidden=type==='cartoon';
   $('#editor-appearance').hidden=story;
   $('#editor-appearance summary>span').textContent=game?'Наклейка':'Оформление карточки';
@@ -1013,7 +1018,7 @@ function updateTypeFields() {
   $('#image-preview').setAttribute('aria-label', story ? 'Загрузить фото или видео сторис' : 'Выбрать обложку');
   $('#editor-title').textContent = currentId ? labels[type] : {article:'Новая статья',story:'Новая сторис',video:'Новое видео',cartoon:'Новый мультфильм',playlist:'Новый плейлист',audio:'Новое аудио'}[type];
   const richField=articleEditor.closest('.rich-editor-field');
-  richField.parentElement.append(richField);
+  richField.parentElement.append(richField,$('#interaction-stats'));
   richField.querySelector('.field-label').hidden=type!=='video';
   $('#article-character-count').hidden=type!=='article';
   richField.querySelector('.field-label').textContent=type==='video'?'Текст под видео':'Текст статьи';
@@ -1243,7 +1248,7 @@ function updatePreview() {
     const card=frame.contentDocument?.querySelector('.admin-preview-inline .catalog-card');
     if(revision===previewRevision&&card){previewCardObserver=new ResizeObserver(()=>{frame.style.height=`${Math.ceil(card.getBoundingClientRect().height)}px`;});previewCardObserver.observe(card);}
   }, { once: true });
-  const doc = previewDocument(item.type === 'story' ? 'stories.css?v=20261202-no-focus-kicker1' : previewMode === 'card' ? 'catalog.css?v=20261202-blue-controls1' : 'content-page.css?v=20261203-interactions1');
+  const doc = previewDocument(item.type === 'story' ? 'stories.css?v=20261202-no-focus-kicker1' : previewMode === 'card' ? 'catalog.css?v=20261202-blue-controls1' : 'content-page.css?v=20261203-interactions2');
   doc.body.dataset.previewMode = item.type === 'story' ? 'story' : previewMode;
   doc.body.classList.toggle('admin-preview-inline',!$('#preview-dialog').open);
   if (item.type === 'story') {

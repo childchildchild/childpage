@@ -48,7 +48,8 @@
         if (!response.ok) throw new Error();
         const data = await response.json();
         selected = option.dataset.optionId;
-        localStorage.setItem(key, selected);
+        try { localStorage.setItem(key, selected); }
+        catch { feedback.textContent = 'Ответ учтён, но браузер не сохранил ваш выбор.'; options.forEach(button => button.disabled = true); return; }
         if (quiz) showQuiz(selected);
         else showPoll(data.results);
       } catch {

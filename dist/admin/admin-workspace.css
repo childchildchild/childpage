@@ -49,6 +49,8 @@
 .interaction-stats { display:grid; gap:var(--space-5); }
 .interaction-stats[hidden] { display:none; }
 .interaction-stats h3 { margin:0; font-size:var(--font-size-body-large); }
+.interaction-stats-heading { display:flex; align-items:center; justify-content:space-between; gap:var(--space-5); }
+.interaction-stats-heading .action-button { width:var(--tap-target-min); min-height:var(--tap-target-min); padding:0; border-radius:var(--radius-circle); }
 #interaction-stats-list { display:grid; gap:var(--space-3); }
 #type-dialog .type-dialog-close { flex: none; width: var(--tap-target-min); min-height: var(--tap-target-min); padding: 0; border-radius: var(--radius-circle); }
 #type-dialog .preview-dialog-header { gap: var(--space-7); padding: 0; }

@@ -16,11 +16,11 @@
   <link rel="stylesheet" href="rich-editor-improvements.css?v=20261127-2">
   <link rel="stylesheet" href="../action-buttons.css">
   <link rel="stylesheet" href="admin-theme.css?v=20261202-no-focus-kicker1">
-  <link rel="stylesheet" href="admin-workspace.css?v=20261203-interactions1">
+  <link rel="stylesheet" href="admin-workspace.css?v=20261203-interactions2">
   <link rel="stylesheet" href="schedule-calendar.css?v=20261203-custom-calendar1">
-  <link rel="stylesheet" href="publication-workspace.css?v=20261203-interactions1">
-  <link rel="stylesheet" href="activity-view.css?v=20261203-activity1">
-  <script src="admin.js?v=20261203-interactions1" type="module"></script>
+  <link rel="stylesheet" href="publication-workspace.css?v=20261203-interactions2">
+  <link rel="stylesheet" href="activity-view.css?v=20261203-text-diff1">
+  <script src="admin.js?v=20261203-game-ages1" type="module"></script>
 </head>
 <body><!-- page-loader:body --><div class="site-loader" role="status" aria-label="Загрузка страницы"><span class="site-loader-ring" aria-hidden="true"></span></div><!-- /page-loader:body --><div id="admin-loading" class="admin-loading" role="status">Загружаю панель…</div>
   <div id="notice" role="status" aria-live="polite"></div>
@@ -121,15 +121,15 @@
                 <button type="button" id="rich-insert-image">Фото / GIF</button>
                 <button type="button" id="rich-insert-carousel">Карусель</button>
                 <button type="button" id="rich-insert-video">Видео</button>
-                <button type="button" id="rich-insert-poll"><i class="ph-bold ph-chart-bar" aria-hidden="true"></i> Опрос</button>
-                <button type="button" id="rich-insert-quiz"><i class="ph-bold ph-question" aria-hidden="true"></i> Викторина</button>
+                <button type="button" id="rich-insert-poll" data-for="article"><i class="ph-bold ph-chart-bar" aria-hidden="true"></i> Опрос</button>
+                <button type="button" id="rich-insert-quiz" data-for="article"><i class="ph-bold ph-question" aria-hidden="true"></i> Викторина</button>
               </div>
               <div id="emoji-picker" class="emoji-picker" aria-label="Выбрать эмодзи" hidden></div>
               <div id="article-editor" class="article-editor" contenteditable="true" role="textbox" aria-label="Текст статьи" aria-multiline="true" data-placeholder="Введите текст статьи..."></div>
               <textarea name="body" hidden></textarea>
               <small>Выделите фрагмент и выберите формат. Фото, GIF и карусели загружаются файлами.</small>
             </div>
-            <section id="interaction-stats" class="interaction-stats" data-for="article" hidden><h3>Ответы читателей</h3><div id="interaction-stats-list"></div></section>
+            <section id="interaction-stats" class="interaction-stats" hidden><div class="interaction-stats-heading"><h3>Ответы читателей</h3><button id="refresh-interaction-stats" type="button" class="secondary action-button" aria-label="Обновить ответы" title="Обновить ответы"><i class="ph-bold ph-arrow-clockwise" aria-hidden="true"></i></button></div><div id="interaction-stats-list"></div></section>
             <input name="storyVideoUrl" type="hidden">
             <section id="cartoon-editor" data-for="cartoon" aria-labelledby="cartoon-editor-title"><h3 id="cartoon-editor-title">Серии мультфильма</h3><p>Добавляйте серии прямо здесь: название, описание и видео для каждой. Порядок серий можно изменить стрелками.</p><input name="episodes" type="hidden" value="[]"><div data-cartoon-editor-list></div><p data-cartoon-no-episodes>Серий пока нет.</p><button type="button" class="secondary action-button" data-cartoon-add><i class="ph-bold ph-plus" aria-hidden="true"></i> Добавить серию</button></section>
             <section class="playlist-editor" data-for="playlist" aria-labelledby="playlist-editor-title"><h3 id="playlist-editor-title">Серии плейлиста</h3><p>Сначала загрузите и опубликуйте каждую серию как видео. Затем добавьте их сюда и расставьте по порядку.</p><input name="episodeIds" type="hidden" value="[]"><label>Добавить серию<select id="playlist-video-select"><option value="">Выберите видео</option></select></label><button id="playlist-add-video" type="button" class="secondary action-button">Добавить в плейлист</button><ol id="playlist-episode-list" class="playlist-editor-list"></ol><p id="playlist-no-episodes">Серии пока не добавлены.</p></section>

@@ -60,8 +60,13 @@ try {
   assert.deepEqual(history.revisions.map(revision=>revision.item.title), ['Version 3','Version 2','Version 1']);
   const archived = JSON.parse(await readFile(`${dataDir}/revisions.json`,'utf8'));
   assert.equal(archived['test-copy'].length,3);
-  await saveContent(bulkMaterials(live.content, ['test-copy',source.id], 'tags', ['test-topic']));
-  assert.deepEqual(live.content.items.find(item=>item.id===source.id).tags, ['test-topic']);
+  await saveContent(bulkMaterials(live.content, ['test-copy',source.id], 'pin'));
+  assert.equal(live.content.items.find(item=>item.id===source.id).pinOrder,1);
+  await saveContent(bulkMaterials(live.content, ['test-copy',source.id], 'unpin'));
+  assert.equal(live.content.items.find(item=>item.id===source.id).pinOrder,0);
+  const activity = await (await fetch(`${base}?action=activity`,{headers:{Cookie:cookie}})).json();
+  assert.ok(activity.entries.some(entry=>entry.kind==='pinned'&&entry.materialId===source.id));
+  assert.ok(activity.entries.some(entry=>entry.kind==='unpinned'&&entry.materialId===source.id));
   await saveContent(bulkMaterials(live.content, ['test-copy'], 'trash'));
   assert.equal(live.content.items.find(item=>item.id==='test-copy').previousStatus, 'draft');
   const publishAt = new Date(Date.now()+2500).toISOString();
