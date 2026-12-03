@@ -3,7 +3,21 @@ const stage = document.querySelector('#crop-stage');
 const frame = document.querySelector('#crop-frame');
 const preview = document.querySelector('#crop-image');
 const ratioSelect = document.querySelector('#crop-ratio');
+const circleOption = new Option('Кружок', 'circle');
+ratioSelect.add(circleOption, ratioSelect.querySelector('[value="story"]'));
 const zoomInput = document.querySelector('#crop-zoom');
+const zoomControl = document.createElement('div'); zoomControl.className = 'crop-zoom';
+const zoomHeading = document.createElement('div'); zoomHeading.className = 'crop-zoom-heading';
+const zoomTitle = document.createElement('label'); zoomTitle.htmlFor = 'crop-zoom'; zoomTitle.textContent = 'Масштаб';
+const zoomValue = document.createElement('output'); zoomValue.htmlFor = 'crop-zoom';
+zoomHeading.append(zoomTitle, zoomValue);
+const zoomRow = document.createElement('div'); zoomRow.className = 'crop-zoom-row';
+const zoomButton = (icon, label) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'crop-zoom-step'; button.setAttribute('aria-label', label); button.innerHTML = `<i class="ph-bold ph-${icon}" aria-hidden="true"></i>`; return button; };
+const zoomOut = zoomButton('minus', 'Уменьшить масштаб');
+const zoomIn = zoomButton('plus', 'Увеличить масштаб');
+zoomInput.classList.add('crop-zoom-track');
+zoomInput.closest('label').replaceWith(zoomControl);
+zoomRow.append(zoomOut, zoomInput, zoomIn); zoomControl.append(zoomHeading, zoomRow);
 const customWidth = document.querySelector('#crop-custom-width');
 const customHeight = document.querySelector('#crop-custom-height');
 let current = null;
@@ -12,7 +26,7 @@ let drag = null;
 function aspect() {
   if (!current) return 1;
   if (ratioSelect.value === 'card') return 1.18;
-  if (ratioSelect.value === 'square') return 1;
+  if (ratioSelect.value === 'square' || ratioSelect.value === 'circle') return 1;
   if (ratioSelect.value === 'story') return 9 / 16;
   if (ratioSelect.value === 'landscape') return 16 / 9;
   if (ratioSelect.value === 'custom') return Math.max(1, Number(customWidth.value)) / Math.max(1, Number(customHeight.value));
@@ -20,6 +34,10 @@ function aspect() {
 }
 function draw() {
   if (!current) return;
+  zoomValue.textContent = `${Math.round(current.zoom * 100)}%`;
+  zoomInput.style.setProperty('--zoom-progress', `${(current.zoom - Number(zoomInput.min)) / (Number(zoomInput.max) - Number(zoomInput.min)) * 100}%`);
+  zoomOut.disabled = current.zoom <= Number(zoomInput.min);
+  zoomIn.disabled = current.zoom >= Number(zoomInput.max);
   const maxWidth = Math.max(100, stage.clientWidth - 24);
   const maxHeight = Math.max(100, stage.clientHeight - 24);
   const ratio = aspect();
@@ -27,6 +45,7 @@ function draw() {
   current.frameHeight = current.frameWidth / ratio;
   frame.style.width = `${current.frameWidth}px`;
   frame.style.height = `${current.frameHeight}px`;
+  frame.classList.toggle('crop-frame-circle', ratioSelect.value === 'circle');
   current.scale = Math.max(current.frameWidth / current.width, current.frameHeight / current.height) * current.zoom;
   const shownWidth = current.width * current.scale;
   const shownHeight = current.height * current.scale;
@@ -44,6 +63,9 @@ function finish(value) {
   current = null;
   drag = null;
   dialog.close();
+  ratioSelect.disabled = false;
+  ratioSelect.parentElement.hidden = false;
+  for (const option of ratioSelect.options) { option.hidden = false; option.disabled = false; }
   preview.removeAttribute('src');
   if (session.ownsUrl) URL.revokeObjectURL(session.url);
   session.resolve(value);
@@ -180,7 +202,14 @@ export async function cropImage(source, options = {}) {
     current = { source, sourceBlob, url, ownsUrl, image, isGif, width: image.naturalWidth, height: image.naturalHeight, frameWidth: 0, frameHeight: 0, scale: 1, zoom: 1, offsetX: 0, offsetY: 0, resolve };
     document.querySelector('#crop-caption').textContent = options.caption || 'Перемещайте фото пальцем. Масштаб меняется ползунком.';
     document.querySelector('#crop-warning').hidden = !isGif;
-    ratioSelect.value = options.ratio || 'original';
+    const formats = options.formats || ['original','card','square','story','landscape','custom'];
+    for (const option of ratioSelect.options) {
+      option.hidden = !formats.includes(option.value);
+      option.disabled = option.hidden;
+    }
+    ratioSelect.value = formats.includes(options.ratio) ? options.ratio : formats[0];
+    ratioSelect.parentElement.hidden = formats.length === 1;
+    ratioSelect.disabled = formats.length === 1 || Boolean(options.lockRatio);
     document.querySelector('#crop-custom').hidden = ratioSelect.value !== 'custom';
     zoomInput.value = '1';
     preview.src = url;
@@ -204,6 +233,10 @@ frame.addEventListener('pointermove', event => {
 frame.addEventListener('pointerup', () => { drag = null; });
 frame.addEventListener('pointercancel', () => { drag = null; });
 zoomInput.addEventListener('input', () => { if (current) { current.zoom = Number(zoomInput.value); draw(); } });
+for (const [button, direction] of [[zoomOut,-1],[zoomIn,1]]) button.addEventListener('click', () => {
+  zoomInput.value = String(Math.max(Number(zoomInput.min), Math.min(Number(zoomInput.max), Number(zoomInput.value) + direction * 0.1)));
+  zoomInput.dispatchEvent(new Event('input', {bubbles:true}));
+});
 ratioSelect.addEventListener('change', () => {
   if (!current) return;
   document.querySelector('#crop-custom').hidden = ratioSelect.value !== 'custom';

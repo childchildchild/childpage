@@ -74,6 +74,7 @@ const publicItems = source.items.filter(item => item.status === 'published').map
   ages: item.ages || [],
   tags: item.tags,
   image: safePath(imageFor(item)),
+  bubbleImage: item.type === 'story' ? safePath(item.bubbleImage) : '',
   mediaUrl: item.type === 'story' ? safePath(item.mediaUrl) : '',
   ...(item.type === 'story' ? {} : {label: item.label || ''}),
   linkedId: item.linkedId || '',

@@ -131,6 +131,7 @@ export async function validate(input) {
       ages: Array.isArray(item.ages) ? item.ages.filter(age => ages.has(age)) : [],
       tags: normalizeTags(item.tags),
       image: text(item.image, 500),
+      bubbleImage: item.type === 'story' ? text(item.bubbleImage, 500) : '',
       imageAlt: text(item.imageAlt, 200),
       ...(item.type === 'story' ? {} : {label: text(item.label, 80)}),
       body: text(item.body, 30000),

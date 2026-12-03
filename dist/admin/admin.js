@@ -5,7 +5,7 @@ import { renderStoryPreview } from './story-preview.js?v=20261202-no-focus-kicke
 import { textPalette } from '../text-palette.js?v=20261202-expanded-palette1';
 import { initEmojiPicker } from './emoji-picker.js?v=20261202-expanded-emoji1';
 import { initPhotoCarousel } from '../article-carousel.js?v=20261127-2';
-import { cropImage } from './crop.js?v=20261203-gif7mb1';
+import { cropImage } from './crop.js?v=20261203-zoom-control1';
 import { createCarouselSelection } from './carousel-selection.js?v=20261203-carousel-drag1';
 import { normalizeTags } from '../content-tags.js?v=20261127-1';
 import { slugify } from '../content-slugs.js?v=20261129-1';
@@ -28,6 +28,14 @@ let selectionMode = false;
 let selectionAnchor = '';
 let visibleItemIds = [];
 const contentForm = $('#content-form');
+const bubbleImageField = document.createElement('input');
+bubbleImageField.type = 'hidden'; bubbleImageField.name = 'bubbleImage'; contentForm.append(bubbleImageField);
+const bubbleTools = document.createElement('div'); bubbleTools.className = 'story-bubble-tools';
+const bubblePreview = document.createElement('span'); bubblePreview.id = 'story-bubble-preview'; bubblePreview.setAttribute('aria-hidden', 'true');
+const bubbleCrop = document.createElement('button'); bubbleCrop.type = 'button'; bubbleCrop.id = 'crop-story-bubble'; bubbleCrop.className = 'secondary action-button';
+bubbleCrop.innerHTML = '<i class="ph-bold ph-circle-dashed" aria-hidden="true"></i> Кадрировать кружок';
+bubbleTools.append(bubblePreview, bubbleCrop);
+document.querySelector('.image-controls').append(bubbleTools);
 const articleEditor = $('#article-editor');
 const carouselSelection=createCarouselSelection($('#carousel-dialog'),{imageSource,notice});
 let richImageTarget=null, richCarouselTarget=null;
@@ -44,6 +52,74 @@ let noticeTimer;
 let editorGeneration = 0;
 let savedEditorSnapshot = '';
 let mutationBusy = false;
+const draftBackupPrefix = 'kidspage-article-draft-v1:';
+let pendingDraftId = '';
+let autoSaveTimer = 0;
+let autoSaveRequest = null;
+const draftBackupKey = id => `${draftBackupPrefix}${id || 'new'}`;
+function saveDraftBackup() {
+  if (!editorOpen() || contentForm.elements.type.value !== 'article') return;
+  try {
+    localStorage.setItem(draftBackupKey(currentId), JSON.stringify({item:readForm('draft'), at:Date.now()}));
+  } catch { $('#editor-save-state').textContent = 'Не удалось сохранить копию в браузере'; }
+}
+function removeDraftBackup(id = currentId) {
+  try { localStorage.removeItem(draftBackupKey(id)); } catch {}
+}
+function recoverDraftBackup(id, item) {
+  if (item.type !== 'article' || item.status === 'trashed') return item;
+  try {
+    const backup = JSON.parse(localStorage.getItem(draftBackupKey(id)) || 'null');
+    if (backup?.item?.type === 'article' && backup.at > (Date.parse(item.updatedAt || '') || 0)) return {...item,...backup.item, id:item.id || backup.item.id, status:item.status};
+  } catch {}
+  return item;
+}
+function scheduleDraftAutoSave() {
+  if (!editorOpen() || contentForm.elements.type.value !== 'article') return;
+  saveDraftBackup();
+  clearTimeout(autoSaveTimer);
+  if ((content.items.find(item => item.id === currentId)?.status || 'draft') !== 'draft') return;
+  autoSaveTimer = setTimeout(autoSaveDraft, 1500);
+}
+async function autoSaveDraft() {
+  if (autoSaveRequest || mutationBusy || !editorOpen() || contentForm.elements.type.value !== 'article' || coverUploadPromise || richUploads.size) return;
+  if (!editorHasChanges()) return;
+  const sourceId = currentId;
+  const item = readForm('draft');
+  const snapshot = editorSnapshot();
+  const updated = {version:1,items:[...content.items]};
+  const index = updated.items.findIndex(record => record.id === item.id);
+  if (index < 0) updated.items.push(item); else updated.items[index] = item;
+  $('#editor-save-state').textContent = 'Сохраняю черновик…';
+  autoSaveRequest = request('save',{content:updated,sha});
+  try {
+    const result = await autoSaveRequest;
+    content = result.content || updated; sha = result.sha;
+    if (currentId === sourceId && editorOpen()) {
+      currentId = item.id;
+      savedEditorSnapshot = snapshot;
+      if (sourceId !== item.id) { removeDraftBackup(sourceId); saveDraftBackup(); }
+      if (editorSnapshot() === snapshot) removeDraftBackup();
+      $('#editor-more').hidden = false;
+      $('#duplicate-item').hidden = false;
+      updateSaveState();
+      renderList();
+    }
+  } catch {
+    $('#editor-save-state').textContent = 'Сохранено в этом браузере · нет связи';
+    if (editorOpen() && pendingDraftId === item.id) {
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(autoSaveDraft, 5000);
+    }
+  }
+  finally {
+    autoSaveRequest = null;
+    if (editorOpen() && currentId === item.id && editorHasChanges()) {
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(autoSaveDraft, 5000);
+    }
+  }
+}
 const editorHistory = createEditorHistory(articleEditor, $('#rich-undo'), $('#rich-redo'), {
   isBusy: () => mutationBusy,
   onRestore: () => { savedEditorRange = null; updateRichBlockControls(); rememberEditorSelection(); updatePreview(); },
@@ -141,6 +217,7 @@ function endMutation() {
 }
 async function showList(force = false, keepNotice = false) {
   if (!force && !(await allowNavigation())) return;
+  clearTimeout(autoSaveTimer);
   if (!keepNotice) { clearTimeout(noticeTimer); $('#notice').classList.remove('show', 'error'); }
   const focusId = currentId;
   invalidateEditorMedia();
@@ -1017,6 +1094,7 @@ function renderPreviewPage(doc, item) {
   page.querySelectorAll('[data-carousel]').forEach(initPhotoCarousel);
 }
 function schedulePreview() {
+  scheduleDraftAutoSave();
   updateSaveState();
   clearTimeout(previewTimer);
   previewTimer = setTimeout(updatePreview, 180);
@@ -1032,6 +1110,8 @@ function updatePreview() {
   $('#material-media-status').textContent=['video','audio'].includes(item.type)?item.mediaUrl?'Файл добавлен':'Файл ещё не добавлен':'';
   syncWorkspaceSummary(item);
   $('#crop-cover').hidden = !item.image || item.type === 'story' && Boolean(item.mediaUrl);
+  bubbleTools.hidden = item.type !== 'story' || !item.image;
+  bubblePreview.style.backgroundImage = item.image ? `url(${JSON.stringify(imageSource(item.bubbleImage || item.image))})` : '';
   if (pendingCoverUrl) item.image = pendingCoverUrl;
   if (!['story','game'].includes(item.type)) tagsControl.setContext({items:content.items,title:item.title,description:item.description,text:item.type==='article'?articleEditor.innerText:''});
   $('#crop-cover').disabled = mutationBusy || !item.image;
@@ -1081,9 +1161,11 @@ async function openEditor(id = '', type = 'article', force = false, revision = n
   currentId = id;
   previewMode = force ? previewMode : 'card';
   const liveItem = content.items.find(record => record.id === id) || { type, status: 'draft', ages: [] };
-  const item = revision ? { ...revision, id, slug: liveItem.slug, status: liveItem.status, publishedAt: liveItem.publishedAt, scheduledAt: liveItem.scheduledAt, unpublishAt: liveItem.unpublishAt } : liveItem;
+  const sourceItem = revision ? { ...revision, id, slug: liveItem.slug, status: liveItem.status, publishedAt: liveItem.publishedAt, scheduledAt: liveItem.scheduledAt, unpublishAt: liveItem.unpublishAt } : liveItem;
+  const item = recoverDraftBackup(id, sourceItem);
+  pendingDraftId = id || item.id || `item-${crypto.randomUUID()}`;
   contentForm.reset();
-  for (const key of ['type', 'category', 'title', 'description', 'image', 'imageAlt', 'label', 'cardType', 'cardStatus', 'body', 'mediaUrl', 'gameUrl', 'linkedId']) {
+  for (const key of ['type', 'category', 'title', 'description', 'image', 'bubbleImage', 'imageAlt', 'label', 'cardType', 'cardStatus', 'body', 'mediaUrl', 'gameUrl', 'linkedId']) {
     if (item[key] !== undefined && contentForm.elements[key]) {
       contentForm.elements[key].value = key === 'cardStatus' && item[key] === 'new' ? '' : item[key];
     }
@@ -1114,7 +1196,7 @@ async function openEditor(id = '', type = 'article', force = false, revision = n
   $('#delete-item').hidden = !id;
   $('#editor-more').hidden=!id;
   $('#editor-more').open=false;
-  $('#duplicate-item').hidden = item.type === 'game';
+  $('#duplicate-item').hidden = !id || item.type === 'game';
   for(const [key,wasOpen]of disclosureState)$(`#${key}`).open=force?wasOpen:key==='editor-metadata'&&!id;
   $('#unpublish').hidden = item.status !== 'published';
   $('#save-draft').hidden = item.status === 'published';
@@ -1129,8 +1211,9 @@ async function openEditor(id = '', type = 'article', force = false, revision = n
   $('#view-title').textContent = id ? item.title || 'Без названия' : 'Новый материал';
   updateTypeFields();
   clearFormError();
-  savedEditorSnapshot = editorSnapshot();
+  savedEditorSnapshot = item === sourceItem ? editorSnapshot() : '{}';
   updateSaveState();
+  if (item !== sourceItem && item.status === 'draft') scheduleDraftAutoSave();
   window.scrollTo(0, 0);
 }
 function readForm(status) {
@@ -1139,7 +1222,7 @@ function readForm(status) {
   const now = new Date().toISOString();
   const item = {
     ...old,
-    id: old.id || `item-${crypto.randomUUID()}`,
+    id: old.id || pendingDraftId || `item-${crypto.randomUUID()}`,
     slug: old.slug || '',
     type: get('type'),
     cardType: get('cardType'),
@@ -1150,7 +1233,7 @@ function readForm(status) {
     category: get('category') || old.category || 'for_all',
     ages: [...contentForm.querySelectorAll('input[name="ages"]:checked')].map(input => input.value),
     tags: tagsControl.values(),
-    image: get('image'), imageAlt: get('imageAlt'), label: get('label'), body: get('body'),
+    image: get('image'), bubbleImage: get('type') === 'story' ? get('bubbleImage') : '', imageAlt: get('imageAlt'), label: get('label'), body: get('body'),
     episodes: get('type') === 'cartoon' ? cartoonEditor.read() : undefined,
     episodeIds: get('type') === 'playlist' ? readEpisodeIds() : undefined,
     bodyBlocks: ['article','video'].includes(contentForm.elements.type.value) ? readRichBlocks() : old.bodyBlocks,
@@ -1193,6 +1276,8 @@ function validateItem(item) {
   return null;
 }
 async function save(status) {
+  clearTimeout(autoSaveTimer);
+  if (autoSaveRequest) await autoSaveRequest.catch(() => {});
   if (!tagsControl.commit()) { showFormError({field:'tags', message:tagsControl.error}); return; }
   const scrollPosition=window.scrollY;
   if (!beginMutation('Сохраняю…',{notify:false})) return;
@@ -1220,6 +1305,8 @@ async function save(status) {
     $('#editor-save-state').textContent = 'Отправляю изменения…';
     const result = await request('save', { content: updated, sha });
     content = result.content || updated; sha = result.sha; savedId = item.id;
+    removeDraftBackup(currentId);
+    removeDraftBackup(item.id);
   } catch (failure) { notice(failure.message, true); }
   finally {
     endMutation();
@@ -1228,6 +1315,7 @@ async function save(status) {
   }
 }
 async function persistContent(updated) {
+  if (autoSaveRequest) await autoSaveRequest.catch(() => {});
   const result = await request('save', { content: updated, sha });
   content = result.content || updated;
   sha = result.sha;
@@ -1342,6 +1430,7 @@ async function uploadStoryVideo(file, fieldName = 'storyVideoUrl') {
       coverUploadId++;
       pendingCoverUrl = '';
       contentForm.elements.image.value = result.image;
+      if (fieldName === 'storyVideoUrl') bubbleImageField.value = '';
     }
     if (fieldName === 'storyVideoUrl') updateStoryVideoPreview();
     updatePreview();
@@ -1373,6 +1462,7 @@ async function uploadImage(file) {
     }
     contentForm.elements.image.value = path;
     if (contentForm.elements.type.value === 'story') {
+      bubbleImageField.value = '';
       storyVideoUploadId++;
       contentForm.elements.storyVideoUrl.value = '';
     }
@@ -1391,9 +1481,15 @@ async function chooseCover(file) {
   if (!file || mutationBusy) return;
   const generation = editorGeneration;
   try {
-    const result = await cropImage(file, { ratio: contentForm.elements.type.value === 'story' ? 'story' : 'card', caption: 'Настройте кадр обложки пальцем или мышью.' });
+    const type = contentForm.elements.type.value;
+    const result = await cropImage(file, { ratio: type === 'story' ? 'story' : 'card', formats:coverCropFormats(type), caption: 'Настройте кадр обложки пальцем или мышью.' });
     if (generation === editorGeneration && editorOpen() && result instanceof File) await uploadImage(result);
   } catch (error) { if (generation === editorGeneration) notice(error.message, true); }
+}
+function coverCropFormats(type) {
+  if (type === 'story') return ['story'];
+  if (['video','cartoon','playlist'].includes(type)) return ['card','landscape'];
+  return ['card'];
 }
 async function chooseStoryMedia(file) {
   if (!file || mutationBusy) return;
@@ -1407,8 +1503,29 @@ async function cropCurrentCover() {
   if (!path) return;
   const generation = editorGeneration;
   try {
-    const result = await cropImage(imageSource(path), { ratio: contentForm.elements.type.value === 'story' ? 'story' : 'card', animated:/\.gif(?:$|[?#])/i.test(path), caption: 'Измените кадр уже загруженной обложки.' });
+    const type = contentForm.elements.type.value;
+    const result = await cropImage(imageSource(path), { ratio: type === 'story' ? 'story' : 'card', formats:coverCropFormats(type), animated:/\.gif(?:$|[?#])/i.test(path), caption: 'Измените кадр уже загруженной обложки.' });
     if (generation === editorGeneration && editorOpen() && result instanceof File) await uploadImage(result);
+  } catch (error) { if (generation === editorGeneration) notice(error.message, true); }
+}
+async function cropStoryBubble() {
+  if (mutationBusy || contentForm.elements.type.value !== 'story') return;
+  const source = contentForm.elements.image.value.trim();
+  if (!source) return;
+  const generation = editorGeneration;
+  try {
+    const cropped = await cropImage(imageSource(source), {ratio:'circle', formats:['circle'], animated:/\.gif(?:$|[?#])/i.test(source), caption:'Передвиньте фото и выберите, что будет видно в кружке на сайте.'});
+    if (!(cropped instanceof File) || generation !== editorGeneration || !editorOpen()) return;
+    const transfer = uploadImageFile(cropped);
+    richUploads.add(transfer); updateSaveState();
+    try {
+      const path = await transfer;
+      if (generation === editorGeneration) {
+        bubbleImageField.value = path;
+        updatePreview();
+        notice('Кружок сторис обновлён. Сохраните изменения.');
+      }
+    } finally { richUploads.delete(transfer); updateSaveState(); }
   } catch (error) { if (generation === editorGeneration) notice(error.message, true); }
 }
 async function cropRichPhoto(button) {
@@ -1620,6 +1737,7 @@ contentForm.elements.storyVideoUrl.addEventListener('input', () => { storyVideoU
 contentForm.elements.mediaUrl.addEventListener('input', () => { storyVideoUploadId++; });
 $('#image-upload').addEventListener('change', event => { event.target.value = ''; });
 $('#crop-cover').addEventListener('click', cropCurrentCover);
+$('#crop-story-bubble').addEventListener('click', cropStoryBubble);
 $('#image-preview').addEventListener('keydown', event => {
   if (['Enter', ' '].includes(event.key) && !mutationBusy) { event.preventDefault(); $('#image-upload').click(); }
 });
@@ -1632,8 +1750,10 @@ document.querySelectorAll('.upload-label').forEach(label => {
   });
 });
 window.addEventListener('beforeunload', event => {
+  if (editorHasChanges()) saveDraftBackup();
   if (editorHasChanges() || mutationBusy) { event.preventDefault(); event.returnValue = ''; }
 });
+window.addEventListener('online', () => { if (editorHasChanges() && contentForm.elements.type.value === 'article') scheduleDraftAutoSave(); });
 document.addEventListener('click', async event => {
   const link = event.target.closest('a[href]');
   if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0 || link.target === '_blank' || link.getAttribute('href').startsWith('#')) return;

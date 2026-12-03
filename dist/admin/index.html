@@ -7,7 +7,7 @@
   <title>Управление сайтом — Детская страница</title>
   <link rel="stylesheet" href="../tokens.css?v=20261202-no-focus-kicker1">
   <link rel="stylesheet" href="admin.css?v=20261203-character-count1"><link rel="stylesheet" href="../video-card.css?v=20261201-video-card3"><link rel="stylesheet" href="../playlist.css?v=20261202-blue-controls1"><link rel="stylesheet" href="../cartoon.css?v=20261202-blue-controls1">
-  <link rel="stylesheet" href="crop.css?v=20261127-1">
+  <link rel="stylesheet" href="crop.css?v=20261203-zoom-control1">
   <link rel="stylesheet" href="../assets/phosphor/bold/style.css">
   <link rel="stylesheet" href="../card-badges.css?v=20261202-recommended1">
   <link rel="stylesheet" href="admin-ui.css?v=20261201-custom-controls1">
@@ -16,10 +16,10 @@
   <link rel="stylesheet" href="rich-editor-improvements.css?v=20261127-2">
   <link rel="stylesheet" href="../action-buttons.css">
   <link rel="stylesheet" href="admin-theme.css?v=20261202-no-focus-kicker1">
-  <link rel="stylesheet" href="admin-workspace.css?v=20261203-wider-sidebar1">
+  <link rel="stylesheet" href="admin-workspace.css?v=20261203-long-titles1">
   <link rel="stylesheet" href="schedule-calendar.css?v=20261203-custom-calendar1">
   <link rel="stylesheet" href="publication-workspace.css?v=20261203-hidden-day-scrollbar1">
-  <script src="admin.js?v=20261203-story-focus1" type="module"></script>
+  <script src="admin.js?v=20261203-zoom-control1" type="module"></script>
 </head>
 <body><!-- page-loader:body --><div class="site-loader" role="status" aria-label="Загрузка страницы"><span class="site-loader-ring" aria-hidden="true"></span></div><!-- /page-loader:body --><div id="admin-loading" class="admin-loading" role="status">Загружаю панель…</div>
   <div id="notice" role="status" aria-live="polite"></div>
@@ -82,7 +82,7 @@
         <div class="editor-grid">
           <form id="content-form" class="form-card" novalidate><input name="type" type="hidden" value="article">
             <p id="editor-validation" class="editor-validation" role="alert" hidden></p>
-            <div class="form-heading"><div><h2 id="editor-title">Новый материал</h2></div><div class="editor-head-actions"><span id="editor-status" class="status"></span><details id="editor-more" class="editor-more" hidden><summary aria-label="Другие действия" title="Другие действия"><i class="ph-bold ph-dots-three" aria-hidden="true"></i></summary><div class="select-menu"><a id="public-link" class="select-option" href="#" target="_blank" rel="noopener" hidden><i class="ph-bold ph-arrow-square-out" aria-hidden="true"></i>Посмотреть на сайте</a><button id="duplicate-item" type="button" class="select-option"><i class="ph-bold ph-copy" aria-hidden="true"></i>Создать копию</button><button id="item-history" type="button" class="select-option"><i class="ph-bold ph-clock-counter-clockwise" aria-hidden="true"></i>История версий</button><button id="unpublish" type="button" class="select-option" hidden>Снять с публикации</button><button id="delete-item" class="select-option danger-text" type="button" hidden>В корзину</button></div></details></div></div>
+            <div class="form-heading"><div><h2 id="editor-title">Новый материал</h2></div><div class="editor-head-actions"><span id="editor-status" class="status"></span><details id="editor-more" class="editor-more" hidden><summary aria-label="Другие действия" title="Другие действия"><i class="ph-bold ph-dots-three" aria-hidden="true"></i></summary><div class="select-menu"><a id="public-link" class="select-option" href="#" target="_blank" rel="noopener" hidden><i class="ph-bold ph-arrow-square-out" aria-hidden="true"></i>Посмотреть на сайте</a><button id="duplicate-item" type="button" class="select-option" hidden><i class="ph-bold ph-files" aria-hidden="true"></i>Дублировать материал</button><button id="item-history" type="button" class="select-option"><i class="ph-bold ph-clock-counter-clockwise" aria-hidden="true"></i>История версий</button><button id="unpublish" type="button" class="select-option" hidden>Снять с публикации</button><button id="delete-item" class="select-option danger-text" type="button" hidden>В корзину</button></div></details></div></div>
             <section class="form-section" data-editor-section="1"><h3 class="section-heading"><span>1</span><b id="main-section-title">Основное</b></h3><p class="section-description">Название, раздел и возраст помогут найти материал на сайте.</p><div class="two-cols"><label>Раздел<select name="category"><option value="for_all">Интересно всем</option><option value="cartoons">Мультики</option><option value="games">Игры</option><option value="tales">Сказки на ночь</option><option value="creativity">Творчество</option><option value="help_ideas">Полезные советы</option><option value="techno">Технологии</option><option value="history_russia">История России</option><option value="music">Музыка</option><option value="animals">Животные</option><option value="logic">Логика</option><option value="medicine">Медицина</option></select></label></div>
             <label><span id="title-field-label">Название</span><input name="title" maxlength="160" required placeholder="Например, почему светят звёзды?"></label>
             <label><span id="description-field-label">Короткое описание</span><textarea name="description" maxlength="400" rows="3" required placeholder="Этот текст появится на карточке"></textarea><small id="description-card-hint">Длина описания на карточке подстраивается под заголовок.</small></label>

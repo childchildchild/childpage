@@ -4,6 +4,7 @@ const stories = publishedStories.map(item => ({
   title: item.title,
   text: item.description,
   image: item.image,
+  bubbleImage: item.bubbleImage,
   video: item.mediaUrl,
   link: item.link,
 }));
@@ -203,7 +204,7 @@ window.addEventListener('pageshow', event => {
 });
 
 stories.forEach((story, index) => {
-  if (story.video) {
+  if (story.video && !story.bubbleImage) {
     document.querySelectorAll(`.story-preview[data-story="${index}"]`).forEach(button => {
       const thumbnail = document.createElement('video');
       thumbnail.muted = true;
@@ -218,11 +219,14 @@ stories.forEach((story, index) => {
       button.append(thumbnail);
     });
   }
+  if (story.bubbleImage) document.querySelectorAll(`.story-preview[data-story="${index}"]`).forEach(button => {
+    button.style.backgroundImage = `url(${JSON.stringify(story.bubbleImage)})`;
+  });
   if (!story.image) return;
   const image = new Image();
   image.onload = () => {
     story.imageLoaded = true;
-    if (!story.video) document.querySelectorAll(`.story-preview[data-story="${index}"]`).forEach(button => {
+    if (!story.video && !story.bubbleImage) document.querySelectorAll(`.story-preview[data-story="${index}"]`).forEach(button => {
       button.style.backgroundImage = `url("${story.image}")`;
     });
     if (storyScreen.open && storyIndex === index) storyArt.style.backgroundImage = `url("${story.image}")`;
