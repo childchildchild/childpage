@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import {copyFile, mkdir, rm} from 'node:fs/promises';
+import {copyFile, mkdir, rm, readFile} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import {resolve} from 'node:path';
+import {bulkMaterials, duplicateMaterial} from '../dist/admin/material-actions.js';
 
 const root = resolve('.');
 const dataDir = resolve('.qa/selfhost-test-data');
@@ -11,7 +12,7 @@ await copyFile('content/content.json', `${dataDir}/content.json`);
 const port = 3987;
 const base = `http://127.0.0.1:${port}/api/admin`;
 const server = spawn(process.execPath, ['selfhost/server.mjs'], {
-  cwd:root, env:{...process.env,KIDSPAGE_DATA_DIR:dataDir,PORT:String(port),ADMIN_SESSION_SECRET:'test-session-secret-long-enough',ADMIN_USER_ONE:'tester',ADMIN_PASSWORD_ONE:'test-password'},
+  cwd:root, env:{...process.env,KIDSPAGE_DATA_DIR:dataDir,PORT:String(port),SCHEDULE_INTERVAL_MS:'1000',ADMIN_SESSION_SECRET:'test-session-secret-long-enough',ADMIN_USER_ONE:'tester',ADMIN_PASSWORD_ONE:'test-password'},
   stdio:['ignore','pipe','pipe'],
 });
 server.stderr.resume();
@@ -42,6 +43,44 @@ try {
   assert.equal(save.status,200,await save.text());
   const conflict = await fetch(`${base}?action=save`,{method:'POST',headers:{Cookie:cookie,'Content-Type':'application/json','Origin':`http://127.0.0.1:${port}`},body:JSON.stringify({content,sha})});
   assert.equal(conflict.status,409);
+  const privateHistory = await fetch(`${base}?action=history&id=${content.items[0].id}`);
+  assert.equal(privateHistory.status,401);
+  let live = await (await fetch(`${base}?action=content`,{headers:{Cookie:cookie}})).json();
+  async function saveContent(updated) {
+    const response = await fetch(`${base}?action=save`,{method:'POST',headers:{Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify({content:updated,sha:live.sha})});
+    assert.equal(response.status,200,await response.clone().text());
+    live = await response.json();
+  }
+  const source = live.content.items.find(item => item.type === 'article' && item.status === 'published');
+  const copy = duplicateMaterial(source, 'test-copy');
+  await saveContent({...live.content,items:[...live.content.items,copy]});
+  assert.equal(live.content.items.find(item=>item.id==='test-copy').status, 'draft');
+  for (let i=1;i<=4;i++) await saveContent({...live.content,items:live.content.items.map(item=>item.id==='test-copy'?{...item,title:`Version ${i}`,updatedAt:new Date().toISOString()}:item)});
+  const history = await (await fetch(`${base}?action=history&id=test-copy`,{headers:{Cookie:cookie}})).json();
+  assert.deepEqual(history.revisions.map(revision=>revision.item.title), ['Version 3','Version 2','Version 1']);
+  const archived = JSON.parse(await readFile(`${dataDir}/revisions.json`,'utf8'));
+  assert.equal(archived['test-copy'].length,3);
+  await saveContent(bulkMaterials(live.content, ['test-copy',source.id], 'tags', ['test-topic']));
+  assert.deepEqual(live.content.items.find(item=>item.id===source.id).tags, ['test-topic']);
+  await saveContent(bulkMaterials(live.content, ['test-copy'], 'trash'));
+  assert.equal(live.content.items.find(item=>item.id==='test-copy').previousStatus, 'draft');
+  const publishAt = new Date(Date.now()+2500).toISOString();
+  const expireAt = new Date(Date.now()+7500).toISOString();
+  const story = {id:'test-scheduled-story',type:'story',status:'scheduled',title:'Scheduled story',description:'Test',image:source.image || 'assets/photo.jpg',scheduledAt:publishAt,unpublishAt:expireAt,updatedAt:new Date().toISOString()};
+  await saveContent({...live.content,items:[...live.content.items,story]});
+  assert.ok(!(await readFile('dist/content-data.js','utf8')).includes('test-scheduled-story'));
+  async function waitForStatus(status) {
+    for (let attempt=0;attempt<60;attempt++) {
+      live = await (await fetch(`${base}?action=content`,{headers:{Cookie:cookie}})).json();
+      if (live.content.items.find(item=>item.id===story.id).status === status) return;
+      await new Promise(done=>setTimeout(done,200));
+    }
+    assert.fail(`Scheduled story did not become ${status}`);
+  }
+  await waitForStatus('published');
+  assert.ok((await readFile('dist/content-data.js','utf8')).includes('test-scheduled-story'));
+  await waitForStatus('draft');
+  assert.ok(!(await readFile('dist/content-data.js','utf8')).includes('test-scheduled-story'));
   const badVideo = await fetch(`${base}?action=video-upload`,{method:'POST',headers:{Cookie:cookie,'Content-Type':'video/mp4','Origin':`http://127.0.0.1:${port}`},body:Buffer.from('not a video')});
   assert.equal(badVideo.status,400);
   const tinyMp4 = Buffer.concat([Buffer.from([0,0,0,12]),Buffer.from('ftypisom')]);

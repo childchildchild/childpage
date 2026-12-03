@@ -1,5 +1,5 @@
-import { initUI, syncSelects, ask } from './ui.js?v=20261203-media-edit1';
-import { syncWorkspaceSummary } from './workspace-ui.js?v=20261202-preview-clean1';
+import { initUI, syncSelects, ask } from './ui.js?v=20261203-custom-calendar1';
+import { syncWorkspaceSummary, createSelectionBox } from './workspace-ui.js?v=20261203-custom-calendar1';
 import { createEditorHistory } from './editor-history.js?v=20261202-editor-tools1';
 import { renderStoryPreview } from './story-preview.js?v=20261202-no-focus-kicker1';
 import { textPalette } from '../text-palette.js?v=20261202-expanded-palette1';
@@ -15,11 +15,16 @@ import { initVideoPlayer } from '../video-player.js?v=20261130-clean-seek1';
 import { initCartoonEditor } from './cartoon-editor.js?v=20261202-admin-ux1';
 import { renderCartoonPage } from '../cartoon-page.js?v=20261201-cartoon-back1';
 import { initPlaylistPlayer } from '../playlist-player.js?v=20261201-cartoon-current-hidden1';
+import { formatAdminDate, scheduleInput, scheduleDate, duplicateMaterial, bulkMaterials } from './material-actions.js?v=20261203-select-publish1';
 
 const apiUrl = '/api/admin';
 const $ = selector => document.querySelector(selector);
 const labels = { article: 'Статья', story: 'Сторис', video: 'Видео', playlist: 'Плейлист', cartoon: 'Мультфильм', audio: 'Аудио', game: 'Игра' };
-const states = { published: 'На сайте', draft: 'Черновик', planned: 'Заготовка', trashed: 'В корзине' };
+const states = { published: 'На сайте', draft: 'Черновик', scheduled: 'Запланировано', trashed: 'В корзине' };
+const selectedItems = new Set();
+let selectionMode = false;
+let selectionAnchor = '';
+let visibleItemIds = [];
 const contentForm = $('#content-form');
 const articleEditor = $('#article-editor');
 const carouselSelection=createCarouselSelection($('#carousel-dialog'),{imageSource,notice});
@@ -71,6 +76,8 @@ const filterTitles = { all: 'Все материалы', article: 'Статьи'
 function editorOpen() { return !$('#app-view').hidden && !$('#editor-view').hidden; }
 function editorSnapshot() {
   const item = readForm('draft');
+  item.scheduledAt = contentForm.elements.scheduledAt.value;
+  item.unpublishAt = contentForm.elements.unpublishAt.value;
   for (const key of ['id', 'status', 'publishedAt', 'updatedAt']) delete item[key];
   return JSON.stringify(item);
 }
@@ -80,7 +87,10 @@ function editorHasChanges() {
 function updateSaveState() {
   const state = $('#editor-save-state');
   if (!state || mutationBusy) return;
-  const message = editorHasChanges() ? 'Есть несохранённые изменения' : currentId ? 'Сохранено' : 'Ещё не сохранено';
+  const updatedAt = content.items.find(item => item.id === currentId)?.updatedAt;
+  const savedTime = formatAdminDate(updatedAt);
+  const savedMessage = savedTime ? `Сохранено ${savedTime} МСК` : 'Сохранено';
+  const message = editorHasChanges() ? 'Есть несохранённые изменения' : currentId ? savedMessage : 'Ещё не сохранено';
   if (state.textContent !== message) state.textContent = message;
   state.classList.toggle('has-changes', editorHasChanges());
 }
@@ -124,6 +134,7 @@ function endMutation() {
   mutationBusy = false;
   cartoonEditor.refreshBusy();
   $('#crop-cover').disabled = !contentForm.elements.image.value.trim();
+  updateBulkState();
   updateSaveState();
 }
 async function showList(force = false, keepNotice = false) {
@@ -146,10 +157,12 @@ function clearFormError() {
 function showFormError(error) {
   let control = error.field === 'body' ? articleEditor : error.field === 'tags' ? $('#tags-entry') : contentForm.elements[error.field];
   if(['image','storyVideoUrl'].includes(error.field)&&contentForm.elements.type.value==='story')control=$('#image-preview');
+  if(error.field==='image')control=$('#image-preview');
+  if(error.field==='mediaUrl')control=contentForm.elements.type.value==='audio'?$('#material-audio-upload'):$('#material-video-upload');
   if(error.field==='episodeIds')control=$('#playlist-video-select');
   if(error.field==='episodes'){
     const card=[...document.querySelectorAll('[data-cartoon-episode]')].find(card=>!card.querySelector('[data-cartoon-field=title]').value.trim()||!validMaterialUrl(card.querySelector('[data-cartoon-field=mediaUrl]').value));
-    control=card?card.querySelector(card.querySelector('[data-cartoon-field=title]').value.trim()?'[data-cartoon-field=mediaUrl]':'[data-cartoon-field=title]'):document.querySelector('[data-cartoon-add]');
+    control=card?card.querySelector(card.querySelector('[data-cartoon-field=title]').value.trim()?'[data-cartoon-upload]':'[data-cartoon-field=title]'):document.querySelector('[data-cartoon-add]');
   }
   const summary = $('#editor-validation');
   summary.textContent = error.message;
@@ -158,7 +171,8 @@ function showFormError(error) {
     for (let parent=control.parentElement;parent;parent=parent.parentElement) if(parent.tagName==='DETAILS')parent.open=true;
     control.setAttribute('aria-invalid', 'true');
     control.setAttribute('aria-describedby', summary.id);
-    const target=control.tagName==='SELECT' && control.nextElementSibling?.classList.contains('select-trigger') ? control.nextElementSibling : control;
+    const target=control.hasAttribute('data-schedule-input')||control.tagName==='SELECT' && control.nextElementSibling?.classList.contains('select-trigger') ? control.nextElementSibling : control;
+    if(target!==control){target.setAttribute('aria-invalid','true');target.setAttribute('aria-describedby',summary.id);}
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: 'center', behavior: 'instant' });
   }
@@ -181,11 +195,11 @@ function notice(message, error = false) {
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => node.classList.remove('show'), 6000);
 }
-async function request(action, body) {
+async function request(action, body, params = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 45000);
   try {
-    const response = await fetch(`${apiUrl}?action=${encodeURIComponent(action)}`, {
+    const response = await fetch(`${apiUrl}?${new URLSearchParams({action, ...params})}`, {
       method: body ? 'POST' : 'GET', credentials: 'same-origin', signal: controller.signal,
       headers: body ? { 'Content-Type': 'application/json' } : {},
       body: body ? JSON.stringify({ action, ...body }) : undefined,
@@ -206,6 +220,7 @@ async function request(action, body) {
   } finally { clearTimeout(timer); }
 }
 function setView(loggedIn) {
+  if (!loggedIn) {selectedItems.clear();selectionMode=false;}
   $('#admin-loading').hidden = true;
   $('#login-view').hidden = loggedIn;
   $('#app-view').hidden = !loggedIn;
@@ -578,7 +593,7 @@ function renderList() {
   $('.stats').hidden=inTrash;
   for(const button of document.querySelectorAll('[data-status-filter]'))button.setAttribute('aria-pressed',String(button.dataset.statusFilter===status));
   $('#stat-all').textContent=matching.length;
-  for(const state of ['published','draft','planned'])$(`#stat-${state}`).textContent=matching.filter(item=>item.status===state).length;
+  for(const state of ['published','draft','scheduled'])$(`#stat-${state}`).textContent=matching.filter(item=>item.status===state).length;
   const addLabels={article:'Добавить статью',story:'Добавить сторис',video:'Добавить видео',cartoon:'Добавить мультфильм',playlist:'Добавить плейлист',audio:'Добавить аудио'};
   $('#new-item').hidden=inTrash || typeFilter==='game';
   const addLabel=addLabels[typeFilter] || 'Добавить';
@@ -586,6 +601,9 @@ function renderList() {
   const sorted = [...items].sort((a, b) => inTrash
     ? Date.parse(b.deletedAt) - Date.parse(a.deletedAt)
     : (a.status === 'published' ? 0 : 1) - (b.status === 'published' ? 0 : 1) || Date.parse(b.publishedAt || b.updatedAt || 0) - Date.parse(a.publishedAt || a.updatedAt || 0));
+  visibleItemIds = inTrash ? [] : sorted.map(item => item.id);
+  for (const id of selectedItems) if (!visibleItemIds.includes(id)) selectedItems.delete(id);
+  $('#toggle-selection').hidden = !visibleItemIds.length;
   for (const item of sorted) {
     if (inTrash) {
       const entry = document.createElement('div');
@@ -624,7 +642,7 @@ function renderList() {
     row.type = 'button';
     row.className = 'item-row';
     row.dataset.itemId = item.id;
-    row.addEventListener('click', () => openEditor(item.id));
+    row.addEventListener('click', event => {if(selectionMode)selectItem(item.id,event);else openEditor(item.id);});
     const thumb = document.createElement('span');
     thumb.className = 'item-thumb';
     thumb.classList.toggle('item-thumb--story', item.type === 'story');
@@ -636,11 +654,17 @@ function renderList() {
     const title = document.createElement('strong');
     title.textContent = item.title || 'Без названия';
     const meta = document.createElement('small');
-    meta.textContent = labels[item.type] + (item.publishedAt && item.status === 'published' ? ` · ${new Date(item.publishedAt).toLocaleDateString('ru-RU')}` : '');
+    meta.textContent = labels[item.type] + (item.status === 'scheduled' ? ` · ${formatAdminDate(item.scheduledAt)} МСК` : item.publishedAt && item.status === 'published' ? ` · ${new Date(item.publishedAt).toLocaleDateString('ru-RU')}` : '');
+    if (item.status === 'published' && item.unpublishAt) meta.textContent += ` · до ${formatAdminDate(item.unpublishAt)} МСК`;
     main.append(title, meta);
     const arrow = document.createElement('i'); arrow.className = 'item-arrow ph-bold ph-caret-right'; arrow.setAttribute('aria-hidden','true');
     row.append(thumb, main, statusBadge(item.status), arrow);
-    list.append(row);
+    const entry = document.createElement('div'); entry.className = 'selectable-entry';
+    const selection = document.createElement('label'); selection.className = 'item-selection';
+    const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = selectedItems.has(item.id); checkbox.dataset.selectId = item.id;
+    checkbox.setAttribute('aria-label', `Выбрать: ${item.title || 'Без названия'}`);
+    checkbox.addEventListener('click', event => selectItem(item.id,event,checkbox.checked));
+    selection.append(createSelectionBox(checkbox)); entry.append(selection, row); list.append(entry);
   }
   $('#empty-list').hidden = sorted.length !== 0;
   const hasFilters = Boolean(query) || (!inTrash && status !== 'all');
@@ -654,9 +678,101 @@ function renderList() {
     if (button.dataset.filter === typeFilter) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   });
-  for (const type of ['article', 'story', 'video', 'playlist', 'cartoon', 'audio', 'game']) $(`#count-${type}`).textContent = content.items.filter(item => item.type === type && item.status !== 'trashed').length;
-  $('#count-all').textContent = content.items.filter(item => item.status !== 'trashed').length;
-  $('#count-trash').textContent = content.items.filter(item => item.status === 'trashed').length;
+  const navCount=(id,value)=>{const number=document.createElement('span');number.textContent=value;$(id).replaceChildren(number);};
+  for (const type of ['article', 'story', 'video', 'playlist', 'cartoon', 'audio', 'game']) navCount(`#count-${type}`,content.items.filter(item => item.type === type && item.status !== 'trashed').length);
+  navCount('#count-all',content.items.filter(item => item.status !== 'trashed').length);
+  navCount('#count-trash',content.items.filter(item => item.status === 'trashed').length);
+  updateBulkState();
+}
+function selectItem(id, event, checked=!selectedItems.has(id)) {
+  const from=visibleItemIds.indexOf(selectionAnchor),to=visibleItemIds.indexOf(id);
+  const ids=event.shiftKey&&from>=0&&to>=0?visibleItemIds.slice(Math.min(from,to),Math.max(from,to)+1):[id];
+  for(const itemId of ids){if(checked)selectedItems.add(itemId);else selectedItems.delete(itemId);}
+  selectionAnchor=id;updateBulkState();
+}
+function updateBulkState() {
+  const count = selectedItems.size;
+  $('#list-view').dataset.selectionMode=String(selectionMode);
+  $('#bulk-toolbar').hidden=!selectionMode||!visibleItemIds.length;
+  $('#bulk-action-bar').hidden=!selectionMode||!count;
+  $('#toggle-selection').setAttribute('aria-pressed',String(selectionMode));
+  $('#toggle-selection-label').textContent=selectionMode?'Отмена':'Выбрать';
+  const draftFilter=$('#filter-status').value==='draft';
+  $('#bulk-publish').hidden=!draftFilter;
+  $('#bulk-unpublish').hidden=draftFilter;
+  $('#bulk-toolbar').dataset.active = String(count > 0);
+  $('#bulk-count').textContent = `Выбрано: ${count}`;
+  const all = $('#bulk-select-all');
+  all.checked = Boolean(visibleItemIds.length) && count === visibleItemIds.length;
+  all.indeterminate = count > 0 && count < visibleItemIds.length;
+  for (const checkbox of document.querySelectorAll('[data-select-id]')) checkbox.checked = selectedItems.has(checkbox.dataset.selectId);
+  for (const row of document.querySelectorAll('.item-row[data-item-id]')) {if(selectionMode)row.setAttribute('aria-pressed',String(selectedItems.has(row.dataset.itemId)));else row.removeAttribute('aria-pressed');}
+  for (const id of ['bulk-publish', 'bulk-trash']) $(`#${id}`).disabled = mutationBusy || !count;
+  $('#bulk-unpublish').disabled = mutationBusy || !content.items.some(item => selectedItems.has(item.id) && ['published','scheduled'].includes(item.status));
+}
+async function runBulk(action) {
+  if (mutationBusy || !selectedItems.size) return false;
+  const ids = [...selectedItems];
+  const publish=action==='publish';
+  if (!(await ask({title:publish?'Выложить выбранные черновики?':action === 'trash' ? 'Переместить выбранные материалы в корзину?' : 'Снять выбранные материалы с публикации?', message:publish?`Выбрано: ${ids.length}. Они сразу появятся на сайте. Если что-то не заполнено, публикация не выполнится.`:action === 'trash' ? `Выбрано: ${ids.length}. Материалы можно будет восстановить в течение 7 дней.` : 'Опубликованные и запланированные материалы станут черновиками. Остальные останутся без изменений.', action:publish?'Выложить':action === 'trash' ? 'В корзину' : 'Снять с публикации', danger:action==='trash'}))) return false;
+  if (!beginMutation('Сохраняю выбранные материалы…')) return false;
+  try {
+    if(publish)for(const item of content.items.filter(item=>selectedItems.has(item.id)&&item.type==='story'&&item.mediaUrl))await validateStoryVideoDuration(localVideoUrls.get(item.mediaUrl)||imageSource(item.mediaUrl));
+    await persistContent(bulkMaterials(content, ids, action));
+    selectedItems.clear();
+    selectionMode=false;
+    renderList();
+    notice(publish?`Выложено: ${ids.length}.`:'Изменения выбранных материалов сохранены.');
+    return true;
+  } catch (error) {const message=content.items.filter(item=>selectedItems.has(item.id)).reduce((message,item)=>message.replaceAll(item.id,`«${item.title||'Без названия'}»`),error.message);notice(message, true); return false; }
+  finally { endMutation(); }
+}
+async function duplicateCurrentItem() {
+  if (mutationBusy || !(await allowNavigation())) return;
+  const item = content.items.find(record => record.id === currentId);
+  if (!item || item.type === 'game' || !beginMutation('Создаю копию…')) return;
+  let copy;
+  try {
+    copy = duplicateMaterial(item, `item-${crypto.randomUUID()}`);
+    await persistContent({...content, items:[...content.items, copy]});
+  } catch (error) { copy = null; notice(error.message, true); }
+  finally { endMutation(); }
+  if (copy) { await openEditor(copy.id, copy.type, true); notice('Копия сохранена в черновиках.'); }
+}
+async function showRevisionHistory() {
+  if (mutationBusy) return;
+  const id = currentId;
+  const dialog = $('#revision-dialog');
+  const list = $('#revision-list');
+  const message=(text,icon='clock-counter-clockwise')=>{const state=document.createElement('div');state.className='revision-message';const symbol=document.createElement('i');symbol.className=`ph-bold ph-${icon}`;symbol.setAttribute('aria-hidden','true');const label=document.createElement('p');label.textContent=text;state.append(symbol,label);list.replaceChildren(state);};
+  message('Загружаю версии…','hourglass');
+  dialog.showModal();
+  try {
+    const result = await request('history', undefined, {id});
+    if (!dialog.open || currentId !== id) return;
+    list.replaceChildren();
+    if (!result.revisions.length) message('Предыдущих версий пока нет. Они появятся после следующего сохранения.');
+    for (const revision of result.revisions) {
+      const entry = document.createElement('section'); entry.className = 'revision-entry';
+      const date = document.createElement('strong'); date.textContent = `${formatAdminDate(revision.savedAt)} МСК`;
+      const title = document.createElement('span'); title.textContent = revision.item.title || 'Без названия';
+      const description = document.createElement('p'); description.textContent = revision.item.description || '';
+      const restore = document.createElement('button'); restore.type = 'button'; restore.className = 'secondary action-button'; restore.textContent = 'Открыть';restore.setAttribute('aria-label',`Открыть версию от ${formatAdminDate(revision.savedAt)}`);
+      restore.addEventListener('click', async () => {
+        dialog.close();
+        if (!(await allowNavigation())) return;
+        await openEditor(id, 'article', true);
+        const baseline = savedEditorSnapshot;
+        await openEditor(id, 'article', true, revision.item);
+        savedEditorSnapshot = baseline;
+        updateSaveState();
+        notice('Предыдущая версия открыта. Проверьте её и сохраните материал.');
+      });
+      const icon=document.createElement('i');icon.className='revision-icon ph-bold ph-clock-counter-clockwise';icon.setAttribute('aria-hidden','true');
+      const copy=document.createElement('div');copy.className='revision-copy';copy.append(date,title,description);
+      entry.append(icon,copy,restore); list.append(entry);
+    }
+  } catch (error) { if (dialog.open) message(error.message,'warning-circle'); }
 }
 function updateTypeFields() {
   const type = contentForm.elements.type.value;
@@ -684,7 +800,7 @@ function updateTypeFields() {
   $('#cover-section-title').textContent = story ? 'Фото или видео' : 'Обложка';
   $('#image-upload-label').textContent = story ? 'Загрузить фото или видео' : 'Загрузить фото';
   $('#image-upload').accept = `image/jpeg,image/png,image/webp,image/avif,image/gif${story ? ',video/mp4,.mp4' : ''}`;
-  $('#image-upload-hint').textContent = story ? 'Фото — до 2,5 МБ, GIF — до 7 МБ. Видео — до 15 секунд и 100 МБ.' : 'Фото — до 2,5 МБ, GIF — до 7 МБ.';
+  $('#image-upload-hint').textContent = story ? 'Фото — до 2,5 МБ, GIF — до 7 МБ. Видео — до 15 секунд и 25 МБ.' : 'Фото — до 2,5 МБ, GIF — до 7 МБ.';
   $('#image-preview').setAttribute('aria-label', story ? 'Загрузить фото или видео сторис' : 'Выбрать обложку');
   $('#editor-title').textContent = currentId ? labels[type] : {article:'Новая статья',story:'Новая сторис',video:'Новое видео',cartoon:'Новый мультфильм',playlist:'Новый плейлист',audio:'Новое аудио'}[type];
   const richField=articleEditor.closest('.rich-editor-field');
@@ -880,6 +996,7 @@ function updatePreview() {
   updateSaveState();
   updateStoryVideoPreview();
   const item = readForm('draft');
+  $('#material-media-status').textContent=['video','audio'].includes(item.type)?item.mediaUrl?'Файл добавлен':'Файл ещё не добавлен':'';
   syncWorkspaceSummary(item);
   $('#crop-cover').hidden = !item.image || item.type === 'story' && Boolean(item.mediaUrl);
   if (pendingCoverUrl) item.image = pendingCoverUrl;
@@ -919,18 +1036,19 @@ function updatePreview() {
   if (path) { const img = document.createElement('img'); img.src = path; img.alt = ''; img.addEventListener('error', () => { if (img.isConnected) imagePreview.textContent = 'Фото не загрузилось. Проверьте ссылку.'; }, { once: true }); imagePreview.append(img); }
   else imagePreview.textContent = item.type === 'story' ? 'Добавить фото или видео' : 'Добавить обложку';
 }
-async function openEditor(id = '', type = 'article', force = false) {
+async function openEditor(id = '', type = 'article', force = false, revision = null) {
   if (!id && type === 'game') return;
   if (!force && !(await allowNavigation())) return;
   if (!force) { clearTimeout(noticeTimer); $('#notice').classList.remove('show', 'error'); }
   if (!editorOpen()) listScrollY = window.scrollY;
-  const disclosureState=new Map(['editor-metadata','editor-appearance','image-source'].map(id=>[id,$(`#${id}`).open]));
+  const disclosureState=new Map(['editor-metadata','editor-appearance'].map(id=>[id,$(`#${id}`).open]));
   invalidateEditorMedia();
   clearTimeout(previewTimer);
   previewRevision++;
   currentId = id;
   previewMode = force ? previewMode : 'card';
-  const item = content.items.find(record => record.id === id) || { type, status: 'draft', ages: [] };
+  const liveItem = content.items.find(record => record.id === id) || { type, status: 'draft', ages: [] };
+  const item = revision ? { ...revision, id, slug: liveItem.slug, status: liveItem.status, publishedAt: liveItem.publishedAt, scheduledAt: liveItem.scheduledAt, unpublishAt: liveItem.unpublishAt } : liveItem;
   contentForm.reset();
   for (const key of ['type', 'category', 'title', 'description', 'image', 'imageAlt', 'label', 'cardType', 'cardStatus', 'body', 'mediaUrl', 'gameUrl', 'linkedId']) {
     if (item[key] !== undefined && contentForm.elements[key]) {
@@ -938,6 +1056,14 @@ async function openEditor(id = '', type = 'article', force = false) {
     }
   }
   contentForm.elements.storyVideoUrl.value = item.type === 'story' ? item.mediaUrl || '' : '';
+  contentForm.elements.scheduledAt.value = scheduleInput(item.scheduledAt);
+  contentForm.elements.unpublishAt.value = scheduleInput(item.unpublishAt);
+  contentForm.elements.scheduledAt.closest('label').hidden = item.status === 'published';
+  $('#schedule-publish').hidden = item.status === 'published';
+  $('#schedule-publish').textContent = item.status === 'scheduled' ? 'Сохранить расписание' : 'Запланировать публикацию';
+  $('#cancel-schedule').hidden = item.status !== 'scheduled';
+  $('#editor-schedule').hidden = item.status === 'published' && item.type !== 'story';
+  $('#editor-schedule').open = item.status === 'scheduled' || Boolean(item.unpublishAt);
   contentForm.elements.episodeIds.value = JSON.stringify(item.episodeIds || []);
   renderEpisodeEditor();
   cartoonEditor.load(item.episodes || [],{preserveExpanded:force});
@@ -955,12 +1081,14 @@ async function openEditor(id = '', type = 'article', force = false) {
   $('#delete-item').hidden = !id;
   $('#editor-more').hidden=!id;
   $('#editor-more').open=false;
+  $('#duplicate-item').hidden = item.type === 'game';
   for(const [key,wasOpen]of disclosureState)$(`#${key}`).open=force?wasOpen:key==='editor-metadata'&&!id;
   $('#unpublish').hidden = item.status !== 'published';
   $('#save-draft').hidden = item.status === 'published';
   $('#publish').textContent = item.status === 'published' ? 'Сохранить' : 'Опубликовать';
   $('#publish').title=item.status==='published'?'Сохранить (Ctrl+S)':'Опубликовать материал';
-  $('#save-draft').textContent = item.status === 'planned' ? 'Сохранить заготовку' : 'Сохранить черновик';
+  $('#save-draft').textContent = item.status === 'scheduled' ? 'Сохранить расписание' : 'Сохранить черновик';
+  if (item.status === 'scheduled') $('#publish').textContent = 'Опубликовать сейчас';
   const link = $('#public-link'); link.hidden = item.status !== 'published'; link.href = contentUrl(item);
   $('#list-view').hidden = true;
   $('#editor-view').hidden = false;
@@ -995,6 +1123,8 @@ function readForm(status) {
     linkedId: get('linkedId'), mediaUrl: get('type') === 'story' ? get('storyVideoUrl') : get('mediaUrl'), gameUrl: get('gameUrl'),
     publishedAt: status === 'published' ? old.publishedAt || now : old.publishedAt || '',
     updatedAt: now,
+    scheduledAt: status === 'scheduled' ? scheduleDate(get('scheduledAt')) : '',
+    unpublishAt: get('type') === 'story' && ['published', 'scheduled'].includes(status) ? scheduleDate(get('unpublishAt')) : '',
   };
   if (item.type === 'story') delete item.label;
   return item;
@@ -1010,11 +1140,12 @@ function validateItem(item) {
   if (item.type === 'game' && !content.items.some(record => record.id === currentId && record.type === 'game')) return { message: 'Добавлять игры через админку нельзя.', field: 'type' };
   try { item.tags = normalizeTags(item.tags); }
   catch (error) { return { message: error.message, field: 'tags' }; }
-  if (!['published', 'planned'].includes(item.status)) return null;
+  if (!['published', 'scheduled'].includes(item.status)) return null;
+  if (item.status === 'scheduled' && (!item.scheduledAt || Date.parse(item.scheduledAt) <= Date.now())) return {message:'Укажите будущую дату и время публикации по Москве.',field:'scheduledAt'};
+  if (item.type === 'story' && contentForm.elements.unpublishAt.value && (!item.unpublishAt || Date.parse(item.unpublishAt) <= (item.status === 'scheduled' ? Date.parse(item.scheduledAt) : Date.now()))) return {message:'Снятие сторис должно быть позже публикации и текущего времени.',field:'unpublishAt'};
   if (!item.title) return { message: 'Добавьте название материала.', field: 'title' };
   if (!item.description) return { message: 'Добавьте короткое описание для карточки.', field: 'description' };
   if (item.image && !validMaterialUrl(item.image)) return { message: 'Обложка должна быть файлом из assets/ или корректной HTTPS-ссылкой.', field: 'image' };
-  if (item.status !== 'published') return null;
   if (item.type === 'cartoon' && (!item.episodes?.length || item.episodes.some(episode => !episode.title.trim() || !validMaterialUrl(episode.mediaUrl)))) return {message:'Добавьте серии, заполните название и загрузите видео каждой серии.',field:'episodes'};
   if (item.type === 'playlist' && !item.episodeIds?.length) return {message:'Добавьте серии в плейлист.', field:'episodeIds'};
   if (item.type === 'article' && !item.bodyBlocks?.some(block => {
@@ -1022,8 +1153,8 @@ function validateItem(item) {
     return runs.some(run => run.text.trim());
   })) return { message: 'Добавьте текст статьи.', field: 'body' };
   if (item.type === 'story' && !item.image && !item.mediaUrl) return { message: 'Загрузите фото или видео сторис.', field: 'image' };
-  if (item.type === 'story' && item.mediaUrl && !validMaterialUrl(item.mediaUrl, true)) return { message: 'Укажите прямую HTTPS-ссылку на MP4 или загруженный MP4 из assets/.', field: 'storyVideoUrl' };
-  if (['video', 'audio'].includes(item.type) && !validMaterialUrl(item.mediaUrl)) return { message: 'Добавьте корректную HTTPS-ссылку на медиафайл или путь assets/.', field: 'mediaUrl' };
+  if (item.type === 'story' && item.mediaUrl && !validMaterialUrl(item.mediaUrl, true)) return { message: 'Загрузите видео сторис в формате MP4.', field: 'storyVideoUrl' };
+  if (['video', 'audio'].includes(item.type) && !validMaterialUrl(item.mediaUrl)) return { message: 'Загрузите файл видео или аудио.', field: 'mediaUrl' };
   if (item.type === 'game' && !validMaterialUrl(item.gameUrl)) return { message: 'Добавьте корректную HTTPS-ссылку на игру или путь assets/.', field: 'gameUrl' };
   return null;
 }
@@ -1054,7 +1185,7 @@ async function save(status) {
     if (index < 0) updated.items.push(item); else updated.items[index] = item;
     $('#editor-save-state').textContent = 'Отправляю изменения…';
     const result = await request('save', { content: updated, sha });
-    content = updated; sha = result.sha; savedId = item.id;
+    content = result.content || updated; sha = result.sha; savedId = item.id;
   } catch (failure) { notice(failure.message, true); }
   finally {
     endMutation();
@@ -1064,7 +1195,7 @@ async function save(status) {
 }
 async function persistContent(updated) {
   const result = await request('save', { content: updated, sha });
-  content = updated;
+  content = result.content || updated;
   sha = result.sha;
   renderList();
 }
@@ -1127,7 +1258,9 @@ async function uploadImageFile(file, previewUrl = '') {
 }
 async function uploadStoryVideo(file, fieldName = 'storyVideoUrl') {
   if (!file || mutationBusy) return;
-  if (file.type !== 'video/mp4' || file.size > 100_000_000 || !file.size) { notice('Выберите MP4 до 100 МБ.', true); return; }
+  const audio=fieldName==='mediaUrl'&&contentForm.elements.type.value==='audio';
+  const maxVideoSize = fieldName === 'storyVideoUrl' ? 25_000_000 : 100_000_000;
+  if ((audio?!['audio/mpeg','audio/mp3'].includes(file.type):file.type!=='video/mp4') || file.size > maxVideoSize || !file.size) { notice(`Выберите ${audio?'MP3':'MP4'} до ${maxVideoSize / 1_000_000} МБ.`, true); return; }
   const uploadId = ++storyVideoUploadId;
   const localUrl = URL.createObjectURL(file);
   const field = contentForm.elements[fieldName];
@@ -1136,14 +1269,14 @@ async function uploadStoryVideo(file, fieldName = 'storyVideoUrl') {
   localVideoUrls.set(localUrl, localUrl);
   if (fieldName === 'storyVideoUrl') updateStoryVideoPreview();
   updateSaveState();
-  notice('Загружаю видео…');
+  notice(audio?'Загружаю аудио…':'Загружаю видео…');
   const transfer = (async () => {
-    const poster = fieldName === 'storyVideoUrl' || !contentForm.elements.image.value ? await firstVideoFrame(localUrl,{story:fieldName==='storyVideoUrl'}) : null;
+    const poster = !audio&&(fieldName === 'storyVideoUrl' || !contentForm.elements.image.value) ? await firstVideoFrame(localUrl,{story:fieldName==='storyVideoUrl'}) : null;
     if (uploadId !== storyVideoUploadId) return null;
     let result;
-    if (file.size > 2_500_000) {
-      const response = await fetch(`${apiUrl}?action=video-upload`, {
-        method:'POST', credentials:'same-origin', headers:{'Content-Type':'video/mp4'}, body:file,
+    if (audio || file.size > 2_500_000) {
+      const response = await fetch(`${apiUrl}?action=${audio?'audio-upload':'video-upload'}`, {
+        method:'POST', credentials:'same-origin', headers:{'Content-Type':audio?'audio/mpeg':'video/mp4'}, body:file,
       });
       result = await response.json().catch(() => null);
       if (!response.ok || !result?.path) throw new Error(result?.error || 'Не удалось загрузить видео.');
@@ -1172,7 +1305,7 @@ async function uploadStoryVideo(file, fieldName = 'storyVideoUrl') {
     }
     if (fieldName === 'storyVideoUrl') updateStoryVideoPreview();
     updatePreview();
-    notice('Видео загружено. Сохраните материал, чтобы оно появилось на сайте.');
+    notice(audio?'Аудио загружено. Сохраните материал.':'Видео загружено. Сохраните материал, чтобы оно появилось на сайте.');
   } catch (error) {
     localVideoUrls.delete(localUrl);
     URL.revokeObjectURL(localUrl);
@@ -1279,7 +1412,6 @@ function openRichImage(image=null){
   richImageTarget=image;$('#media-dialog form').reset();
   $('#media-dialog-title').textContent=image?'Заменить фото или GIF':'Вставить фото или GIF';
   $('#rich-media-confirm').textContent=image?'Заменить':'Вставить';
-  $('#rich-media-alt').value=image?.dataset.alt||'';
   $('#media-dialog').showModal();
 }
 function openRichCarousel(figure=null){
@@ -1295,14 +1427,13 @@ async function insertRichImage() {
   const target=richImageTarget;
   const stillCurrent = () => generation === editorGeneration && operation === mediaOperation && editorOpen() && (!target||target.isConnected);
   const file = $('#rich-media-file').files[0];
-  const url = $('#rich-media-url').value.trim();
-  const alt = $('#rich-media-alt').value.trim();
-  if (file && url) { notice('Выберите файл или ссылку, но не оба варианта.', true); return; }
+  const alt = target?.dataset.alt || '';
+  if (!file) { notice('Выберите фото или GIF файлом.', true); return; }
   const button = $('#rich-media-confirm');
   button.disabled = true;
   let transfer;
   try {
-    const selected = file || httpsUrl(url);
+    const selected = file;
     const cropped = await cropImage(selected, { ratio: 'original', caption: 'Выберите кадр фотографии для статьи.' });
     if (cropped === null || !stillCurrent()) return;
     transfer = cropped instanceof File ? uploadImageFile(cropped) : Promise.resolve(cropped);
@@ -1324,13 +1455,12 @@ async function insertRichCarousel() {
   const target=richCarouselTarget;
   const stillCurrent = () => generation === editorGeneration && operation === mediaOperation && editorOpen() && (!target||target.isConnected);
   const selected=carouselSelection.read();
-  const urls = $('#rich-carousel-urls').value.split(/\r?\n/).map(value => value.trim()).filter(Boolean);
-  if (selected.length + urls.length < 2 || selected.length + urls.length > 12) { notice('Добавьте в карусель от 2 до 12 изображений.', true); return; }
+  if (selected.length < 2 || selected.length > 12) { notice('Добавьте в карусель от 2 до 12 изображений.', true); return; }
   const button = $('#rich-carousel-confirm');
   button.disabled = true;
   carouselSelection.setBusy(true);
   try {
-    const sources = [...selected,...urls.map(url=>({file:httpsUrl(url)}))];
+    const sources = selected;
     const cropped = [];
     for (const [index, source] of sources.entries()) {
       if(source.src){cropped.push({value:source.src,alt:source.alt});continue;}
@@ -1379,6 +1509,7 @@ $('#logout').addEventListener('click', async () => {
 document.querySelectorAll('.side-nav button').forEach(button => button.addEventListener('click', async () => {
   if (!(await allowNavigation())) return;
   typeFilter = button.dataset.filter;
+  selectionMode=false;selectedItems.clear();
   listScrollY = 0;
   showList(true);
 }));
@@ -1404,20 +1535,36 @@ contentForm.elements.image.addEventListener('input', () => {
   pendingCoverUrl = '';
 });
 contentForm.addEventListener('submit', event => event.preventDefault());
-$('#save-draft').addEventListener('click', () => save($('#save-draft').textContent.includes('заготовку') ? 'planned' : 'draft'));
+$('#save-draft').addEventListener('click', () => save(content.items.find(item => item.id === currentId)?.status === 'scheduled' ? 'scheduled' : 'draft'));
 $('#publish').addEventListener('click', () => save('published'));
+$('#schedule-publish').addEventListener('click', () => save('scheduled'));
+$('#cancel-schedule').addEventListener('click', async () => {
+  if (mutationBusy || !(await ask({title:'Отменить публикацию по расписанию?', message:'Материал останется в черновиках. Текущие правки будут сохранены.', action:'Отменить расписание'}))) return;
+  await save('draft');
+});
+$('#duplicate-item').addEventListener('click', duplicateCurrentItem);
+$('#item-history').addEventListener('click', showRevisionHistory);
+$('#toggle-selection').addEventListener('click',()=>{selectionMode=!selectionMode;selectionAnchor='';selectedItems.clear();updateBulkState();});
+$('#bulk-select-all').addEventListener('change', event => {
+  if (event.target.checked) visibleItemIds.forEach(id => selectedItems.add(id)); else selectedItems.clear();
+  updateBulkState();
+});
+$('#bulk-trash').addEventListener('click', () => runBulk('trash'));
+$('#bulk-unpublish').addEventListener('click', () => runBulk('unpublish'));
+$('#bulk-publish').addEventListener('click', () => runBulk('publish'));
 document.addEventListener('keydown',event=>{
   if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'&&editorOpen()){
     event.preventDefault();
-    if(document.querySelector('dialog[open]')||mutationBusy)return;
+    if(document.querySelector('dialog[open], [popover]:popover-open')||mutationBusy)return;
     const status=content.items.find(item=>item.id===currentId)?.status;
-    save(status==='published'?'published':status==='planned'?'planned':'draft');
+    save(status==='published'?'published':status==='scheduled'?'scheduled':'draft');
   }
 });
 $('#unpublish').addEventListener('click', () => save('draft'));
 $('#delete-item').addEventListener('click', removeItem);
 $('#image-upload').addEventListener('change', event => chooseStoryMedia(event.target.files[0]));
 $('#material-video-upload').addEventListener('change', event => { uploadStoryVideo(event.target.files[0], 'mediaUrl'); event.target.value = ''; });
+$('#material-audio-upload').addEventListener('change', event => { uploadStoryVideo(event.target.files[0], 'mediaUrl'); event.target.value = ''; });
 contentForm.elements.storyVideoUrl.addEventListener('input', () => { storyVideoUploadId++; });
 contentForm.elements.mediaUrl.addEventListener('input', () => { storyVideoUploadId++; });
 $('#image-upload').addEventListener('change', event => { event.target.value = ''; });
@@ -1589,3 +1736,6 @@ try {
 }
 
 initUI(updatePreview);
+setInterval(() => {
+  if (!$('#app-view').hidden && !editorOpen() && !mutationBusy && !selectedItems.size && !document.querySelector('dialog[open]')) refreshContent();
+}, 30_000);

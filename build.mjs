@@ -24,12 +24,13 @@ const optimizedImages = JSON.parse(await readFile(join(root, 'content', 'optimiz
 if (source.version !== 1 || !Array.isArray(source.items)) throw new Error('Invalid content/content.json');
 source.items = assignSlugs(source.items);
 for (const item of source.items) {
+  if (item.status === 'planned') item.status = 'draft';
   item.gameUrl = gameUrl(item.gameUrl);
   if (item.category === 'comics') item.category = 'creativity';
 }
 
 const types = new Set(['article', 'story', 'video', 'playlist', 'cartoon', 'audio', 'game']);
-const statuses = new Set(['draft', 'planned', 'published', 'trashed']);
+const statuses = new Set(['draft', 'scheduled', 'published', 'trashed']);
 const cardTypes = new Set(['video', 'article', 'cartoon', 'tale', 'game', 'audio']);
 const cardStatuses = new Set(['new', 'interesting', 'recommended']);
 const ids = new Set();
@@ -59,7 +60,7 @@ const urlFor = item => item.id === 'handwashing' ? 'handwashing' : `read/${item.
 // Game cards link straight to the game; games have no separate material page.
 const publicUrlFor = item => item.type === 'game' ? safePath(item.gameUrl) : urlFor(item);
 const published = source.items.filter(item => item.status === 'published');
-const publicItems = source.items.filter(item => item.status === 'published' || item.status === 'planned').map(item => ({
+const publicItems = source.items.filter(item => item.status === 'published').map(item => ({
   id: item.id,
   slug: item.slug,
   type: item.type,
@@ -85,7 +86,6 @@ for (const item of publicItems.filter(item => item.type === 'story')) {
 }
 
 const cards = publicItems.filter(item => item.status === 'published' && item.type !== 'story').sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
-const planned = publicItems.filter(item => item.status === 'planned' && item.type !== 'story');
 const jsonScript = (name, value) => `window.${name} = ${JSON.stringify(value, null, 2).replace(/</g, '\\u003c')};\n`;
 await writeFile(join(dist, 'content-data.js'), jsonScript('siteContent', publicItems));
 await writeFile(join(dist, 'articles-data.js'), jsonScript('siteArticles', cards));
@@ -250,4 +250,4 @@ async function addPageLoaders(directory) {
   }
 }
 await addPageLoaders(dist);
-console.log(`Built ${cards.length} published item(s), ${planned.length} planned item(s), ${published.filter(item => item.type === 'story').length} story/stories.`);
+console.log(`Built ${cards.length} published item(s), ${published.filter(item => item.type === 'story').length} story/stories.`);

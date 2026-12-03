@@ -58,12 +58,29 @@ test('preserves the newly opened categories when saving materials', async () => 
   }
 });
 
-test('allows unfinished drafts while keeping published and planned cards complete', async () => {
+test('allows unfinished drafts while keeping published and scheduled materials complete', async () => {
   const item = { id: 'unfinished-draft', type: 'article', status: 'draft', title: '', description: '', body: '', mediaUrl: 'unfinished link' };
   const result = await validate({ version: 1, items: [item] });
   assert.equal(result.items[0].title, '');
   assert.equal(result.items[0].slug, '');
-  for (const status of ['published', 'planned']) await assert.rejects(validate({ version: 1, items: [{ ...item, status }] }));
+  for (const status of ['published', 'scheduled']) await assert.rejects(validate({ version: 1, items: [{ ...item, status, scheduledAt:'2030-01-01T10:00:00Z' }] }));
+});
+
+test('migrates retired planned materials to private drafts without losing content', async () => {
+  const saved = await validate({version:1,items:[{id:'legacy-plan',type:'article',status:'planned',title:'Preview',body:'Keep me'}]});
+  assert.equal(saved.items[0].status, 'draft');
+  assert.equal(saved.items[0].body, 'Keep me');
+});
+
+test('validates publication and story expiry schedules', async () => {
+  const story = {id:'scheduled-story',type:'story',status:'scheduled',title:'Story',description:'Description',image:'assets/photo.jpg',scheduledAt:'2030-01-01T10:00:00Z',unpublishAt:'2030-01-02T10:00:00Z'};
+  const saved = await validate({version:1,items:[story]});
+  assert.equal(saved.items[0].scheduledAt, story.scheduledAt);
+  assert.equal(saved.items[0].unpublishAt, story.unpublishAt);
+  for (const change of [{scheduledAt:''},{scheduledAt:'invalid'},{unpublishAt:'invalid'},{unpublishAt:'2030-01-01T09:00:00Z'},{image:''}]) await assert.rejects(validate({version:1,items:[{...story,...change}]}));
+  const draft = (await validate({version:1,items:[{...story,status:'draft'}]})).items[0];
+  assert.equal(draft.scheduledAt, '');
+  assert.equal(draft.unpublishAt, '');
 });
 
 test('accepts HTTPS and site assets, rejects malformed URLs and traversal', async () => {

@@ -17,6 +17,14 @@ the public pages, and validates/applies `selfhost/Caddyfile.domain` when it
 changes. Admin saves update `content.json` and rebuild public pages immediately.
 The VM backup must include both `site-data` and `app`.
 
+The admin API checks publication schedules every 15 seconds and on startup.
+Schedules are stored as UTC timestamps; the editor displays Moscow time.
+Scheduled materials stay private until publication. Stories can also be moved
+back to drafts automatically at their expiry time. Missed schedules are processed
+when the API starts again. Retired `planned` materials are migrated to drafts.
+The last three previous versions of each material are kept in
+`site-data/revisions.json` (private, mode 600); include it in backups.
+
 Initial deployment:
 
 1. Clone the repository to `/home/kidspage/app`.

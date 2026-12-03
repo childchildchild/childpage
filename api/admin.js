@@ -8,7 +8,7 @@ import { normalizeCartoonEpisodes } from '../content/cartoons.mjs';
 const kinds = new Set(['article', 'story', 'video', 'playlist', 'cartoon', 'audio', 'game']);
 const cardTypes = new Set(['video', 'article', 'cartoon', 'tale', 'game', 'audio']);
 const cardStatuses = new Set(['new', 'interesting', 'recommended']);
-const activeStatuses = new Set(['draft', 'planned', 'published']);
+const activeStatuses = new Set(['draft', 'scheduled', 'published']);
 const statuses = new Set([...activeStatuses, 'trashed']);
 const categories = new Set(['cartoons', 'games', 'for_all', 'tales', 'medicine', 'creativity', 'help_ideas', 'techno', 'history_russia', 'music', 'logic', 'animals', 'more']);
 const ages = new Set(['0-3', '4-12', '13+']);
@@ -109,10 +109,12 @@ export async function validate(input) {
   const { assignSlugs } = await import('../content/slugs.mjs');
   if (!input || input.version !== 1 || !Array.isArray(input.items) || input.items.length > 500) throw new Error('Неверный формат материалов.');
   const seen = new Set();
-  const items = input.items.map(item => {
+  const items = input.items.map(rawItem => {
+    const item = { ...rawItem, status: rawItem.status === 'planned' ? 'draft' : rawItem.status, ...(rawItem.previousStatus === 'planned' ? { previousStatus: 'draft' } : {}) };
     if (!/^[a-z0-9][a-z0-9-]{1,63}$/.test(item.id) || seen.has(item.id)) throw new Error('Повторяется или неверно указан идентификатор материала.');
     seen.add(item.id);
     if (!kinds.has(item.type) || !statuses.has(item.status)) throw new Error(`Проверьте тип и состояние: ${item.id}`);
+    const publicationReady = ['published', 'scheduled'].includes(item.status);
     if (item.cardType && !cardTypes.has(item.cardType)) throw new Error(`Выберите тип значка карточки: ${item.id}`);
     if (item.cardStatus && !cardStatuses.has(item.cardStatus)) throw new Error(`Выберите одну наклейку карточки: ${item.id}`);
     const normalized = {
@@ -136,7 +138,11 @@ export async function validate(input) {
       linkedId: text(item.linkedId, 64),
       publishedAt: text(item.publishedAt, 40),
       updatedAt: text(item.updatedAt, 40),
+      scheduledAt: item.status === 'scheduled' || item.status === 'trashed' ? text(item.scheduledAt, 40) : '',
+      unpublishAt: item.type === 'story' && ['published', 'scheduled', 'trashed'].includes(item.status) ? text(item.unpublishAt, 40) : '',
     };
+    if (item.status === 'scheduled' && !Number.isFinite(Date.parse(normalized.scheduledAt))) throw new Error(`Укажите дату публикации по расписанию: ${item.id}`);
+    if (normalized.unpublishAt && (!Number.isFinite(Date.parse(normalized.unpublishAt)) || (item.status === 'scheduled' && Date.parse(normalized.unpublishAt) <= Date.parse(normalized.scheduledAt)))) throw new Error(`Снятие сторис должно быть позже публикации: ${item.id}`);
     if (item.status === 'trashed') {
       const deletedAt = text(item.deletedAt, 40);
       if (!activeStatuses.has(item.previousStatus) || !Number.isFinite(Date.parse(deletedAt))) throw new Error(`Проверьте данные корзины: ${item.id}`);
@@ -146,20 +152,20 @@ export async function validate(input) {
     if (item.bodyBlocks !== undefined) normalized.bodyBlocks = normalizeRichBlocks(item.bodyBlocks);
     if (item.type === 'playlist') {
       normalized.episodeIds = normalizeEpisodeIds(item.episodeIds);
-      if (item.status === 'published' && !normalized.episodeIds.length) throw new Error(`Добавьте серии в плейлист: ${item.id}`);
+      if (publicationReady && !normalized.episodeIds.length) throw new Error(`Добавьте серии в плейлист: ${item.id}`);
     }
     if (item.type === 'cartoon') {
       normalized.category = 'cartoons';
-      normalized.episodes = normalizeCartoonEpisodes(item.episodes, item.status === 'published');
+      normalized.episodes = normalizeCartoonEpisodes(item.episodes, publicationReady);
     }
-    if (['published', 'planned'].includes(item.status) && (!normalized.title || !normalized.description)) throw new Error(`Заполните название и описание: ${item.id}`);
-    if (['published', 'planned'].includes(item.status) && normalized.image && !validMaterialUrl(normalized.image)) throw new Error(`Проверьте HTTPS-ссылку или путь обложки: ${item.id}`);
+    if (publicationReady && (!normalized.title || !normalized.description)) throw new Error(`Заполните название и описание: ${item.id}`);
+    if (publicationReady && normalized.image && !validMaterialUrl(normalized.image)) throw new Error(`Проверьте HTTPS-ссылку или путь обложки: ${item.id}`);
     if (item.status === 'published' && !Number.isFinite(Date.parse(item.publishedAt))) throw new Error(`Укажите дату публикации: ${item.id}`);
-    if (item.status === 'published' && item.type === 'article' && !(item.bodyBlocks !== undefined ? hasRichText(normalized.bodyBlocks) : normalized.body)) throw new Error(`Добавьте текст статьи: ${item.id}`);
-    if (item.status === 'published' && item.type === 'story' && !normalized.image && !normalized.mediaUrl) throw new Error(`Загрузите фото или видео сторис: ${item.id}`);
-    if (item.status === 'published' && item.type === 'story' && normalized.mediaUrl && !validMaterialUrl(normalized.mediaUrl, true)) throw new Error(`Укажите ссылку на MP4 для сторис: ${item.id}`);
-    if (item.status === 'published' && ['video', 'audio'].includes(item.type) && !validMaterialUrl(normalized.mediaUrl)) throw new Error(`Добавьте ссылку на медиафайл: ${item.id}`);
-    if (item.status === 'published' && item.type === 'game' && !validMaterialUrl(normalized.gameUrl)) throw new Error(`Добавьте ссылку на игру: ${item.id}`);
+    if (publicationReady && item.type === 'article' && !(item.bodyBlocks !== undefined ? hasRichText(normalized.bodyBlocks) : normalized.body)) throw new Error(`Добавьте текст статьи: ${item.id}`);
+    if (publicationReady && item.type === 'story' && !normalized.image && !normalized.mediaUrl) throw new Error(`Загрузите фото или видео сторис: ${item.id}`);
+    if (publicationReady && item.type === 'story' && normalized.mediaUrl && !validMaterialUrl(normalized.mediaUrl, true)) throw new Error(`Укажите ссылку на MP4 для сторис: ${item.id}`);
+    if (publicationReady && ['video', 'audio'].includes(item.type) && !validMaterialUrl(normalized.mediaUrl)) throw new Error(`Добавьте ссылку на медиафайл: ${item.id}`);
+    if (publicationReady && item.type === 'game' && !validMaterialUrl(normalized.gameUrl)) throw new Error(`Добавьте ссылку на игру: ${item.id}`);
     return normalized;
   });
   return { version: 1, items: assignSlugs(items) };

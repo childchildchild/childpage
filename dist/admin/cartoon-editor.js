@@ -41,7 +41,7 @@ export function initCartoonEditor(container, {onChange, upload, uploadCover, tra
         <label>Название серии<input data-cartoon-field="title" maxlength="160" placeholder="Например, Знакомство с героями"></label>
         <label>Описание серии<textarea data-cartoon-field="description" maxlength="1000" rows="3" placeholder="Что произойдёт в этой серии"></textarea></label>
         <label>Видео серии · MP4 до 100 МБ<span class="admin-file-picker"><input type="file" data-cartoon-upload accept="video/mp4,.mp4"><span class="admin-file-picker-button"><i class="ph-bold ph-upload-simple" aria-hidden="true"></i>Выбрать видео</span><span class="admin-file-name" data-cartoon-file-name>Файл не выбран</span></span></label>
-        <label>Или ссылка на видео<input data-cartoon-field="mediaUrl" placeholder="https://… или assets/uploads/…"></label>
+        <input type="hidden" data-cartoon-field="mediaUrl">
         <img data-cartoon-poster alt="Обложка серии" hidden>
         <p class="cartoon-episode-status" role="status">${pending.has(episode.id)?'Загружаю видео…':episode.mediaUrl?'Видео добавлено':'Видео ещё не добавлено'}</p></div>`;
       card.querySelector('h4').textContent=episode.title?`${index+1}. ${episode.title}`:`Серия ${index+1}`;
@@ -52,9 +52,6 @@ export function initCartoonEditor(container, {onChange, upload, uploadCover, tra
       coverOptions.innerHTML='<summary><span>Обложка серии</span><i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><div class="editor-options-content"></div>';
       coverTools.querySelector('strong').remove();coverOptions.querySelector('div').append(coverTools);
       card.querySelector('[data-cartoon-poster]').before(coverOptions);
-      const videoLink=document.createElement('details');videoLink.className='editor-options';
-      videoLink.innerHTML='<summary><span>Видео по ссылке</span><i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><div class="editor-options-content"></div>';
-      const videoLabel=card.querySelector('[data-cartoon-field=mediaUrl]').closest('label');videoLabel.before(videoLink);videoLink.querySelector('div').append(videoLabel);
       if(episode.image){const img=card.querySelector('[data-cartoon-poster]');img.src=episode.image.startsWith('assets/')?'../'+episode.image:episode.image;img.hidden=false;}
       card.querySelector('[data-cartoon-action=up]').disabled=index===0;
       card.querySelector('[data-cartoon-action=down]').disabled=index===episodes.length-1;

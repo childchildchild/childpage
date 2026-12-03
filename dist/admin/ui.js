@@ -1,6 +1,6 @@
 import '../card-badges.js?v=20261202-auto-type1';
 import { initRichToolbar } from './editor-toolbar.js?v=20261202-compact-toolbar1';
-import { initWorkspaceUI } from './workspace-ui.js?v=20261202-preview-clean1';
+import { initWorkspaceUI } from './workspace-ui.js?v=20261203-custom-calendar1';
 
 const icon = name => `<i class="ph-bold ph-${name}" aria-hidden="true"></i>`;
 const selects = new Map();
@@ -109,6 +109,7 @@ export function initUI(updatePreview) {
   document.querySelectorAll('[data-rich-command]').forEach(b => { b.innerHTML = icon(b.dataset.richValue==='P'?'text-align-left':commands[b.dataset.richCommand]); b.title = b.getAttribute('aria-label'); });
   const buttonIcons = {'new-item':'plus','logout':'sign-out','back-list':'arrow-left','delete-item':'trash','crop-cover':'crop','save-draft':'floppy-disk','publish':'upload-simple','rich-insert-link':'link','rich-insert-emoji':'smiley','rich-insert-image':'image','rich-insert-carousel':'images','expand-preview':'arrows-out','expand-preview-mobile':'arrows-out','close-preview':'x'};
   Object.assign(buttonIcons, {'rich-undo':'arrow-counter-clockwise','rich-redo':'arrow-clockwise','rich-quote':'quotes','rich-insert-video':'video-camera'});
+  Object.assign(buttonIcons, {'schedule-publish':'calendar-check','cancel-schedule':'calendar-x','unpublish':'eye-slash'});
   const decorate = () => { for (const [id, name] of Object.entries(buttonIcons)) { const b = document.getElementById(id); if (b && !b.querySelector('i')) b.insertAdjacentHTML('afterbegin', icon(name)); } };
   decorate(); new MutationObserver(decorate).observe(document.querySelector('#app-view'), {childList:true,subtree:true});
   initRichToolbar(document.querySelector('.rich-toolbar'));

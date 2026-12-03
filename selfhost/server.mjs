@@ -6,10 +6,12 @@ import {fileURLToPath} from 'node:url';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {fetchImage, validImageBytes, validate, assertNoNewGames} from '../api/admin.js';
+import {applySchedule, updateRevisions} from '../content/material-lifecycle.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = resolve(process.env.KIDSPAGE_DATA_DIR || join(root, 'site-data'));
 const contentFile = resolve(process.env.CONTENT_FILE || join(dataDir, 'content.json'));
+const historyFile = join(dirname(contentFile), 'revisions.json');
 const uploadDir = join(dataDir, 'assets', 'uploads');
 const port = Number(process.env.PORT || 3000);
 const cookieName = 'childpage_admin';
@@ -108,6 +110,34 @@ function locked(operation) {
   saveQueue = result.catch(() => {});
   return result;
 }
+async function readRevisions() {
+  try { return JSON.parse(await readFile(historyFile, 'utf8')); }
+  catch (error) { if (error.code === 'ENOENT') return {}; throw error; }
+}
+async function persist(updated, previous) {
+  const history = await readRevisions();
+  const revisions = updateRevisions(await validate(previous.content), updated, history);
+  const bytes = Buffer.from(JSON.stringify(updated, null, 2) + '\n');
+  await atomicWrite(historyFile, JSON.stringify(revisions, null, 2) + '\n');
+  try {
+    await atomicWrite(contentFile, bytes);
+    await build();
+  } catch (error) {
+    await atomicWrite(contentFile, previous.bytes);
+    await atomicWrite(historyFile, JSON.stringify(history, null, 2) + '\n');
+    await build().catch(() => {});
+    throw error;
+  }
+  return {sha:createHash('sha1').update(bytes).digest('hex'), content:updated};
+}
+async function runSchedule() {
+  if (!ready()) return;
+  return locked(async () => {
+    const previous = await currentContent();
+    const updated = applySchedule(previous.content);
+    if (updated !== previous.content) await persist(await validate(updated), previous);
+  });
+}
 function validMp4(bytes) {
   if (bytes.length < 12 || bytes.length > maxVideo || bytes.toString('ascii', 4, 8) !== 'ftyp') return false;
   return ['isom','iso2','mp41','mp42','avc1','M4V ','MSNV'].includes(bytes.toString('ascii', 8, 12));
@@ -145,21 +175,28 @@ async function handler(req, res) {
     if (!session) return json(res, 401, {error:'Войдите в админку.'});
     if (action === 'session' && req.method === 'GET') return json(res, 200, {user:session.user});
     if (action === 'content' && req.method === 'GET') {
-      const {content,sha} = await currentContent();
+      const {content,sha} = await locked(currentContent);
       return json(res, 200, {content,sha});
+    }
+    if (action === 'history' && req.method === 'GET') {
+      const id = url.searchParams.get('id');
+      return json(res, 200, await locked(async () => {
+        const {content} = await currentContent();
+        if (!content.items.some(item => item.id === id)) throw Object.assign(new Error('Материал не найден.'), {status:404});
+        const revisions = (await readRevisions())[id];
+        return {revisions:Array.isArray(revisions) ? revisions : []};
+      }));
     }
     if (action === 'save' && req.method === 'POST') {
       const input = await jsonBody(req);
-      const updated = await validate(input.content);
+      let updated;
+      try { updated = await validate(input.content); }
+      catch (error) { throw Object.assign(error, {status:400}); }
       return json(res, 200, await locked(async () => {
         const previous = await currentContent();
         if (input.sha !== previous.sha) throw Object.assign(new Error('Материалы изменились в другой вкладке. Обновите список и повторите правку.'), {status:409});
         assertNoNewGames(updated, previous.content);
-        const bytes = Buffer.from(JSON.stringify(updated, null, 2) + '\n');
-        await atomicWrite(contentFile, bytes);
-        try { await build(); }
-        catch (error) { await atomicWrite(contentFile, previous.bytes); await build().catch(() => {}); throw error; }
-        return {sha:createHash('sha1').update(bytes).digest('hex')};
+        return persist(updated, previous);
       }));
     }
     if (action === 'upload' && req.method === 'POST') {
@@ -177,6 +214,14 @@ async function handler(req, res) {
       if (!validMp4(bytes)) throw Object.assign(new Error('Проверьте формат MP4 (до 100 МБ).'), {status:400});
       return json(res, 200, await upload(bytes, 'mp4'));
     }
+    if (action === 'audio-upload' && req.method === 'POST') {
+      if (req.headers['content-type']?.split(';')[0] !== 'audio/mpeg') throw Object.assign(new Error('Выберите MP3.'), {status:400});
+      const bytes = await body(req, maxVideo);
+      const id3=bytes.length>=10&&bytes.toString('ascii',0,3)==='ID3'&&[2,3,4].includes(bytes[3]);
+      const frame=bytes.length>=4&&bytes[0]===255&&(bytes[1]&224)===224&&(bytes[1]&24)!==8&&(bytes[1]&6)!==0&&(bytes[2]&240)!==0&&(bytes[2]&240)!==240&&(bytes[2]&12)!==12;
+      if (!id3&&!frame) throw Object.assign(new Error('Проверьте формат MP3 (до 100 МБ).'), {status:400});
+      return json(res, 200, await upload(bytes, 'mp3'));
+    }
     if (action === 'image-source' && req.method === 'POST') {
       const input = await jsonBody(req);
       return json(res, 200, await fetchImage(String(input.url || '')));
@@ -191,4 +236,8 @@ async function handler(req, res) {
 createServer((req,res) => {
   if (!req.url?.startsWith('/api/admin')) return json(res, 404, {error:'Не найдено.'});
   handler(req,res).catch(error => { console.error(error); if (!res.headersSent) json(res,500,{error:'Ошибка сервера.'}); });
-}).listen(port, '127.0.0.1', () => console.log(`Admin API listening on 127.0.0.1:${port}`));
+}).listen(port, '127.0.0.1', () => {
+  console.log(`Admin API listening on 127.0.0.1:${port}`);
+  runSchedule().catch(error => console.error('schedule', error));
+});
+setInterval(() => runSchedule().catch(error => console.error('schedule', error)), Math.max(1000, Number(process.env.SCHEDULE_INTERVAL_MS) || 15_000)).unref();
