@@ -84,8 +84,8 @@ async function body(req, maxBytes) {
   }
   return Buffer.concat(chunks);
 }
-async function jsonBody(req) {
-  try { return JSON.parse((await body(req, 4_000_000)).toString('utf8')); }
+async function jsonBody(req, maxBytes = 4_000_000) {
+  try { return JSON.parse((await body(req, maxBytes)).toString('utf8')); }
   catch (error) { if (error.status) throw error; throw Object.assign(new Error('Не удалось прочитать запрос.'), {status:400}); }
 }
 async function currentContent() {
@@ -163,9 +163,10 @@ async function handler(req, res) {
       }));
     }
     if (action === 'upload' && req.method === 'POST') {
-      const input = await jsonBody(req);
+      const input = await jsonBody(req, 10_000_000);
       const formats = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif','image/gif':'gif','video/mp4':'mp4'};
-      if (!formats[input.mime] || typeof input.base64 !== 'string' || input.base64.length > 3_700_000 || !/^[a-zA-Z0-9+/=]+$/.test(input.base64)) throw Object.assign(new Error('Проверьте формат и размер файла (до 2,5 МБ).'), {status:400});
+      const maxBase64=input.mime==='image/gif'?4*Math.ceil(7_000_000/3):3_700_000;
+      if (!formats[input.mime] || typeof input.base64 !== 'string' || input.base64.length > maxBase64 || !/^[a-zA-Z0-9+/=]+$/.test(input.base64)) throw Object.assign(new Error('Фото — до 2,5 МБ, GIF — до 7 МБ.'), {status:400});
       const bytes = Buffer.from(input.base64, 'base64');
       if (bytes.toString('base64') !== input.base64 || !(input.mime === 'video/mp4' ? validMp4(bytes) && bytes.length <= 2_500_000 : validImageBytes(input.mime, bytes))) throw Object.assign(new Error('Неверный формат файла.'), {status:400});
       return json(res, 200, await upload(bytes, formats[input.mime]));

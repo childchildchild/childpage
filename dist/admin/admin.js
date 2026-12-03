@@ -1,15 +1,16 @@
-import { initUI, syncSelects, ask } from './ui.js?v=20261202-preview-clean1';
+import { initUI, syncSelects, ask } from './ui.js?v=20261203-media-edit1';
 import { syncWorkspaceSummary } from './workspace-ui.js?v=20261202-preview-clean1';
 import { createEditorHistory } from './editor-history.js?v=20261202-editor-tools1';
 import { renderStoryPreview } from './story-preview.js?v=20261202-no-focus-kicker1';
 import { textPalette } from '../text-palette.js?v=20261202-expanded-palette1';
 import { initEmojiPicker } from './emoji-picker.js?v=20261202-expanded-emoji1';
 import { initPhotoCarousel } from '../article-carousel.js?v=20261127-2';
-import { cropImage } from './crop.js?v=20261129-gif1';
+import { cropImage } from './crop.js?v=20261203-gif7mb1';
+import { createCarouselSelection } from './carousel-selection.js?v=20261203-carousel-drag1';
 import { normalizeTags } from '../content-tags.js?v=20261127-1';
 import { slugify } from '../content-slugs.js?v=20261129-1';
 import { createTagInput } from './tag-input.js?v=20261127-3';
-import { firstVideoFrame, videoCoverFrames } from './video-frame.js?v=20261130-covers1';
+import { firstVideoFrame, videoCoverFrames, validateStoryVideoDuration } from './video-frame.js?v=20261203-story15s1';
 import { initVideoPlayer } from '../video-player.js?v=20261130-clean-seek1';
 import { initCartoonEditor } from './cartoon-editor.js?v=20261202-admin-ux1';
 import { renderCartoonPage } from '../cartoon-page.js?v=20261201-cartoon-back1';
@@ -21,6 +22,8 @@ const labels = { article: 'Статья', story: 'Сторис', video: 'Вид�
 const states = { published: 'На сайте', draft: 'Черновик', planned: 'Заготовка', trashed: 'В корзине' };
 const contentForm = $('#content-form');
 const articleEditor = $('#article-editor');
+const carouselSelection=createCarouselSelection($('#carousel-dialog'),{imageSource,notice});
+let richImageTarget=null, richCarouselTarget=null;
 const tagsControl = createTagInput($('#tags-field'));
 const trashLifetime = 7 * 24 * 60 * 60 * 1000;
 const richColors = new Set(textPalette.map(color => color.value));
@@ -359,13 +362,19 @@ function createRichMediaBlock(block) {
     const crop = document.createElement('button');
     crop.type = 'button';
     crop.dataset.cropRichImage = '';
-    crop.textContent = 'Кадрировать';
+    crop.innerHTML = '<i class="ph-bold ph-crop" aria-hidden="true"></i>';
+    crop.title = 'Кадрировать';
     crop.setAttribute('aria-label', `Кадрировать фото: ${image.alt || 'без описания'}`);
-    item.append(img, crop);
+    const replace=document.createElement('button');replace.type='button';replace.dataset.replaceRichImage='';replace.textContent='Заменить';replace.setAttribute('aria-label','Заменить фото или GIF');
+    const tools=document.createElement('div');tools.className='rich-image-tools';tools.append(replace,crop);
+    item.append(img, tools);
     strip.append(item);
   }
   figure.append(strip);
   const actions = document.createElement('div'); actions.className = 'rich-media-actions';
+  if(block.type==='carousel'){
+    for(const [action,label,icon]of [['edit','Редактировать карусель','pencil-simple'],['add','Добавить фото в карусель','plus']]){const button=document.createElement('button');button.type='button';button.dataset.editRichCarousel=action;button.setAttribute('aria-label',label);button.title=label;button.innerHTML=`<i class="ph-bold ph-${icon}" aria-hidden="true"></i>`;actions.append(button);}
+  }
   for (const [direction, label, icon] of [['up','Переместить выше','arrow-up'],['down','Переместить ниже','arrow-down']]) {
     const move = document.createElement('button'); move.type = 'button'; move.dataset.moveRichBlock = direction;
     move.setAttribute('aria-label', label); move.title = label;
@@ -570,7 +579,6 @@ function renderList() {
   for(const button of document.querySelectorAll('[data-status-filter]'))button.setAttribute('aria-pressed',String(button.dataset.statusFilter===status));
   $('#stat-all').textContent=matching.length;
   for(const state of ['published','draft','planned'])$(`#stat-${state}`).textContent=matching.filter(item=>item.status===state).length;
-  $('#list-count').textContent=query ? `Найдено: ${items.length}` : `Материалов: ${items.length}`;
   const addLabels={article:'Добавить статью',story:'Добавить сторис',video:'Добавить видео',cartoon:'Добавить мультфильм',playlist:'Добавить плейлист',audio:'Добавить аудио'};
   $('#new-item').hidden=inTrash || typeFilter==='game';
   const addLabel=addLabels[typeFilter] || 'Добавить';
@@ -676,9 +684,15 @@ function updateTypeFields() {
   $('#cover-section-title').textContent = story ? 'Фото или видео' : 'Обложка';
   $('#image-upload-label').textContent = story ? 'Загрузить фото или видео' : 'Загрузить фото';
   $('#image-upload').accept = `image/jpeg,image/png,image/webp,image/avif,image/gif${story ? ',video/mp4,.mp4' : ''}`;
-  $('#image-upload-hint').textContent = story ? 'Фото или GIF — до 2,5 МБ. MP4 — до 100 МБ.' : 'JPG, PNG, WebP, AVIF или GIF — до 2,5 МБ.';
+  $('#image-upload-hint').textContent = story ? 'Фото — до 2,5 МБ, GIF — до 7 МБ. Видео — до 15 секунд и 100 МБ.' : 'Фото — до 2,5 МБ, GIF — до 7 МБ.';
   $('#image-preview').setAttribute('aria-label', story ? 'Загрузить фото или видео сторис' : 'Выбрать обложку');
   $('#editor-title').textContent = currentId ? labels[type] : {article:'Новая статья',story:'Новая сторис',video:'Новое видео',cartoon:'Новый мультфильм',playlist:'Новый плейлист',audio:'Новое аудио'}[type];
+  const richField=articleEditor.closest('.rich-editor-field');
+  richField.parentElement.append(richField);
+  richField.querySelector('.field-label').hidden=type!=='video';
+  richField.querySelector('.field-label').textContent=type==='video'?'Текст под видео':'Текст статьи';
+  articleEditor.setAttribute('aria-label',type==='video'?'Текст под видео':'Текст статьи');
+  articleEditor.dataset.placeholder=type==='video'?'Необязательный текст под видео…':'Введите текст статьи…';
   updatePreview();
 }
 function updateStoryVideoPreview() {
@@ -977,7 +991,7 @@ function readForm(status) {
     image: get('image'), imageAlt: get('imageAlt'), label: get('label'), body: get('body'),
     episodes: get('type') === 'cartoon' ? cartoonEditor.read() : undefined,
     episodeIds: get('type') === 'playlist' ? readEpisodeIds() : undefined,
-    bodyBlocks: contentForm.elements.type.value === 'article' ? readRichBlocks() : old.bodyBlocks,
+    bodyBlocks: ['article','video'].includes(contentForm.elements.type.value) ? readRichBlocks() : old.bodyBlocks,
     linkedId: get('linkedId'), mediaUrl: get('type') === 'story' ? get('storyVideoUrl') : get('mediaUrl'), gameUrl: get('gameUrl'),
     publishedAt: status === 'published' ? old.publishedAt || now : old.publishedAt || '',
     updatedAt: now,
@@ -1031,6 +1045,10 @@ async function save(status) {
     const item = readForm(status);
     validationError = validateItem(item);
     if (validationError) return;
+    if(item.type==='story'&&item.mediaUrl){
+      try {await validateStoryVideoDuration(localVideoUrls.get(item.mediaUrl)||imageSource(item.mediaUrl));}
+      catch(error){validationError={field:'storyVideoUrl',message:error.message};return;}
+    }
     const index = content.items.findIndex(record => record.id === currentId);
     const updated = { version: 1, items: [...content.items] };
     if (index < 0) updated.items.push(item); else updated.items[index] = item;
@@ -1090,7 +1108,7 @@ async function deletePermanently(id) {
 async function uploadImageFile(file, previewUrl = '') {
   const supportedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
   if (!supportedTypes.includes(file.type)) throw new Error('Поддерживаются JPG, PNG, WebP, AVIF и GIF.');
-  if (file.size > 2_500_000) throw new Error('Файл должен быть меньше 2,5 МБ.');
+  if (file.size > (file.type==='image/gif'?7_000_000:2_500_000)) throw new Error(file.type==='image/gif'?'GIF должен быть до 7 МБ.':'Фото должно быть до 2,5 МБ.');
   const localUrl = previewUrl || URL.createObjectURL(file);
   try {
     const base64 = await new Promise((resolve, reject) => {
@@ -1120,7 +1138,7 @@ async function uploadStoryVideo(file, fieldName = 'storyVideoUrl') {
   updateSaveState();
   notice('Загружаю видео…');
   const transfer = (async () => {
-    const poster = fieldName === 'storyVideoUrl' || !contentForm.elements.image.value ? await firstVideoFrame(localUrl) : null;
+    const poster = fieldName === 'storyVideoUrl' || !contentForm.elements.image.value ? await firstVideoFrame(localUrl,{story:fieldName==='storyVideoUrl'}) : null;
     if (uploadId !== storyVideoUploadId) return null;
     let result;
     if (file.size > 2_500_000) {
@@ -1257,11 +1275,25 @@ function closeMediaDialog(dialogId) {
   dialog.querySelector('form').reset();
   dialog.close();
 }
+function openRichImage(image=null){
+  richImageTarget=image;$('#media-dialog form').reset();
+  $('#media-dialog-title').textContent=image?'Заменить фото или GIF':'Вставить фото или GIF';
+  $('#rich-media-confirm').textContent=image?'Заменить':'Вставить';
+  $('#rich-media-alt').value=image?.dataset.alt||'';
+  $('#media-dialog').showModal();
+}
+function openRichCarousel(figure=null){
+  richCarouselTarget=figure;$('#carousel-dialog form').reset();
+  carouselSelection.setImages(figure?[...figure.querySelectorAll('.rich-media-item img')].map(img=>({src:img.dataset.src,alt:img.dataset.alt||''})):[]);
+  $('#rich-carousel-confirm').textContent=figure?'Сохранить карусель':'Вставить карусель';
+  $('#carousel-dialog').showModal();
+}
 async function insertRichImage() {
   if (mutationBusy) return;
   const generation = editorGeneration;
   const operation = ++mediaOperation;
-  const stillCurrent = () => generation === editorGeneration && operation === mediaOperation && editorOpen();
+  const target=richImageTarget;
+  const stillCurrent = () => generation === editorGeneration && operation === mediaOperation && editorOpen() && (!target||target.isConnected);
   const file = $('#rich-media-file').files[0];
   const url = $('#rich-media-url').value.trim();
   const alt = $('#rich-media-alt').value.trim();
@@ -1278,9 +1310,10 @@ async function insertRichImage() {
     updateSaveState();
     const src = await transfer;
     if (!stillCurrent()) return;
-    insertRichBlock({ type: 'image', src, alt });
+    if(target){target.dataset.src=src;target.dataset.alt=alt;target.alt=alt;target.src=editorImageSource(src);updatePreview();}
+    else insertRichBlock({ type: 'image', src, alt });
     closeMediaDialog('media-dialog');
-    notice('Изображение добавлено в статью.');
+    notice(target?'Изображение заменено.':'Изображение добавлено.');
   } catch (error) { if (stillCurrent()) notice(error.message, true); }
   finally { if (transfer) richUploads.delete(transfer); if (operation === mediaOperation) button.disabled = false; updateSaveState(); }
 }
@@ -1288,19 +1321,22 @@ async function insertRichCarousel() {
   if (mutationBusy) return;
   const generation = editorGeneration;
   const operation = ++mediaOperation;
-  const stillCurrent = () => generation === editorGeneration && operation === mediaOperation && editorOpen();
-  const files = [...$('#rich-carousel-files').files];
+  const target=richCarouselTarget;
+  const stillCurrent = () => generation === editorGeneration && operation === mediaOperation && editorOpen() && (!target||target.isConnected);
+  const selected=carouselSelection.read();
   const urls = $('#rich-carousel-urls').value.split(/\r?\n/).map(value => value.trim()).filter(Boolean);
-  if (files.length + urls.length < 2 || files.length + urls.length > 12) { notice('Добавьте в карусель от 2 до 12 изображений.', true); return; }
+  if (selected.length + urls.length < 2 || selected.length + urls.length > 12) { notice('Добавьте в карусель от 2 до 12 изображений.', true); return; }
   const button = $('#rich-carousel-confirm');
   button.disabled = true;
+  carouselSelection.setBusy(true);
   try {
-    const sources = [...urls.map(httpsUrl), ...files];
+    const sources = [...selected,...urls.map(url=>({file:httpsUrl(url)}))];
     const cropped = [];
     for (const [index, source] of sources.entries()) {
-      const result = await cropImage(source, { ratio: 'card', caption: `Кадрируйте фото ${index + 1} из ${sources.length}.` });
+      if(source.src){cropped.push({value:source.src,alt:source.alt});continue;}
+      const result = await cropImage(source.file, { ratio: 'card', caption: `Кадрируйте фото ${index + 1} из ${sources.length}.` });
       if (result === null || !stillCurrent()) return;
-      cropped.push({ value: result, alt: source instanceof File ? source.name.replace(/\.[^.]+$/, '') : `Фото ${index + 1}` });
+      cropped.push({ value: result, alt: source.alt || `Фото ${index + 1}` });
     }
     const images = [];
     for (const [index, item] of cropped.entries()) {
@@ -1314,11 +1350,12 @@ async function insertRichCarousel() {
       if (!stillCurrent()) return;
       images.push({ src, alt: item.alt || `Фото ${index + 1}` });
     }
-    insertRichBlock({ type: 'carousel', images });
+    if(target){target.replaceWith(createRichMediaBlock({type:'carousel',images}));updateRichBlockControls();updatePreview();}
+    else insertRichBlock({ type: 'carousel', images });
     closeMediaDialog('carousel-dialog');
-    notice('Карусель добавлена в статью.');
+    notice(target?'Карусель обновлена.':'Карусель добавлена.');
   } catch (error) { if (stillCurrent()) notice(error.message, true); }
-  finally { if (operation === mediaOperation) button.disabled = false; updateSaveState(); }
+  finally { if (operation === mediaOperation) {button.disabled = false;carouselSelection.setBusy(false);} updateSaveState(); }
 }
 
 $('#login-form').addEventListener('submit', async event => {
@@ -1427,6 +1464,10 @@ articleEditor.addEventListener('input', rememberEditorSelection);
 document.addEventListener('selectionchange', rememberEditorSelection);
 articleEditor.addEventListener('click', event => {
   if (mutationBusy) return;
+  const replace=event.target.closest('[data-replace-rich-image]');
+  if(replace){openRichImage(replace.closest('.rich-media-item').querySelector('img'));return;}
+  const carousel=event.target.closest('[data-edit-rich-carousel]');
+  if(carousel){openRichCarousel(carousel.closest('[data-rich-type]'));if(carousel.dataset.editRichCarousel==='add')$('#rich-carousel-files').click();return;}
   const crop = event.target.closest('[data-crop-rich-image]');
   if (crop) { cropRichPhoto(crop); return; }
   const move = event.target.closest('[data-move-rich-block]');
@@ -1492,9 +1533,9 @@ $('#rich-insert-link').addEventListener('click', async () => {
   } catch (error) { notice(error.message, true); }
 });
 $('#rich-insert-image').addEventListener('mousedown', event => event.preventDefault());
-$('#rich-insert-image').addEventListener('click', () => { rememberEditorSelection(); $('#media-dialog').showModal(); });
+$('#rich-insert-image').addEventListener('click', () => { rememberEditorSelection(); openRichImage(); });
 $('#rich-insert-carousel').addEventListener('mousedown', event => event.preventDefault());
-$('#rich-insert-carousel').addEventListener('click', () => { rememberEditorSelection(); $('#carousel-dialog').showModal(); });
+$('#rich-insert-carousel').addEventListener('click', () => { rememberEditorSelection(); openRichCarousel(); });
 $('#rich-insert-video').addEventListener('mousedown', event => event.preventDefault());
 $('#playlist-video-select').addEventListener('change', event => { $('#playlist-add-video').disabled = !event.target.value; });
 $('#playlist-add-video').addEventListener('click', () => {
@@ -1531,6 +1572,7 @@ for (const id of ['media-dialog', 'carousel-dialog']) {
   const dialog = $(`#${id}`);
   dialog.addEventListener('close', () => {
     mediaOperation++;
+    if(id==='carousel-dialog'){carouselSelection.clear();richCarouselTarget=null;}else richImageTarget=null;
     dialog.querySelector('form').reset();
     dialog.querySelectorAll('button').forEach(button => { button.disabled = false; });
   });

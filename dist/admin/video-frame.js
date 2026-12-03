@@ -1,4 +1,23 @@
-export async function firstVideoFrame(source) {
+export function checkStoryVideoDuration(duration) {
+  if (!Number.isFinite(duration) || duration <= 0) throw new Error('Не удалось определить длительность видео. Выберите другой MP4.');
+  if (duration > 15) throw new Error('Видео для сторис должно быть не длиннее 15 секунд. Укоротите его и загрузите снова.');
+}
+
+export async function validateStoryVideoDuration(source) {
+  const video=document.createElement('video');video.preload='metadata';video.muted=true;video.playsInline=true;
+  let timer;
+  try {
+    await new Promise((resolve,reject)=>{
+      video.addEventListener('loadedmetadata',resolve,{once:true});
+      video.addEventListener('error',()=>reject(new Error('Не удалось прочитать видео сторис. Выберите другой MP4.')),{once:true});
+      timer=setTimeout(()=>reject(new Error('Не удалось проверить длительность видео. Попробуйте ещё раз.')),15000);
+      video.src=source;video.load();
+    });
+    checkStoryVideoDuration(video.duration);
+  } finally {clearTimeout(timer);video.pause();video.removeAttribute('src');video.load();}
+}
+
+export async function firstVideoFrame(source, {story=false} = {}) {
   const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;
@@ -12,6 +31,7 @@ export async function firstVideoFrame(source) {
       video.src = source;
       video.load();
     });
+    if (story) checkStoryVideoDuration(video.duration);
     if (!video.videoWidth || !video.videoHeight) throw new Error('Не удалось определить размер видео.');
     const scale = Math.min(1, 800 / Math.max(video.videoWidth, video.videoHeight));
     const canvas = document.createElement('canvas');

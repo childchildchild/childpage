@@ -2,6 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { validImageBytes, validStoryVideoBytes, validate, validMaterialUrl, assertNoNewGames } from './admin.js';
 
+test('allows GIF uploads up to 7 MB while other images keep their 2.5 MB limit', () => {
+  const gif=Buffer.alloc(7_000_000);gif.write('GIF89a');
+  assert.equal(validImageBytes('image/gif',gif),true);
+  assert.equal(validImageBytes('image/gif',Buffer.concat([gif,Buffer.from([0])])),false);
+  assert.equal(validImageBytes('image/png',gif),false);
+  const jpg=Buffer.alloc(2_500_001);Buffer.from([0xff,0xd8,0xff]).copy(jpg);
+  assert.equal(validImageBytes('image/jpeg',jpg),false);
+});
+
 test('stories discard legacy kickers while articles keep their labels', async () => {
   for (const type of ['story','article']) {
     const saved=await validate({version:1,items:[{id:`label-${type}`,type,status:'draft',label:'Надзаголовок'}]});

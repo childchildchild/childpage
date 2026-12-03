@@ -140,9 +140,9 @@ async function makeCroppedGif(state) {
     }
     gif.finish();
     const bytes = gif.bytes();
-    if (bytes.length <= 2_500_000) return new File([bytes],`animation-${Date.now()}.gif`,{type:'image/gif'});
+    if (bytes.length <= 7_000_000) return new File([bytes],`animation-${Date.now()}.gif`,{type:'image/gif'});
   }
-  throw new Error('Кадрированный GIF получился больше 2,5 МБ. Попробуйте меньшую область или оставьте исходный файл.');
+  throw new Error('Кадрированный GIF получился больше 7 МБ. Попробуйте меньшую область или оставьте исходный файл.');
 }
 
 export async function cropImage(source, options = {}) {

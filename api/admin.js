@@ -14,9 +14,10 @@ const categories = new Set(['cartoons', 'games', 'for_all', 'tales', 'medicine',
 const ages = new Set(['0-3', '4-12', '13+']);
 const imageTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif']);
 const maxImageBytes = 2_500_000;
+const imageByteLimit = mime => mime === 'image/gif' ? 7_000_000 : maxImageBytes;
 
 export function validImageBytes(mime, bytes) {
-  if (bytes.length === 0 || bytes.length > maxImageBytes) return false;
+  if (bytes.length === 0 || bytes.length > imageByteLimit(mime)) return false;
   if (mime === 'image/jpeg') return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
   if (mime === 'image/png') return bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
   if (mime === 'image/gif') return ['GIF87a', 'GIF89a'].includes(bytes.toString('ascii', 0, 6));
@@ -67,12 +68,13 @@ export async function fetchImage(rawUrl, redirects = 0) {
       }
       const mime = String(response.headers['content-type'] || '').split(';')[0].toLowerCase();
       if (response.statusCode !== 200 || !imageTypes.has(mime)) { response.resume(); reject(new Error('Ссылка не ведёт на поддерживаемое изображение.')); return; }
-      if (Number(response.headers['content-length']) > maxImageBytes) { response.destroy(); reject(new Error('Фото по ссылке больше 2,5 МБ.')); return; }
+      const maxBytes=imageByteLimit(mime), sizeError=mime==='image/gif'?'GIF по ссылке больше 7 МБ.':'Фото по ссылке больше 2,5 МБ.';
+      if (Number(response.headers['content-length']) > maxBytes) { response.destroy(); reject(new Error(sizeError)); return; }
       const chunks = [];
       let size = 0;
       response.on('data', chunk => {
         size += chunk.length;
-        if (size > maxImageBytes) { response.destroy(); reject(new Error('Фото по ссылке больше 2,5 МБ.')); }
+        if (size > maxBytes) { response.destroy(); reject(new Error(sizeError)); }
         else chunks.push(chunk);
       });
       response.on('end', () => resolve({ mime, base64: Buffer.concat(chunks).toString('base64') }));

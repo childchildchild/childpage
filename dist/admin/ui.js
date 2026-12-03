@@ -112,13 +112,13 @@ export function initUI(updatePreview) {
   const decorate = () => { for (const [id, name] of Object.entries(buttonIcons)) { const b = document.getElementById(id); if (b && !b.querySelector('i')) b.insertAdjacentHTML('afterbegin', icon(name)); } };
   decorate(); new MutationObserver(decorate).observe(document.querySelector('#app-view'), {childList:true,subtree:true});
   initRichToolbar(document.querySelector('.rich-toolbar'));
-  document.querySelectorAll('#type-dialog .type-options button').forEach(b => { b.insertAdjacentHTML('afterbegin', icon(icons[b.value])); const small = document.createElement('small'); small.textContent = {article:'Текст, фото и иллюстрации',story:'Вертикальное фото или видео',video:'Один видеоролик',cartoon:'Мультфильм с сериями',playlist:'Подборка опубликованных видео',audio:'Музыка, сказка или подкаст'}[b.value]; b.append(small); });
+  document.querySelectorAll('#type-dialog .type-options button').forEach(b => { const copy=document.createElement('span'),title=document.createElement('strong'),small=document.createElement('small');copy.className='type-option-copy';title.textContent=b.textContent;small.textContent={article:'Текст и фотографии',story:'Вертикальное фото или видео',video:'Один видеоролик',cartoon:'Мультфильм с сериями',playlist:'Подборка видео',audio:'Музыка, сказка или подкаст'}[b.value];copy.append(title,small);b.replaceChildren(copy);b.insertAdjacentHTML('afterbegin',icon(icons[b.value]));b.insertAdjacentHTML('beforeend',icon('caret-right')); });
   const preview = document.querySelector('.preview-card'), modal = document.querySelector('#preview-dialog');
   const previewPosition=document.createComment('preview-home'); preview.before(previewPosition);
   for (const trigger of document.querySelectorAll('#expand-preview, #expand-preview-mobile')) trigger.addEventListener('click', () => { modal.append(preview); modal.showModal(); updatePreview(); });
   document.querySelector('#close-preview').addEventListener('click', () => modal.close());
   modal.addEventListener('close', () => { previewPosition.after(preview); updatePreview(); });
-  document.querySelectorAll('.media-dialog-form input[type=file]').forEach(input => {
+  document.querySelectorAll('.media-dialog-form input[type=file]:not([data-carousel-replace])').forEach(input => {
     input.classList.add('file-input'); const label = document.createElement('label'); label.className = 'file-picker'; label.htmlFor = input.id; label.tabIndex = 0; label.setAttribute('role','button'); label.innerHTML = `${icon('upload-simple')}<span>Выбрать ${input.multiple ? 'изображения' : 'изображение'}</span>`; input.after(label);
     label.addEventListener('keydown', e => { if (['Enter',' '].includes(e.key)) { e.preventDefault(); input.click(); } });
     input.addEventListener('change', () => { label.querySelector('span').textContent = input.files.length ? (input.multiple ? `Выбрано файлов: ${input.files.length}` : input.files[0].name) : 'Выбрать изображение'; });
