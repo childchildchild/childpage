@@ -28,6 +28,8 @@ test('records pin actions and article text before and after editing',()=>{
   const text=actions[1].changes.find(change=>change.key==='bodyBlocks');
   assert.match(text.before,/Старый текст/);
   assert.match(text.after,/Новый текст/);
+  assert.deepEqual(text.beforeRich,before.bodyBlocks);
+  assert.deepEqual(text.afterRich,after.bodyBlocks);
   assert.deepEqual(materialActions({items:[after]},{items:[{...after,pinOrder:0}]},'editor').map(action=>action.kind),['unpinned']);
   const autosave=materialActions({items:[before]},{items:[{...before,bodyBlocks:after.bodyBlocks}]},'editor',undefined,{autosave:true});
   assert.equal(autosave[0].kind,'changed');

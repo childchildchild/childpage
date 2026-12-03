@@ -17,7 +17,7 @@ import { renderCartoonPage } from '../cartoon-page.js?v=20261201-cartoon-back1';
 import { initPlaylistPlayer } from '../playlist-player.js?v=20261201-cartoon-current-hidden1';
 import { formatAdminDate, scheduleInput, scheduleDate, duplicateMaterial, bulkMaterials } from './material-actions.js?v=20261203-simple-pins1';
 import {initPublicationWorkspace} from './publication-workspace.js?v=20261203-statistics-ui1';
-import {initActivityView} from './activity-view.js?v=20261203-all-changes1';
+import {initActivityView} from './activity-view.js?v=20261203-rich-changes1';
 import {summarizeInteractions, interactionStatsCard} from './interaction-stats.js?v=20261203-interactions2';
 import {findReferences} from './material-references.js';
 

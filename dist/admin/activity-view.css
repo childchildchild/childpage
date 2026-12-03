@@ -23,5 +23,24 @@
 .activity-comparison h4 { margin:0 0 var(--space-3); color:var(--color-text-muted); font-size:var(--font-size-small); font-weight:var(--font-weight-medium); }
 .activity-comparison pre { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font:var(--font-weight-regular) var(--font-size-small) var(--font-family-body); }
 .activity-comparison mark { border-radius:var(--radius-control); background:var(--color-accent-soft); color:var(--color-text); }
+.activity-rich-body { display:grid; align-content:start; gap:var(--space-3); min-width:0; overflow-wrap:anywhere; font-size:var(--font-size-small); }
+.activity-rich-block { min-width:0; border-radius:var(--radius-control); }
+.activity-rich-block.is-changed { background:var(--color-accent-soft); }
+.activity-rich-block>p,.activity-rich-block>h2,.activity-rich-block>blockquote,.activity-rich-block>ol,.activity-rich-block>ul { margin:0; padding:var(--space-3); }
+.activity-rich-block h2 { font-size:var(--font-size-body-large); }
+.activity-rich-block blockquote { border-left:var(--space-1) solid var(--color-accent); }
+.activity-rich-block ol,.activity-rich-block ul { padding-left:var(--space-10); }
+.activity-rich-block a { color:var(--color-accent); text-decoration:underline; }
+.activity-rich-block figure { margin:0; padding:var(--space-3); }
+.activity-rich-image img { display:block; max-width:100%; max-height:var(--control-width-wide); border-radius:var(--radius-control); object-fit:contain; }
+.activity-rich-carousel { display:flex; gap:var(--space-3); overflow-x:auto; }
+.activity-rich-carousel img { flex:none; height:var(--control-width-return); width:auto; border-radius:var(--radius-control); }
+.activity-rich-video { display:flex; align-items:center; gap:var(--space-3); }
+.activity-rich-video i { color:var(--color-accent); font-size:var(--font-size-title-small); }
+.activity-rich-interaction { padding:var(--space-5); border-radius:var(--radius-control); background:var(--color-surface); }
+.activity-rich-interaction small { color:var(--color-text-muted); }
+.activity-rich-interaction h2 { margin:var(--space-3) 0; }
+.activity-rich-interaction ol { margin:0; }
+.activity-rich-interaction p { margin:var(--space-3) 0 0; }
 @media(max-width:680px) { .activity-controls { grid-template-columns:minmax(0,1fr) auto; }.activity-controls input { grid-column:1/-1; } }
 @media(max-width:680px) { .activity-comparison { grid-template-columns:minmax(0,1fr); } }

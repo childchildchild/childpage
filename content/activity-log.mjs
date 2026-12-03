@@ -68,7 +68,13 @@ function formatValue(key,value,lookup) {
 function materialChanges(old,item,lookup) {
   const keys=new Set([...Object.keys(old||{}),...Object.keys(item||{})]);
   return [...keys].filter(key=>!hiddenFields.has(key)&&!isDeepStrictEqual(old?.[key],item?.[key]))
-    .map(key=>({key,label:labelFor(key,item?.type||old?.type),before:formatValue(key,old?.[key],lookup),after:formatValue(key,item?.[key],lookup)}))
+    .map(key=>({key,label:labelFor(key,item?.type||old?.type),before:formatValue(key,old?.[key],lookup),after:formatValue(key,item?.[key],lookup),
+      ...(key==='bodyBlocks'?{
+        beforeRich:old?.[key]||[],afterRich:item?.[key]||[],
+        references:Object.fromEntries([...(old?.[key]||[]),...(item?.[key]||[])]
+          .filter(block=>block.type==='video').map(block=>[block.videoId,lookup.get(block.videoId)||block.videoId])),
+      }:{}),
+    }))
     .filter(change=>change.before!==change.after);
 }
 
