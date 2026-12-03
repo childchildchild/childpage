@@ -116,6 +116,7 @@
 #image-source .editor-options-content { padding-inline: 0; }
 .image-row { display: grid; grid-template-columns: var(--control-width-return) minmax(0,1fr); gap: var(--space-7); align-items: start; }
 .image-preview { width: 100%; max-width: var(--control-width-return); height: auto; aspect-ratio: 1.18; padding: var(--space-7); }
+.form-card[data-editor-type=story] .image-preview { aspect-ratio: 9 / 16; }
 .image-controls { min-width: 0; align-content: start; gap: var(--space-5); }
 .form-card .upload-label>i { flex: none; font-size: var(--font-size-lead); }
 .image-actions { gap: var(--space-3); }
