@@ -14,11 +14,11 @@ export function createSiteReports(data,today,options={}){
   let range={start:today,end:today},onlyEmpty=Boolean(options.state?.onlyEmpty),cleanup=null,active=options.active===undefined?'all':options.active,searchLimit=pageSize,deviceLimit=pageSize,cachedKey='',queries=new Map(),deviceRows=[];
   const root=el('div','site-analytics-reports');
   const search=el('section','analytics-interactions'),searchTitle=el('h2','publication-title','Поиск на сайте');
-  const controls=el('div','analytics-chart-controls site-search-controls'),query=el('input','select-trigger');query.type='search';query.placeholder='Найти запрос';query.setAttribute('aria-label','Найти поисковый запрос');
-  const queryLabel=el('label','analytics-chart-field','Запрос');queryLabel.append(query);controls.append(queryLabel);query.addEventListener('input',change);
+  const controls=el('div','analytics-chart-controls site-search-controls'),query=el('input','select-trigger');query.type='search';query.placeholder='Фильтровать список';query.setAttribute('aria-label','Фильтровать записанные поисковые запросы');
+  const queryLabel=el('label','analytics-chart-field','Фильтр по запросам');queryLabel.append(query);controls.append(queryLabel);query.addEventListener('input',change);
   const order=select('Сортировка',[['count','Чаще ищут'],['empty','Больше пустых выдач']],controls,change);
-  const emptyToggle=el('button','secondary action-button','Без результатов');emptyToggle.type='button';emptyToggle.setAttribute('aria-pressed',String(onlyEmpty));emptyToggle.title='Показать запросы, по которым хотя бы один раз ничего не нашлось';emptyToggle.addEventListener('click',()=>{onlyEmpty=!onlyEmpty;emptyToggle.setAttribute('aria-pressed',String(onlyEmpty));change();});controls.append(emptyToggle);
-  const searchList=el('div','site-report-list'),searchEmpty=el('p','analytics-empty'),searchHelp=el('p','analytics-note','«Без результатов» — запросы, по которым посетители ничего не нашли.');search.append(searchTitle,searchHelp,controls,searchList,searchEmpty);
+  const emptyToggle=el('button','secondary action-button','Только без результатов');emptyToggle.type='button';emptyToggle.setAttribute('aria-pressed',String(onlyEmpty));emptyToggle.title='Показать запросы, по которым хотя бы один раз ничего не нашлось';emptyToggle.addEventListener('click',()=>{onlyEmpty=!onlyEmpty;emptyToggle.setAttribute('aria-pressed',String(onlyEmpty));change();});controls.append(emptyToggle);
+  const searchList=el('div','site-report-list'),searchEmpty=el('p','analytics-empty'),searchHelp=el('p','analytics-note','Здесь запросы из поиска на сайте. Он ищет названия и описания опубликованных материалов, кроме сторис. Запрос от двух символов учитывается после короткой паузы, Enter или закрытия поиска. «Без результатов» — сколько раз ничего не нашлось.');search.append(searchTitle,searchHelp,controls,searchList,searchEmpty);
   const devices=el('section','analytics-interactions'),deviceTitle=el('h2','publication-title','Устройства'),deviceNote=el('p','analytics-note','Показаны открытия страниц по устройствам.');
   const deviceControls=el('div','analytics-chart-controls');
   const allRows=Object.values(data.devices||{}).flatMap(rows=>Object.values(rows));
@@ -47,11 +47,11 @@ export function createSiteReports(data,today,options={}){
   }
   function renderSearch(){
     const term=query.value.trim().toLocaleLowerCase('ru-RU');
-    controls.hidden=!queries.size;searchHelp.hidden=!queries.size;
+    controls.hidden=!queries.size;
     const found=[...queries.values()].filter(row=>(!onlyEmpty||row.empty>0)&&row.query.includes(term)).sort((a,b)=>b[order.value]-a[order.value]||a.query.localeCompare(b.query,'ru'));
     searchLimit=Math.min(searchLimit,Math.max(pageSize,Math.ceil(found.length/pageSize)*pageSize));
     searchList.replaceChildren();if(found.length){const {table,body}=makeTable('Поисковые запросы',[['Запрос'],['Поисков','statistics-number'],['Без результатов','statistics-number']]);for(const value of found.slice(searchLimit-pageSize,searchLimit))appendRow(body,[[titleButton(value.query)],[number(value.count),'statistics-number'],[number(value.empty),`statistics-number${value.empty?' site-report-warning':''}`]]);searchList.append(table,listFooter(searchLimit/pageSize,found.length,page=>{searchLimit=page*pageSize;renderSearch();options.onStateChange?.(getState(),{push:true});}));}
-    searchEmpty.hidden=found.length>0;searchEmpty.textContent=!range.start||!range.end?'Выберите корректный период сверху.':queries.size?'По выбранным условиям запросов нет.':'Поисковых запросов за этот период пока нет.';
+    searchEmpty.hidden=found.length>0;searchEmpty.textContent=!range.start||!range.end?'Выберите корректный период сверху.':queries.size?onlyEmpty?'Запросов без результатов за этот период нет. Отключите фильтр, чтобы увидеть остальные.':term?'Такого запроса в статистике нет. Очистите фильтр или выберите другой период.':'По выбранным условиям запросов нет.':'За выбранный период запросов пока нет. Попробуйте поиск на сайте и обновите статистику.';
   }
   function renderDevices(){
     const groups=new Map();let total=0;

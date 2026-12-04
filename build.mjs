@@ -191,7 +191,7 @@ for (const item of published.filter(item => !['story','game'].includes(item.type
 }
 // Keep the catalog's menu, search, and information dialogs identical to the home page.
 const catalogFile = join(dist, 'catalog.html');
-const withAnalytics = html => html.replace(/script\.js\?v=[^"\s]+/g,'script.js?v=20261204-search-insights1').replace(/<script src="analytics\.js[^"]*"><\/script>/g, '').replace('</body>', '<script src="analytics.js?v=20261204-site-insights1"></script></body>');
+const withAnalytics = html => html.replace(/script\.js\?v=[^"\s]+/g,'script.js?v=20261204-search-insights2').replace(/<script src="analytics\.js[^"]*"><\/script>/g, '').replace('</body>', '<script src="analytics.js?v=20261204-site-insights1"></script></body>');
 const catalogHtml = withAnalytics(await readFile(catalogFile, 'utf8'));
 const homeHtml = withAnalytics(await readFile(join(dist, 'index.html'), 'utf8'));
 await writeFile(join(dist, 'index.html'), homeHtml);
@@ -220,7 +220,7 @@ if (!catalogWithCurrentMenuStyles.includes('menu-pages.css?v=20261202-blue-contr
 const catalogWithCurrentMenuScript = catalogWithCurrentMenuStyles.replace(
   'menu-pages.js?v=20261202-settings-redesign1',
   'menu-pages.js?v=20261202-motion-toggle1'
-).replace('script.js?v=20261202-menu-motion2', 'script.js?v=20261204-search-insights1')
+).replace('script.js?v=20261202-menu-motion2', 'script.js?v=20261204-search-insights2')
   .replace('styles.css?v=20261202-menu-motion3', 'styles.css?v=20261202-menu-motion4')
   .replace('menu-pages.js?v=20261202-motion-toggle1', 'menu-pages.js?v=20261202-info-transitions1')
   .replace('menu-pages.js?v=20261202-history1', 'menu-pages.js?v=20261202-info-transitions1');

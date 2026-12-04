@@ -274,7 +274,7 @@ searchScreen.addEventListener('cancel', event => {
   backFromSearch();
 });
 searchScreen.addEventListener('close', () => {
-  clearTimeout(searchAnalyticsTimer);pendingSearchAnalytics=null;lastSearchAnalytics='';
+  flushSearchAnalytics();pendingSearchAnalytics=null;lastSearchAnalytics='';
   restoreSharedSearch();
   searchClosing = false;
   searchScreen.classList.remove('from-menu', 'returning-to-menu');
@@ -282,6 +282,7 @@ searchScreen.addEventListener('close', () => {
   document.documentElement.classList.remove('search-open');
   searchTrigger?.focus({ preventScroll: true });
 });
+window.addEventListener('pagehide', flushSearchAnalytics);
 searchInput.addEventListener('input', renderSearch);
 searchClear.addEventListener('click', () => {
   searchInput.value = '';

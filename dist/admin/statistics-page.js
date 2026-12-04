@@ -1,5 +1,5 @@
 import {createAnalyticsChart} from './analytics-chart.js?v=20261204-review7';
-import {createSiteReports} from './site-analytics-reports.js?v=20261204-review2';
+import {createSiteReports} from './site-analytics-reports.js?v=20261204-review8';
 import {analyticsMetrics,summarizeMaterials} from './analytics-summary.js?v=20261204-common-period1';
 import {comparisonText,readChartSettings} from './analytics-chart-details.js?v=20261204-review7';
 import {collectAnswers} from './statistics-answers.js?v=20261204-review1';
@@ -116,7 +116,8 @@ export function createStatisticsPage({request,getContent,openEditor}){
   function restore(){
     if(disposed||new URLSearchParams(location.search).get('admin-view')!=='analytics')return;const snapshot=history.state?.statistics;if(snapshot?.version!==2)return;restoring=true;state=cleanStatisticsState(snapshot.page);materialLimit=state.materialPage*pageSize;answerLimit=state.answerPage*pageSize;materialQuery.value=state.query;sort.value=state.sort;answerQuery.value=state.answerQuery;answerSort.value=state.answerSort;reports?.setActive(null);reports?.setState(state.reports);if(snapshot.chart)chart?.setSettings(snapshot.chart);activate(state.tab,false);restoring=false;saveStatisticsState(state);
   }
-  return {element:root,mount(){window.addEventListener('popstate',restore);activate(state.tab,false);return refresh();},refresh,destroy(){disposed=true;chart?.destroy();reports?.destroy();widgetCleanup?.();window.removeEventListener('popstate',restore);const url=new URL(location.href);if(url.searchParams.get('admin-view')==='analytics'){url.searchParams.delete('admin-view');history.replaceState(history.state,'',url);}}};
+  const refreshOnReturn=()=>{if(document.visibilityState==='visible'&&root.getClientRects().length)refresh();};
+  return {element:root,mount(){window.addEventListener('popstate',restore);document.addEventListener('visibilitychange',refreshOnReturn);activate(state.tab,false);return refresh();},refresh,destroy(){disposed=true;chart?.destroy();reports?.destroy();widgetCleanup?.();window.removeEventListener('popstate',restore);document.removeEventListener('visibilitychange',refreshOnReturn);const url=new URL(location.href);if(url.searchParams.get('admin-view')==='analytics'){url.searchParams.delete('admin-view');history.replaceState(history.state,'',url);}}};
 }
 function demoData(items,clock){
   const days={},searches={},devices={};for(let index=0;index<90;index++){const date=shift(clock,index-89),counts={};items.forEach((item,offset)=>{const views=5+Math.round((1+Math.sin(index/6+offset))*12)+(index+offset)%9;counts[item.id]={views,videoStarts:['video','cartoon','playlist','story'].includes(item.type)?Math.floor(views/3):0,storyClicks:item.type==='story'&&item.linkedId?Math.floor(views/4):0};});days[date]=counts;searches[date]={a:{query:'динозавры',count:3+index%7,empty:0},b:{query:'космос',count:2+index%4,empty:1},c:{query:'опыты с водой',count:1+index%3,empty:1+index%3}};devices[date]={a:{type:'mobile',os:'Android',browser:'Chrome',count:18+index%12},b:{type:'mobile',os:'iOS',browser:'Safari',count:12+index%8},c:{type:'tablet',os:'iPadOS',browser:'Safari',count:5+index%4},d:{type:'desktop',os:'Windows',browser:'Edge',count:9+index%6}};}return {days,searches,devices};
