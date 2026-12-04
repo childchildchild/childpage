@@ -1,4 +1,4 @@
-import {createAnalyticsChart} from './analytics-chart.js?v=20261204-review4';
+import {createAnalyticsChart} from './analytics-chart.js?v=20261204-review5';
 import {createSiteReports} from './site-analytics-reports.js?v=20261204-review2';
 import {analyticsMetrics,summarizeMaterials} from './analytics-summary.js?v=20261204-common-period1';
 import {comparisonText,readChartSettings} from './analytics-chart-details.js?v=20261204-review3';
