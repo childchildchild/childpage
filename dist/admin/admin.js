@@ -16,7 +16,7 @@ import { initCartoonEditor } from './cartoon-editor.js?v=20261202-admin-ux1';
 import { renderCartoonPage } from '../cartoon-page.js?v=20261201-cartoon-back1';
 import { initPlaylistPlayer } from '../playlist-player.js?v=20261201-cartoon-current-hidden1';
 import { formatAdminDate, scheduleInput, scheduleDate, duplicateMaterial, bulkMaterials } from './material-actions.js?v=20261203-simple-pins1';
-import {initPublicationWorkspace} from './publication-workspace.js?v=20261204-expanded1';
+import {initPublicationWorkspace} from './publication-workspace.js?v=20261204-review1';
 import {initActivityView} from './activity-view.js?v=20261203-rich-changes1';
 import {summarizeInteractions, interactionStatsCard} from './interaction-stats.js?v=20261203-interactions2';
 import {findReferences} from './material-references.js';
@@ -56,7 +56,7 @@ let content = { version: 1, items: [] };
 let editorAnalytics={days:{}};
 let sha = '';
 let currentId = '';
-let typeFilter = 'all';
+let typeFilter = new URLSearchParams(location.search).get('admin-view')==='analytics'?'analytics':'all';
 let previewMode = 'card';
 let noticeTimer;
 let editorGeneration = 0;
@@ -2032,6 +2032,12 @@ for (const id of ['media-dialog', 'carousel-dialog']) {
 
 const publicationWorkspace=initPublicationWorkspace({getContent:()=>content,openEditor,request,persist:persistContent,begin:beginMutation,end:endMutation,notice});
 const activityView=initActivityView({request});
+window.addEventListener('popstate',()=>{
+  if(editorOpen())return;
+  const statisticsRoute=new URLSearchParams(location.search).get('admin-view')==='analytics';
+  if(statisticsRoute&&typeFilter!=='analytics'){typeFilter='analytics';showList(true);}
+  else if(!statisticsRoute&&typeFilter==='analytics'){typeFilter='all';showList(true);}
+});
 
 try {
   const session = await request('session');

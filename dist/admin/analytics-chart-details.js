@@ -5,18 +5,18 @@ const ageNames={'0-3':'0–3 года','4-12':'4–12 лет','13+':'От 13�
 const categoryNames={for_all:'Интересно всем',cartoons:'Мультики',games:'Игры',tales:'Сказки на ночь',creativity:'Творчество',help_ideas:'Полезные советы',techno:'Технологии',history_russia:'История России',music:'Музыка',animals:'Животные',logic:'Логика',medicine:'Медицина'};
 export const chartStorageKey='childpage-admin-chart-v1';
 const allowed={metric:['views','videoStarts','storyClicks'],period:['7','30','90','all','custom'],group:['day','week','month'],view:['line','area','bar'],scale:['auto','zero'],breakdown:['none','type','category','age']};
-export function readChartSettings(){
-  try{
-    const saved=JSON.parse(localStorage.getItem(chartStorageKey)||'{}'),result={};
+export function cleanChartSettings(saved){
+    const result={};
     for(const [field,values]of Object.entries(allowed))if(values.includes(saved?.[field]))result[field]=saved[field];
     for(const field of ['start','end'])if(/^\d{4}-\d{2}-\d{2}$/.test(saved?.[field]))result[field]=saved[field];
     if(typeof saved?.compare==='boolean')result.compare=saved.compare;
     if(Array.isArray(saved?.hidden))result.hidden=saved.hidden.filter(value=>typeof value==='string').slice(0,100);
     return result;
-  }catch{return {};}
 }
+export function readChartSettings(){try{return cleanChartSettings(JSON.parse(localStorage.getItem(chartStorageKey)||'{}'));}catch{return {};}}
 export function saveChartSettings(settings){try{localStorage.setItem(chartStorageKey,JSON.stringify(settings));}catch{}}
 export function comparisonText(current,previous){
+  if(!Number.isFinite(current)||(previous!==null&&!Number.isFinite(previous)))return 'Нет данных для сравнения';
   if(previous===null)return 'Нет данных за прошлый период';
   if(previous===0)return current===0?'Без изменений':'В прошлом периоде — 0; процент не рассчитывается';
   const difference=(current-previous)/previous*100;
@@ -27,10 +27,11 @@ export function chartDetails(data,settings,range,series,items){
   const first=Object.keys(data.days||{}).sort()[0];
   const duration=Math.round((stamp(range.end)-stamp(range.start))/86400000)+1;
   const compared=series.map(point=>{
+    if(!settings.compare)return {start:'',end:'',value:null,materials:[]};
     const start=shift(point.start,-duration),end=shift(point.end,-duration),materials=new Map();
     const available=Boolean(first&&start>=first);
     if(available)for(const [date,counts]of Object.entries(data.days||{}))if(date>=start&&date<=end)for(const [id,values]of Object.entries(counts)){
-      const value=Math.max(0,Number(values[settings.metric])||0);if(value)materials.set(id,(materials.get(id)||0)+value);
+      const raw=Number(values[settings.metric]),value=Number.isFinite(raw)?Math.max(0,raw):0;if(value)materials.set(id,(materials.get(id)||0)+value);
     }
     return {start,end,value:available?[...materials.values()].reduce((a,b)=>a+b,0):null,materials:[...materials].map(([id,value])=>({id,value}))};
   });
