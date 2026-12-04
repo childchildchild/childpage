@@ -1,9 +1,9 @@
-import {createAnalyticsChart} from './analytics-chart.js?v=20261204-review2';
+import {createAnalyticsChart} from './analytics-chart.js?v=20261204-review3';
 import {createSiteReports} from './site-analytics-reports.js?v=20261204-review2';
 import {analyticsMetrics,summarizeMaterials} from './analytics-summary.js?v=20261204-common-period1';
-import {comparisonText,readChartSettings} from './analytics-chart-details.js?v=20261204-review1';
+import {comparisonText,readChartSettings} from './analytics-chart-details.js?v=20261204-review3';
 import {collectAnswers} from './statistics-answers.js?v=20261204-review1';
-import {element as el,formatCount,titleButton,makeTable,appendRow,listFooter,pageSize} from './statistics-utils.js?v=20261204-review2';
+import {element as el,formatCount,makeTable,appendRow,listFooter,pageSize} from './statistics-utils.js?v=20261204-review2';
 import {readStatisticsState,saveStatisticsState,cleanStatisticsState} from './statistics-state.js?v=20261204-review1';
 import {mountSelects} from './ui.js?v=20261204-chart4';
 const labels={views:'Просмотры',videoStarts:'Запуски видео',storyClicks:'Переходы из сторис'};
@@ -25,7 +25,7 @@ export function createStatisticsPage({request,getContent,openEditor}){
   }
   tabs.addEventListener('keydown',event=>{const index=Object.values(tabButtons).indexOf(event.target);if(index<0)return;const keys=Object.keys(tabButtons);let target;if(event.key==='ArrowRight')target=(index+1)%keys.length;if(event.key==='ArrowLeft')target=(index+keys.length-1)%keys.length;if(event.key==='Home')target=0;if(event.key==='End')target=keys.length-1;if(target!==undefined){event.preventDefault();activate(keys[target]);tabButtons[keys[target]].focus();}});
   root.append(header,status,error,tabs,...Object.values(panels));
-  const routeSnapshot=new URLSearchParams(location.search).get('admin-view')==='analytics'?history.state?.statistics:null;
+  const routeSnapshot=new URLSearchParams(location.search).get('admin-view')==='analytics'&&history.state?.statistics?.version===2?history.state.statistics:null;
   let state=routeSnapshot?cleanStatisticsState(routeSnapshot.page):readStatisticsState(),pendingChartState=routeSnapshot?.chart,chart=null,reports=null,data=null,items=[],signature='',loading=null,disposed=false,initialized=false,restoring=false,widgetCleanup=null,lastRangeKey='',metric='views',selected=summarizeMaterials({},null),materialLimit=state.materialPage*pageSize,answerLimit=state.answerPage*pageSize,answers=[],selectionDirty=true;
   const summary=el('div','analytics-summary');
   const metricCards={};for(const key of analyticsMetrics){const card=button('',()=>chart?.setMetric(key),'analytics-metric');card.dataset.metric=key;card.title=descriptions[key];card.append(el('span','',labels[key]),el('strong','','—'),el('small','statistics-comparison',''));summary.append(card);metricCards[key]=card;}
@@ -42,7 +42,7 @@ export function createStatisticsPage({request,getContent,openEditor}){
   answerQuery.maxLength=160;
   function remember(push=true){
     saveStatisticsState(state);if(restoring||disposed||!initialized)return;
-    const next={...(history.state||{}),statistics:{page:state,chart:chart?.getSettings()}};const url=new URL(location.href);url.searchParams.set('admin-view','analytics');
+    const next={...(history.state||{}),statistics:{version:2,page:state,chart:chart?.getSettings()}};const url=new URL(location.href);url.searchParams.set('admin-view','analytics');
     if(push&&JSON.stringify(history.state?.statistics)===JSON.stringify(next.statistics))return;
     const method=push?'pushState':'replaceState';history[method](next,'',url);
   }
@@ -65,11 +65,13 @@ export function createStatisticsPage({request,getContent,openEditor}){
     materialControls.hidden=![...selected.counts].some(([,counts])=>counts[metric]>0);
     const rows=[...selected.counts].map(([id,counts])=>({id,item:map.get(id),value:counts[metric]})).filter(row=>row.value>0&&(row.item?.title||`Удалённый материал (${row.id})`).toLocaleLowerCase('ru').includes(query)).sort((a,b)=>state.sort==='name'?(a.item?.title||a.id).localeCompare(b.item?.title||b.id,'ru'):b.value-a.value||(a.item?.title||a.id).localeCompare(b.item?.title||b.id,'ru'));
     materialLimit=Math.min(materialLimit,Math.max(pageSize,Math.ceil(rows.length/pageSize)*pageSize));state.materialPage=materialLimit/pageSize;
-    materialList.replaceChildren();if(rows.length){const {table,body}=makeTable('Статистика материалов',[['Материал'],[labels[metric],'statistics-number'],['','statistics-action']]);table.querySelector('th:last-child').setAttribute('aria-label','Открыть материал');for(const row of rows.slice(materialLimit-pageSize,materialLimit)){
-      const copy=el('div','statistics-copy'),title=titleButton(row.item?.title||`Удалённый материал (${row.id})`);copy.append(title,el('small','muted',row.item?`${typeNames[row.item.type]||'Материал'}${row.item.status==='trashed'?' · в корзине':row.item.status!=='published'?' · снят с публикации':''}`:'Материал удалён'));
-      const action=row.item?button('',()=>openEditor(row.id),'publication-icon-button secondary action-button'):el('span');if(row.item){action.setAttribute('aria-label',`Открыть материал «${row.item.title}»`);action.title='Открыть материал';action.append(el('i','ph-bold ph-arrow-right'));}
-      appendRow(body,[[copy],[formatCount(row.value),'statistics-number'],[action,'statistics-action']]);
-    }materialList.append(table,listFooter(state.materialPage,rows.length,page=>{materialLimit=page*pageSize;renderMaterials();remember();}));}
+    materialList.replaceChildren();if(rows.length){const heading=el('div','statistics-material-heading');heading.append(el('span','','Материал'),el('span','',labels[metric]));materialList.append(heading);for(const row of rows.slice(materialLimit-pageSize,materialLimit)){
+      const title=row.item?.title||`Удалённый материал (${row.id})`;
+      const copy=el('span','analytics-entry-copy');copy.append(el('strong','',title),el('small','',row.item?`${typeNames[row.item.type]||'Материал'}${row.item.status==='trashed'?' · в корзине':row.item.status!=='published'?' · снят с публикации':''}`:'Материал удалён'));
+      const entry=el(row.item?'button':'div','analytics-entry statistics-material-entry');if(row.item){entry.type='button';entry.addEventListener('click',()=>openEditor(row.id));entry.setAttribute('aria-label',`${title}, ${formatCount(row.value)} ${labels[metric]}. Открыть материал`);}
+      entry.append(copy,el('strong','analytics-entry-value',formatCount(row.value)));if(row.item)entry.append(el('i','ph-bold ph-caret-right'));
+      materialList.append(entry);
+    }materialList.append(listFooter(state.materialPage,rows.length,page=>{materialLimit=page*pageSize;renderMaterials();remember();}));}
     materialEmpty.hidden=rows.length>0;materialEmpty.textContent=!selected.valid?'Выберите корректный период сверху.':query?'Материалов по этому запросу нет. Попробуйте другое название.':'За выбранный период событий по этому показателю нет.';
   }
   function renderAnswers(){
@@ -90,7 +92,7 @@ export function createStatisticsPage({request,getContent,openEditor}){
   function build(nextData){
     const previousKey=lastRangeKey,previousMaterialLimit=materialLimit,previousAnswerLimit=answerLimit;chart?.destroy();reports?.destroy();widgetCleanup?.();data=nextData;items=getContent().items;selectionDirty=true;lastRangeKey='';initialized=false;
     for(const note of Object.values(loadingNotes))note.remove();
-    const clock=today(),settings={metric:'views',period:'30',group:'day',view:'area',start:shift(clock,-29),end:clock,...readChartSettings()};
+    const clock=today(),settings={metric:'views',period:'30',group:'day',view:'bar',start:shift(clock,-29),end:clock,...readChartSettings()};
     reports=createSiteReports(data,clock,{state:state.reports,active:null,onStateChange:(value,meta)=>{state.reports=value;remember(meta.push);}});
     chart=createAnalyticsChart(data,settings,clock,items,{externalControls:true,onSelectionChange:onSelection});
     filters.replaceChildren(chart.filters);
@@ -112,7 +114,7 @@ export function createStatisticsPage({request,getContent,openEditor}){
     }finally{loading=null;if(!disposed){refreshButton.disabled=false;refreshButton.textContent='Обновить';retry.disabled=false;root.setAttribute('aria-busy','false');}}})();return loading;
   }
   function restore(){
-    if(disposed||new URLSearchParams(location.search).get('admin-view')!=='analytics')return;const snapshot=history.state?.statistics;if(!snapshot)return;restoring=true;state=cleanStatisticsState(snapshot.page);materialLimit=state.materialPage*pageSize;answerLimit=state.answerPage*pageSize;materialQuery.value=state.query;sort.value=state.sort;answerQuery.value=state.answerQuery;answerSort.value=state.answerSort;reports?.setActive(null);reports?.setState(state.reports);if(snapshot.chart)chart?.setSettings(snapshot.chart);activate(state.tab,false);restoring=false;saveStatisticsState(state);
+    if(disposed||new URLSearchParams(location.search).get('admin-view')!=='analytics')return;const snapshot=history.state?.statistics;if(snapshot?.version!==2)return;restoring=true;state=cleanStatisticsState(snapshot.page);materialLimit=state.materialPage*pageSize;answerLimit=state.answerPage*pageSize;materialQuery.value=state.query;sort.value=state.sort;answerQuery.value=state.answerQuery;answerSort.value=state.answerSort;reports?.setActive(null);reports?.setState(state.reports);if(snapshot.chart)chart?.setSettings(snapshot.chart);activate(state.tab,false);restoring=false;saveStatisticsState(state);
   }
   return {element:root,mount(){window.addEventListener('popstate',restore);activate(state.tab,false);return refresh();},refresh,destroy(){disposed=true;chart?.destroy();reports?.destroy();widgetCleanup?.();window.removeEventListener('popstate',restore);const url=new URL(location.href);if(url.searchParams.get('admin-view')==='analytics'){url.searchParams.delete('admin-view');history.replaceState(history.state,'',url);}}};
 }
