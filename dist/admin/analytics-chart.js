@@ -114,12 +114,19 @@ export function createAnalyticsChart(data, settings, today, items=[],options={})
   const legend=element('div','analytics-chart-legend'),detailNote=element('p','analytics-note'),empty=element('p','analytics-empty');empty.setAttribute('role','status');
   const plot=element('div','analytics-chart-plot'),svg=svgNode('svg',{role:'img',tabindex:'0','aria-label':'График. Стрелки влево и вправо — выбор даты.'});
   const tooltip=element('div','analytics-chart-tooltip');tooltip.hidden=true;tooltip.tabIndex=0;tooltip.setAttribute('aria-label','События по материалам');
+  const tipState=element('span','analytics-chart-tooltip-pin');tipState.setAttribute('role','img');tipState.setAttribute('aria-label','Точка закреплена');
+  const pinIcon=element('i','ph-bold ph-push-pin');pinIcon.setAttribute('aria-hidden','true');tipState.append(pinIcon);
   const valuesTable=element('section','statistics-values'),valuesTitle=element('h3','statistics-values-title'),valuesBody=element('div');valuesTable.append(valuesTitle,valuesBody);
   if(options.externalControls){summary.hidden=true;controls.classList.add('statistics-chart-toolbar');controls.append(compareGroup,scaleControls,reset);plot.append(svg,tooltip);card.append(header,controls,caption,legend,detailNote,plot,empty,valuesTable);}else{caption.append(scaleControls);plot.append(svg,tooltip);card.append(header,controls,dates,optionsBar,caption,legend,detailNote,plot,empty,valuesTable);}
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   let frame=0,series=[],model={lines:[],compared:[]},visible=[],geometry=null,previous=new Map(),active=0,disposed=false,initial=true,lastWidth=0,unmountSelects=null,unmountAdvancedSelects=null,unmountCalendar=null,tooltipKey='',modelKey='',tablePage=1;
-  const hideTip=()=>{tooltip.hidden=true;tooltipKey='';svg.querySelector('.analytics-chart-cursor')?.setAttribute('visibility','hidden');};
-  function showTip(index){
+  let tooltipPinned=false;
+  const setTipPinned=value=>{
+    tooltipPinned=value;plot.dataset.pinned=String(value);
+  };
+  setTipPinned(false);
+  const hideTip=()=>{setTipPinned(false);tooltip.hidden=true;tooltipKey='';svg.querySelector('.analytics-chart-cursor')?.setAttribute('visibility','hidden');};
+  function showTip(index,pointerX=null){
     if(!series.length||!geometry)return;
     active=Math.max(0,Math.min(series.length-1,index));
     const entry=series[active],{left,right,top,bottom,width,ys}=geometry;
@@ -133,6 +140,7 @@ export function createAnalyticsChart(data, settings, today, items=[],options={})
     const nextKey=`${settings.metric}:${entry.start}:${entry.end}`;
     if(tooltipKey!==nextKey){
       const heading=element('div','analytics-chart-tooltip-heading');heading.setAttribute('role','status');
+      heading.append(tipState);
       heading.append(element('span','',entry.start===entry.end?formatDate(entry.start):`${formatDate(entry.start)} — ${formatDate(entry.end)}`),element('strong','',`${labels[settings.metric]}: ${number(entry.value)}`));
       const compared=model.compared[active];
       if(settings.compare){heading.append(element('span','analytics-chart-comparison',`${formatDate(compared.start)} — ${formatDate(compared.end)}`),element('span','analytics-chart-comparison',compared.value===null?'Нет данных за прошлый период':`Ранее: ${number(compared.value)} · ${comparisonText(entry.value,compared.value)}`));}
@@ -140,21 +148,32 @@ export function createAnalyticsChart(data, settings, today, items=[],options={})
       if(settings.breakdown!=='none')for(const line of visible){const row=element('div','analytics-chart-material analytics-chart-series-info'),values=element('div','analytics-chart-series-values');row.dataset.color=line.color;values.append(element('strong','',number(line.values[active])));if(settings.compare)values.append(element('small','',line.previous[active]===null?'Нет данных':`Ранее: ${number(line.previous[active])} · ${comparisonText(line.values[active],line.previous[active])}`));row.append(element('span','',line.title),values);details.append(row);}
       const list=element('ul','analytics-chart-materials');list.setAttribute('aria-label','Материалы за выбранный период');
       const search=element('input','statistics-tooltip-search');search.type='search';search.placeholder='Найти материал';search.setAttribute('aria-label','Найти материал в подсказке');
-      const sort=element('button','text-button action-button','По убыванию');sort.type='button';sort.title='Изменить сортировку списка материалов';let alphabetical=false,limit=pageSize;
+      const sort=element('button','text-button action-button statistics-tooltip-sort');sort.type='button';sort.title='Изменить сортировку списка материалов';
+      const sortIcon=element('i'),sortLabel=element('span');sortIcon.setAttribute('aria-hidden','true');sort.append(sortIcon,sortLabel);
+      const sortModes=[{label:'По убыванию',icon:'sort-descending',compare:(a,b)=>b.value-a.value},{label:'По возрастанию',icon:'sort-ascending',compare:(a,b)=>a.value-b.value},{label:'По названию',icon:'text-aa',compare:(a,b)=>materials.get(a.id).localeCompare(materials.get(b.id),'ru')}];
+      let sortIndex=0,limit=pageSize;
+      const updateSort=()=>{sortIcon.className=`ph-bold ph-${sortModes[sortIndex].icon}`;sortLabel.textContent=sortModes[sortIndex].label;};updateSort();
       const footer=element('div');
       function renderMaterials(){
-        const query=search.value.trim().toLocaleLowerCase('ru-RU'),rows=entry.materials.filter(row=>materials.has(row.id)&&materials.get(row.id).toLocaleLowerCase('ru-RU').includes(query)).sort((a,b)=>alphabetical?materials.get(a.id).localeCompare(materials.get(b.id),'ru'):b.value-a.value);
+        const query=search.value.trim().toLocaleLowerCase('ru-RU'),rows=entry.materials.filter(row=>materials.has(row.id)&&materials.get(row.id).toLocaleLowerCase('ru-RU').includes(query)).sort(sortModes[sortIndex].compare);
         limit=Math.min(limit,Math.max(pageSize,Math.ceil(rows.length/pageSize)*pageSize));
         list.replaceChildren();for(const {id,value}of rows.slice(limit-pageSize,limit)){const row=element('li','analytics-chart-material');row.append(titleButton(materials.get(id)),element('strong','',number(value)));list.append(row);}
         footer.replaceChildren(rows.length?listFooter(limit/pageSize,rows.length,page=>{limit=page*pageSize;renderMaterials();}):element('p','analytics-chart-tooltip-empty','Материалов по этому запросу нет.'));
       }
-      search.addEventListener('input',()=>{limit=pageSize;renderMaterials();});sort.addEventListener('click',()=>{alphabetical=!alphabetical;sort.textContent=alphabetical?'По названию':'По убыванию';limit=pageSize;renderMaterials();});
+      search.addEventListener('input',()=>{limit=pageSize;renderMaterials();});sort.addEventListener('click',()=>{sortIndex=(sortIndex+1)%sortModes.length;updateSort();limit=pageSize;renderMaterials();});
       if(entry.materials.some(row=>materials.has(row.id))){details.append(search,sort,list,footer);renderMaterials();}tooltip.replaceChildren(heading,...(details.childElementCount?[details]:[]));
       tooltipKey=nextKey;
     }
     tooltip.hidden=false;
-    const gap=parseFloat(getComputedStyle(tooltip).getPropertyValue('--space-3'))||8;
-    tooltip.style.left=`${Math.max(0,Math.min(width-tooltip.offsetWidth,x-tooltip.offsetWidth/2))}px`;
+    const style=getComputedStyle(tooltip),rootFont=parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const gap=parseFloat(style.getPropertyValue('--space-3'))*rootFont;
+    const sideGap=Math.min(parseFloat(style.getPropertyValue('--space-13'))*rootFont*2,width/4);
+    const anchor=Math.max(0,Math.min(width,pointerX??x)),rightSpace=width-anchor,leftSpace=anchor;
+    tooltip.style.maxWidth='';
+    const tipWidth=tooltip.offsetWidth;
+    const placeRight=rightSpace>=tipWidth+sideGap||(leftSpace<tipWidth+sideGap&&rightSpace>=leftSpace);
+    tooltip.style.maxWidth=`${Math.max(0,(placeRight?rightSpace:leftSpace)-sideGap)}px`;
+    tooltip.style.left=`${placeRight?anchor+sideGap:anchor-sideGap-tooltip.offsetWidth}px`;
     tooltip.style.top=`${Math.max(0,Math.min(bottom-tooltip.offsetHeight,y-tooltip.offsetHeight-gap))}px`;
   }
   function draw(animate=true){
@@ -247,12 +266,18 @@ export function createAnalyticsChart(data, settings, today, items=[],options={})
     valuesTable.hidden=plot.hidden;if(!valuesTable.hidden)renderValues();
     draw();
   }
-  const inspectPoint=event=>{if(!geometry)return;const rect=svg.getBoundingClientRect(),fraction=(event.clientX-rect.left-geometry.left)/(geometry.right-geometry.left);showTip(settings.view==='bar'?Math.floor(fraction*series.length):Math.round(fraction*(series.length-1)));};
-  svg.addEventListener('pointermove',inspectPoint);
-  svg.addEventListener('pointerdown',event=>{if(event.pointerType==='touch')inspectPoint(event);});
+  const inspectPoint=event=>{if(!geometry)return;const rect=svg.getBoundingClientRect(),pointerX=event.clientX-rect.left,fraction=(pointerX-geometry.left)/(geometry.right-geometry.left);showTip(settings.view==='bar'?Math.floor(fraction*series.length):Math.round(fraction*(series.length-1)),pointerX);};
+  svg.addEventListener('pointermove',event=>{if(!tooltipPinned)inspectPoint(event);});
+  svg.addEventListener('pointerdown',event=>{
+    if(event.button!==0)return;
+    if(tooltipPinned){hideTip();return;}
+    setTipPinned(true);
+    inspectPoint(event);
+    if(tooltip.hidden)setTipPinned(false);
+  });
   const dismissOutside=event=>{if(!plot.contains(event.target))hideTip();};
-  plot.addEventListener('pointerleave',event=>{if(event.pointerType!=='touch')hideTip();});
-  plot.addEventListener('focusout',event=>{if(!plot.contains(event.relatedTarget))hideTip();});
+  plot.addEventListener('pointerleave',event=>{if(!tooltipPinned&&event.pointerType!=='touch')hideTip();});
+  plot.addEventListener('focusout',event=>{if(!tooltipPinned&&!plot.contains(event.relatedTarget))hideTip();});
   tooltip.addEventListener('keydown',event=>{if(event.key==='Escape'){hideTip();svg.focus();}});
   svg.addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','Home','End','Escape'].includes(event.key)){event.preventDefault();if(event.key==='Escape')hideTip();else showTip(event.key==='Home'?0:event.key==='End'?series.length-1:active+(event.key==='ArrowRight'?1:-1));}});
   function renderValues(){

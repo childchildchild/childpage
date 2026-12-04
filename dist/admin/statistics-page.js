@@ -14,9 +14,9 @@ const shift=(value,offset)=>{const date=new Date(`${value}T00:00:00Z`);date.setU
 const button=(text,action,cls='secondary action-button')=>{const node=el('button',cls,text);node.type='button';node.addEventListener('click',action);return node;};
 let serial=0;
 export function createStatisticsPage({request,getContent,openEditor}){
-  const root=el('div','statistics-page'),header=el('div','statistics-header'),filters=el('div','statistics-controls-host'),refreshButton=button('Обновить',()=>refresh());
+  const root=el('div','statistics-page'),header=el('div','statistics-header'),filters=el('div','statistics-controls-host'),refreshButton=button('Обновить',()=>refresh()),exportButton=button('Скачать статистику',()=>exportStatistics()),actions=el('div','statistics-actions');exportButton.disabled=true;
   const status=el('p','sr-only'),error=el('div','statistics-error');status.setAttribute('role','status');error.setAttribute('role','alert');error.hidden=true;
-  const retry=button('Повторить',()=>refresh()),errorText=el('p');error.append(errorText,retry);header.append(filters,refreshButton);
+  const retry=button('Повторить',()=>refresh()),errorText=el('p');error.append(errorText,retry);actions.append(exportButton,refreshButton);header.append(filters,actions);
   const tabs=el('div','stats statistics-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Разделы статистики');
   const panels={},tabButtons={},loadingNotes={},uid=`statistics-${++serial}`;
   for(const [id,title]of [['overview','Обзор'],['materials','Материалы'],['devices','Устройства'],['answers','Ответы']]){
@@ -28,7 +28,19 @@ export function createStatisticsPage({request,getContent,openEditor}){
   const routeSnapshot=new URLSearchParams(location.search).get('admin-view')==='analytics'&&history.state?.statistics?.version===2?history.state.statistics:null;
   let state=routeSnapshot?cleanStatisticsState(routeSnapshot.page):readStatisticsState(),pendingChartState=routeSnapshot?.chart,chart=null,reports=null,data=null,items=[],signature='',loading=null,disposed=false,initialized=false,restoring=false,widgetCleanup=null,lastRangeKey='',metric='views',selected=summarizeMaterials({},null),materialLimit=state.materialPage*pageSize,answerLimit=state.answerPage*pageSize,answers=[],selectionDirty=true;
   const summary=el('div','analytics-summary');
-  const metricCards={};for(const key of analyticsMetrics){const card=button('',()=>chart?.setMetric(key),'analytics-metric');card.dataset.metric=key;card.title=descriptions[key];card.append(el('span','',labels[key]),el('strong','','—'),el('small','statistics-comparison',''));summary.append(card);metricCards[key]=card;}
+  let exportRange=null,exporting=false,demonstration=false;
+  function updateExport(){exportButton.disabled=!data||!selected.valid||Boolean(loading)||exporting;}
+  async function exportStatistics(){
+    if(exportButton.disabled)return;exporting=true;updateExport();exportButton.textContent='Формирую Excel…';exportButton.setAttribute('aria-busy','true');error.hidden=true;
+    try{
+      // Take one consistent snapshot; search data is deliberately excluded.
+      const snapshot=structuredClone({data:{days:data.days||{},devices:data.devices||{}},items,range:exportRange,settings:chart.getSettings(),demonstration,createdAt:new Date().toISOString()});
+      await new Promise(resolve=>setTimeout(resolve,0));const {downloadStatistics}=await import('./statistics-export.js?v=20261204-excel1');if(disposed)return;await downloadStatistics(snapshot);
+    }catch(failure){if(!disposed){errorText.textContent='Не удалось сформировать Excel. Попробуйте скачать статистику ещё раз.';error.hidden=false;}}
+    finally{exporting=false;if(!disposed){exportButton.textContent='Скачать статистику';exportButton.removeAttribute('aria-busy');updateExport();}}
+  }
+  const metricIcons={views:'eye',videoStarts:'play-circle',storyClicks:'arrow-square-out'};
+  const metricCards={};for(const key of analyticsMetrics){const card=button('',()=>chart?.setMetric(key),'analytics-metric');card.dataset.metric=key;card.title=descriptions[key];const label=el('span','statistics-metric-label'),icon=el('i',`ph-bold ph-${metricIcons[key]}`);icon.setAttribute('aria-hidden','true');label.append(icon,document.createTextNode(labels[key]));card.append(label,el('strong','','—'),el('small','statistics-comparison',''));summary.append(card);metricCards[key]=card;}
   const materialsTitle=el('h2','publication-title','Материалы'),materialControls=el('div','analytics-chart-controls statistics-material-controls'),materialQuery=el('input','select-trigger');materialQuery.type='search';materialQuery.id='statistics-material-query';materialQuery.setAttribute('aria-label','Поиск материала');materialQuery.placeholder='Найти материал';materialQuery.value=state.query;
   const sort=el('select');sort.dataset.uiState='statistics';sort.setAttribute('aria-label','Сортировка материалов');for(const [value,title]of [['count','Сначала популярные'],['name','По названию']]){const option=el('option','',title);option.value=value;sort.append(option);}sort.value=state.sort;
   const queryLabel=el('label','analytics-chart-field','Материал'),sortLabel=el('label','analytics-chart-field','Сортировка');queryLabel.append(materialQuery);sortLabel.append(sort);materialControls.append(queryLabel,sortLabel);
@@ -51,6 +63,7 @@ export function createStatisticsPage({request,getContent,openEditor}){
     reports?.setActive(state.tab);if(reports)state.reports=reports.getState();if(state.tab==='materials')renderMaterials();if(state.tab==='answers')renderAnswers();if(save)remember();
   }
   function onSelection(next){
+    exportRange={...next.range};
     const key=`${next.range.start}|${next.range.end}`;const rangeChanged=key!==lastRangeKey,metricChanged=metric!==next.metric;metric=next.metric;
     if(metricChanged&&initialized&&!restoring){materialLimit=pageSize;state.materialPage=1;}
     if(rangeChanged||selectionDirty){selected=summarizeMaterials(data,next.range);answers=collectAnswers(selected.days,items);if(initialized&&rangeChanged&&!restoring){materialLimit=answerLimit=pageSize;state.materialPage=state.answerPage=1;}lastRangeKey=key;selectionDirty=false;reports.updateRange(next.range,{keepPage:!initialized||restoring});state.reports=reports.getState();}
@@ -58,7 +71,7 @@ export function createStatisticsPage({request,getContent,openEditor}){
     const previousRange=selected.valid?{start:shift(next.range.start,-duration),end:shift(next.range.start,-1)}:null;
     const first=Object.keys(data.days||{}).sort()[0],previousAvailable=Boolean(previousRange&&first&&previousRange.start>=first),previous=next.settings.compare&&previousAvailable?summarizeMaterials(data,previousRange):null;
     for(const key of analyticsMetrics){const card=metricCards[key];card.setAttribute('aria-pressed',String(key===metric));card.querySelector('strong').textContent=selected.valid?formatCount(selected.totals[key]):'—';const change=card.querySelector('small');change.hidden=!next.settings.compare;change.textContent=next.settings.compare?`${comparisonText(selected.totals[key],previous?.totals[key]??null)}${previous?' к предыдущему периоду':''}`:'';}
-    if(state.tab==='materials')renderMaterials();if(state.tab==='answers')renderAnswers();remember();
+    if(state.tab==='materials')renderMaterials();if(state.tab==='answers')renderAnswers();updateExport();remember();
   }
   function renderMaterials(){
     if(!data)return;const query=state.query.trim().toLocaleLowerCase('ru'),map=new Map(items.map(item=>[item.id,item]));
@@ -102,16 +115,16 @@ export function createStatisticsPage({request,getContent,openEditor}){
     const first=mountSelects(materialControls),second=mountSelects(answerControls);widgetCleanup=()=>{first();second();};reports.mount();chart.mount();if(pendingChartState){restoring=true;chart.setSettings(pendingChartState);pendingChartState=null;restoring=false;}if(lastRangeKey===previousKey){materialLimit=previousMaterialLimit;answerLimit=previousAnswerLimit;}activate(state.tab,false);initialized=true;remember(false);
   }
   async function refresh(){
-    if(disposed||loading)return loading;refreshButton.disabled=true;refreshButton.textContent='Обновляю…';root.setAttribute('aria-busy','true');status.textContent=data?'Обновляю данные. Предыдущий результат остаётся доступен.':'Загружаю статистику…';error.hidden=true;retry.disabled=true;
+    if(disposed||loading)return loading;refreshButton.disabled=true;exportButton.disabled=true;refreshButton.textContent='Обновляю…';root.setAttribute('aria-busy','true');status.textContent=data?'Обновляю данные. Предыдущий результат остаётся доступен.':'Загружаю статистику…';error.hidden=true;retry.disabled=true;
     loading=(async()=>{try{
       let demo=false;const result=await request('analytics').catch(error=>{if(!error.message.includes('недоступна в локальном предпросмотре'))throw error;demo=true;return demoData(getContent().items,today());});if(disposed)return;
       const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
       if(!object(result)||['days','devices'].some(field=>result[field]!==undefined&&(!object(result[field])||Object.values(result[field]).some(rows=>!object(rows)||Object.values(rows).some(value=>!object(value))))))throw new Error('Invalid statistics response');
       const nextSignature=JSON.stringify([today(),result,getContent().items.map(item=>[item.id,item.title,item.status,item.type,item.category,item.ages,item.bodyBlocks?.filter(block=>['poll','quiz'].includes(block.type))])]);
-      if(nextSignature!==signature){build(result);signature=nextSignature;}
+      demonstration=demo;if(nextSignature!==signature){build(result);signature=nextSignature;}
       const time=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit'}).format(new Date());status.className=demo?'analytics-note':'sr-only';status.textContent=demo?'Демонстрационный режим: показаны вымышленные значения для проверки интерфейса.':`Обновлено в ${time} · Москва`;
     }catch(failure){if(disposed)return;status.className='analytics-note';status.textContent=data?'Показан предыдущий результат.':'Статистика пока не загружена.';if(!data)for(const note of Object.values(loadingNotes))note.textContent='Данные недоступны. Нажмите «Повторить».';errorText.textContent=failure.status===401?'Сеанс закончился. Войдите в админку снова.':'Не удалось обновить статистику. Проверьте соединение и попробуйте ещё раз.';error.hidden=false;
-    }finally{loading=null;if(!disposed){refreshButton.disabled=false;refreshButton.textContent='Обновить';retry.disabled=false;root.setAttribute('aria-busy','false');}}})();return loading;
+    }finally{loading=null;if(!disposed){refreshButton.disabled=false;refreshButton.textContent='Обновить';retry.disabled=false;root.setAttribute('aria-busy','false');updateExport();}}})();return loading;
   }
   function restore(){
     if(disposed||new URLSearchParams(location.search).get('admin-view')!=='analytics')return;const snapshot=history.state?.statistics;if(snapshot?.version!==2)return;restoring=true;state=cleanStatisticsState(snapshot.page);materialLimit=state.materialPage*pageSize;answerLimit=state.answerPage*pageSize;materialQuery.value=state.query;sort.value=state.sort;answerQuery.value=state.answerQuery;answerSort.value=state.answerSort;reports?.setActive(null);reports?.setState(state.reports);if(snapshot.chart)chart?.setSettings(snapshot.chart);activate(state.tab,false);restoring=false;saveStatisticsState(state);
