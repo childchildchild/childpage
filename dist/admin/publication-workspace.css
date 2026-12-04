@@ -34,14 +34,14 @@
 .statistics-panel>.analytics-note { margin-bottom:var(--space-7); }
 .statistics-panel .statistics-material-controls { display:grid; grid-template-columns:var(--control-width-return) minmax(0,1fr) var(--control-width-return); align-items:end; }
 .statistics-material-controls>.analytics-chart-field { flex-basis:auto; }
-.statistics-chart-settings { margin-block:var(--space-5); background:transparent; }
-.statistics-chart-settings .analytics-chart-controls { margin-bottom:var(--space-5); }
-.statistics-chart-settings .analytics-chart-scale { margin-top:var(--space-5); }
-.statistics-chart-settings>summary, .statistics-values>summary { display:inline-flex; width:auto; min-height:var(--tap-target-min); padding:var(--space-3) var(--space-5); border-radius:var(--radius-pill); background:var(--color-surface-control); font-size:var(--font-size-small); cursor:pointer; }
-.statistics-chart-settings>summary:hover, .statistics-values>summary:hover { background:var(--color-accent-soft); }
-.statistics-chart-settings[open]>summary, .statistics-values[open]>summary { color:var(--color-accent); }
-.statistics-values { margin-top:var(--space-5); background:transparent; }
+.statistics-chart-toolbar.analytics-chart-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) repeat(4,auto); align-items:end; gap:var(--space-5); margin-block:var(--space-7); }
+.statistics-chart-toolbar>.analytics-chart-field { flex-basis:auto; }
+.statistics-chart-toolbar>.stats { margin:0; align-self:end; }
+.statistics-chart-toolbar>.action-button { align-self:end; }
+.statistics-values { margin-top:var(--space-7); padding-top:var(--space-7); border-top:thin solid var(--color-surface-control); }
+.statistics-values-title { margin:0 0 var(--space-3); font-size:var(--font-size-body); font-weight:var(--font-weight-semibold); }
 .statistics-values>div { min-width:0; }
+.statistics-values-more { margin-top:var(--space-5); }
 .statistics-material-entry { padding-inline:var(--space-5); }
 .statistics-material-heading { display:flex; justify-content:space-between; gap:var(--space-5); padding:var(--space-3) var(--space-5); color:var(--color-text-muted); font-size:var(--font-size-caption); }
 .statistics-table { width:100%; table-layout:fixed; border-collapse:collapse; font-size:var(--font-size-small); }
@@ -261,6 +261,11 @@ button.analytics-entry:hover { background:var(--color-surface); }
 .material-group-heading>i { color:var(--color-accent); font-size:var(--font-size-body); }
 .material-group-count { display:grid; place-items:center; min-width:var(--space-11); min-height:var(--space-11); padding-inline:var(--space-1); border-radius:var(--radius-pill); background:var(--color-surface-control); font-size:var(--font-size-small); font-weight:var(--font-weight-semibold); font-variant-numeric:tabular-nums; }
 @media(max-width:1150px) {
+  .statistics-chart-toolbar.analytics-chart-controls { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .statistics-chart-toolbar>.statistics-chart-view { grid-column:1; grid-row:2; justify-self:start; }
+  .statistics-chart-toolbar>.action-button { grid-column:2; grid-row:2; justify-self:end; }
+  .statistics-chart-toolbar>.analytics-chart-compare { grid-column:1 / -1; grid-row:3; justify-self:start; }
+  .statistics-chart-toolbar>.analytics-chart-scale { grid-column:1 / -1; grid-row:4; justify-self:start; }
   #list-view[data-selection-mode=true] .list-filters { grid-template-columns:minmax(0,1fr) auto; }
   #list-view[data-selection-mode=true] .selection-toggle { grid-column:2; }
   .bulk-action-bar { grid-column:1 / -1; grid-row:2; justify-self:stretch; }

@@ -1,4 +1,4 @@
-import {createStatisticsPage} from './statistics-page.js?v=20261204-review3';
+import {createStatisticsPage} from './statistics-page.js?v=20261204-review4';
 import {scheduleInput, scheduleDate} from './material-actions.js?v=20261203-simple-pins1';
 
 const dayKey = date => date.toISOString().slice(0,10);
