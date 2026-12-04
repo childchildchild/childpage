@@ -216,22 +216,7 @@ function backFromSearch() {
   }
 }
 
-let searchAnalyticsTimer=0,lastSearchAnalytics='',pendingSearchAnalytics=null;
-function flushSearchAnalytics(){
-  clearTimeout(searchAnalyticsTimer);if(!pendingSearchAnalytics)return;
-  const {query,results}=pendingSearchAnalytics;if(lastSearchAnalytics===query)return;
-  lastSearchAnalytics=query;window.childpageSearchTrack?.(query,results);
-}
-function queueSearchAnalytics(query,results){
-  clearTimeout(searchAnalyticsTimer);
-  const normalized=query.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU');
-  if(normalized.length<2||normalized.length>160)return;
-  pendingSearchAnalytics={query:normalized,results};
-  searchAnalyticsTimer=setTimeout(()=>{if(searchScreen.open&&searchInput.value.trim().replace(/\s+/g,' ').toLocaleLowerCase('ru-RU')===normalized)flushSearchAnalytics();},900);
-}
 function renderSearch() {
-  clearTimeout(searchAnalyticsTimer);
-  pendingSearchAnalytics=null;
   const words = normalizeSearch(searchInput.value).split(/\s+/).filter(Boolean);
   const searchWords = words.filter(word => word.length >= 2);
   searchClear.hidden = !searchInput.value;
@@ -244,7 +229,6 @@ function renderSearch() {
   if (!searchWords.length) return;
 
   const matches = searchableItems.filter(item => searchWords.every(word => item.text.includes(word)));
-  queueSearchAnalytics(searchInput.value,matches.length);
   if (!matches.length) {
     const message = document.createElement('div');
     message.className = 'search-no-results';
@@ -274,7 +258,6 @@ searchScreen.addEventListener('cancel', event => {
   backFromSearch();
 });
 searchScreen.addEventListener('close', () => {
-  flushSearchAnalytics();pendingSearchAnalytics=null;lastSearchAnalytics='';
   restoreSharedSearch();
   searchClosing = false;
   searchScreen.classList.remove('from-menu', 'returning-to-menu');
@@ -282,7 +265,6 @@ searchScreen.addEventListener('close', () => {
   document.documentElement.classList.remove('search-open');
   searchTrigger?.focus({ preventScroll: true });
 });
-window.addEventListener('pagehide', flushSearchAnalytics);
 searchInput.addEventListener('input', renderSearch);
 searchClear.addEventListener('click', () => {
   searchInput.value = '';
@@ -296,7 +278,6 @@ sharedSearchForm.addEventListener('submit', event => {
     return;
   }
   renderSearch();
-  flushSearchAnalytics();
   searchInput.blur();
 });
 

@@ -2,7 +2,6 @@
   if (window.childpageTrack) return;
   const sent = new Set();
   const send=event=>{fetch('/api/admin?action=track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(event),keepalive:true}).catch(()=>{});};
-  window.childpageSearchTrack=(query,results)=>send({metric:'search',query,results});
   if(typeof navigator!=='undefined'&&typeof location!=='undefined'&&!location.pathname.startsWith('/admin')){
     const ua=navigator.userAgent||'',ipad=/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
     const os=ipad?'iPadOS':/iPhone|iPod/.test(ua)?'iOS':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/CrOS/.test(ua)?'ChromeOS':/Macintosh|Mac OS X/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'Other';

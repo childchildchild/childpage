@@ -22,7 +22,7 @@ export function chartScale(values, fromZero=false) {
 }
 
 export function chartRange(data, settings, today) {
-  const first=[...Object.keys(data.days||{}),...Object.keys(data.searches||{}),...Object.keys(data.devices||{})].filter(value=>value<=today).sort()[0]||today;
+  const first=[...Object.keys(data.days||{}),...Object.keys(data.devices||{})].filter(value=>value<=today).sort()[0]||today;
   if(settings.period==='custom')return {start:settings.start,end:settings.end};
   return {start:settings.period==='all'?first:shift(today,1-Number(settings.period)),end:today};
 }
@@ -78,7 +78,7 @@ export function createAnalyticsChart(data, settings, today, items=[],options={})
   makeSelect('По времени','group',[['day','По дням'],['week','По неделям'],['month','По месяцам']]);
   makeSelect('Показать отдельно','breakdown',[['none','Все вместе'],['type','По типам материалов'],['category','По разделам'],['age','По возрастам']]);
   const dates=element('div','analytics-chart-dates');
-  const firstStored=[...Object.keys(data.days||{}),...Object.keys(data.searches||{}),...Object.keys(data.devices||{})].filter(value=>value<=today).sort()[0]||today;
+  const firstStored=[...Object.keys(data.days||{}),...Object.keys(data.devices||{})].filter(value=>value<=today).sort()[0]||today;
   const earliest=firstStored<shift(today,-365)?firstStored:shift(today,-365);
   for(const [field,caption]of [['start','С'],['end','По']]){
     const label=element('label','analytics-chart-field',caption),input=element('input','');input.type='date';input.name=field;input.value=settings[field];input.min=earliest;input.max=today;input.required=true;

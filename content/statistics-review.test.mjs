@@ -33,5 +33,5 @@ test('answers remain present for draft, trashed and deleted materials and questi
 test('page state rejects invalid choices and tolerates blocked storage',()=>{
   assert.equal(cleanStatisticsState({tab:'bad',query:'x'.repeat(1000)}).tab,'overview');assert.equal(cleanStatisticsState({query:'x'.repeat(1000)}).query.length,160);
   Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}}});assert.equal(readStatisticsState().tab,'overview');assert.doesNotThrow(()=>saveStatisticsState({tab:'materials'}));delete globalThis.localStorage;
-  const saved=cleanStatisticsState({materialPage:3,answerPage:0,reports:{searchPage:5,devicePage:-1}});assert.equal(saved.materialPage,3);assert.equal(saved.answerPage,1);assert.equal(saved.reports.searchPage,5);assert.equal(saved.reports.devicePage,undefined);
+  const saved=cleanStatisticsState({tab:'search',materialPage:3,answerPage:0,reports:{searchPage:5,devicePage:-1}});assert.equal(saved.tab,'overview');assert.equal(saved.materialPage,3);assert.equal(saved.answerPage,1);assert.equal(saved.reports.searchPage,undefined);assert.equal(saved.reports.devicePage,undefined);
 });

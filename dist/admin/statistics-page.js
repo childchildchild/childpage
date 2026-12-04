@@ -1,10 +1,10 @@
-import {createAnalyticsChart} from './analytics-chart.js?v=20261204-review7';
-import {createSiteReports} from './site-analytics-reports.js?v=20261204-review8';
+import {createAnalyticsChart} from './analytics-chart.js?v=20261204-review9';
+import {createSiteReports} from './site-analytics-reports.js?v=20261204-review9';
 import {analyticsMetrics,summarizeMaterials} from './analytics-summary.js?v=20261204-common-period1';
 import {comparisonText,readChartSettings} from './analytics-chart-details.js?v=20261204-review7';
 import {collectAnswers} from './statistics-answers.js?v=20261204-review1';
 import {element as el,formatCount,makeTable,appendRow,listFooter,pageSize} from './statistics-utils.js?v=20261204-review2';
-import {readStatisticsState,saveStatisticsState,cleanStatisticsState} from './statistics-state.js?v=20261204-review1';
+import {readStatisticsState,saveStatisticsState,cleanStatisticsState} from './statistics-state.js?v=20261204-review9';
 import {mountSelects} from './ui.js?v=20261204-chart4';
 const labels={views:'Просмотры',videoStarts:'Запуски видео',storyClicks:'Переходы из сторис'};
 const descriptions={views:'Сколько раз открывали страницы материалов. Повторные открытия тоже учитываются.',videoStarts:'Сколько раз начинали смотреть видео. Это не число досмотров.',storyClicks:'Сколько раз переходили по ссылке из сторис к связанному материалу.'};
@@ -19,7 +19,7 @@ export function createStatisticsPage({request,getContent,openEditor}){
   const retry=button('Повторить',()=>refresh()),errorText=el('p');error.append(errorText,retry);header.append(filters,refreshButton);
   const tabs=el('div','stats statistics-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Разделы статистики');
   const panels={},tabButtons={},loadingNotes={},uid=`statistics-${++serial}`;
-  for(const [id,title]of [['overview','Обзор'],['materials','Материалы'],['search','Поиск'],['devices','Устройства'],['answers','Ответы']]){
+  for(const [id,title]of [['overview','Обзор'],['materials','Материалы'],['devices','Устройства'],['answers','Ответы']]){
     const control=button(title,()=>activate(id),'');control.id=`${uid}-tab-${id}`;control.setAttribute('role','tab');control.setAttribute('aria-controls',`${uid}-panel-${id}`);control.dataset.tab=id;tabButtons[id]=control;tabs.append(control);
     const panel=el('section','statistics-panel');panel.id=`${uid}-panel-${id}`;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',control.id);panel.hidden=true;panels[id]=panel;const note=el('p','analytics-note','Загружаю данные раздела…');note.setAttribute('role','status');loadingNotes[id]=note;panel.append(note);
   }
@@ -98,7 +98,7 @@ export function createStatisticsPage({request,getContent,openEditor}){
     filters.replaceChildren(chart.filters);
     const metricField=chart.filters.querySelector('[data-chart-setting=metric]')?.closest('label');
     if(metricField)materialControls.prepend(metricField);
-    panels.overview.replaceChildren(summary,chart.element);panels.search.replaceChildren(reports.searchElement);panels.devices.replaceChildren(reports.devicesElement);
+    panels.overview.replaceChildren(summary,chart.element);panels.devices.replaceChildren(reports.devicesElement);
     const first=mountSelects(materialControls),second=mountSelects(answerControls);widgetCleanup=()=>{first();second();};reports.mount();chart.mount();if(pendingChartState){restoring=true;chart.setSettings(pendingChartState);pendingChartState=null;restoring=false;}if(lastRangeKey===previousKey){materialLimit=previousMaterialLimit;answerLimit=previousAnswerLimit;}activate(state.tab,false);initialized=true;remember(false);
   }
   async function refresh(){
@@ -106,7 +106,7 @@ export function createStatisticsPage({request,getContent,openEditor}){
     loading=(async()=>{try{
       let demo=false;const result=await request('analytics').catch(error=>{if(!error.message.includes('недоступна в локальном предпросмотре'))throw error;demo=true;return demoData(getContent().items,today());});if(disposed)return;
       const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
-      if(!object(result)||['days','searches','devices'].some(field=>result[field]!==undefined&&(!object(result[field])||Object.values(result[field]).some(rows=>!object(rows)||Object.values(rows).some(value=>!object(value))))))throw new Error('Invalid statistics response');
+      if(!object(result)||['days','devices'].some(field=>result[field]!==undefined&&(!object(result[field])||Object.values(result[field]).some(rows=>!object(rows)||Object.values(rows).some(value=>!object(value))))))throw new Error('Invalid statistics response');
       const nextSignature=JSON.stringify([today(),result,getContent().items.map(item=>[item.id,item.title,item.status,item.type,item.category,item.ages,item.bodyBlocks?.filter(block=>['poll','quiz'].includes(block.type))])]);
       if(nextSignature!==signature){build(result);signature=nextSignature;}
       const time=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit'}).format(new Date());status.className=demo?'analytics-note':'sr-only';status.textContent=demo?'Демонстрационный режим: показаны вымышленные значения для проверки интерфейса.':`Обновлено в ${time} · Москва`;
@@ -120,5 +120,5 @@ export function createStatisticsPage({request,getContent,openEditor}){
   return {element:root,mount(){window.addEventListener('popstate',restore);document.addEventListener('visibilitychange',refreshOnReturn);activate(state.tab,false);return refresh();},refresh,destroy(){disposed=true;chart?.destroy();reports?.destroy();widgetCleanup?.();window.removeEventListener('popstate',restore);document.removeEventListener('visibilitychange',refreshOnReturn);const url=new URL(location.href);if(url.searchParams.get('admin-view')==='analytics'){url.searchParams.delete('admin-view');history.replaceState(history.state,'',url);}}};
 }
 function demoData(items,clock){
-  const days={},searches={},devices={};for(let index=0;index<90;index++){const date=shift(clock,index-89),counts={};items.forEach((item,offset)=>{const views=5+Math.round((1+Math.sin(index/6+offset))*12)+(index+offset)%9;counts[item.id]={views,videoStarts:['video','cartoon','playlist','story'].includes(item.type)?Math.floor(views/3):0,storyClicks:item.type==='story'&&item.linkedId?Math.floor(views/4):0};});days[date]=counts;searches[date]={a:{query:'динозавры',count:3+index%7,empty:0},b:{query:'космос',count:2+index%4,empty:1},c:{query:'опыты с водой',count:1+index%3,empty:1+index%3}};devices[date]={a:{type:'mobile',os:'Android',browser:'Chrome',count:18+index%12},b:{type:'mobile',os:'iOS',browser:'Safari',count:12+index%8},c:{type:'tablet',os:'iPadOS',browser:'Safari',count:5+index%4},d:{type:'desktop',os:'Windows',browser:'Edge',count:9+index%6}};}return {days,searches,devices};
+  const days={},devices={};for(let index=0;index<90;index++){const date=shift(clock,index-89),counts={};items.forEach((item,offset)=>{const views=5+Math.round((1+Math.sin(index/6+offset))*12)+(index+offset)%9;counts[item.id]={views,videoStarts:['video','cartoon','playlist','story'].includes(item.type)?Math.floor(views/3):0,storyClicks:item.type==='story'&&item.linkedId?Math.floor(views/4):0};});days[date]=counts;devices[date]={a:{type:'mobile',os:'Android',browser:'Chrome',count:18+index%12},b:{type:'mobile',os:'iOS',browser:'Safari',count:12+index%8},c:{type:'tablet',os:'iPadOS',browser:'Safari',count:5+index%4},d:{type:'desktop',os:'Windows',browser:'Edge',count:9+index%6}};}return {days,devices};
 }

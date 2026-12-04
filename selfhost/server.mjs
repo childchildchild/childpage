@@ -29,7 +29,7 @@ const analyticsFile = join(dirname(contentFile), 'analytics.json');
 let analyticsQueue = Promise.resolve();
 const trackLimits = new Map();
 async function readAnalytics() {
-  try { return JSON.parse(await readFile(analyticsFile, 'utf8')); }
+  try { const data=JSON.parse(await readFile(analyticsFile, 'utf8'));if(Object.hasOwn(data,'searches')){delete data.searches;await atomicWrite(analyticsFile,JSON.stringify(data));}return data; }
   catch (error) { if (error.code === 'ENOENT') return {days:{}}; throw error; }
 }
 
@@ -191,7 +191,7 @@ async function handler(req, res) {
       const task = analyticsQueue.then(async () => {
         const {content} = await locked(currentContent);
         const data = await readAnalytics();
-        if (!(input?.metric==='search'||input?.metric==='pageOpen'?recordSiteEvent(data,input):recordEvent(data, content.items, input))) throw Object.assign(new Error('Неверное событие.'), {status:400});
+        if (!(input?.metric==='pageOpen'?recordSiteEvent(data,input):recordEvent(data, content.items, input))) throw Object.assign(new Error('Неверное событие.'), {status:400});
         await atomicWrite(analyticsFile, JSON.stringify(data));
         if (['pollAnswers','quizAnswers'].includes(input.metric)) {
           const item = content.items.find(item => item.id === input.id);
