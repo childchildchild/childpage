@@ -1,7 +1,7 @@
-import {createAnalyticsChart} from './analytics-chart.js?v=20261204-review5';
+import {createAnalyticsChart} from './analytics-chart.js?v=20261204-review7';
 import {createSiteReports} from './site-analytics-reports.js?v=20261204-review2';
 import {analyticsMetrics,summarizeMaterials} from './analytics-summary.js?v=20261204-common-period1';
-import {comparisonText,readChartSettings} from './analytics-chart-details.js?v=20261204-review3';
+import {comparisonText,readChartSettings} from './analytics-chart-details.js?v=20261204-review7';
 import {collectAnswers} from './statistics-answers.js?v=20261204-review1';
 import {element as el,formatCount,makeTable,appendRow,listFooter,pageSize} from './statistics-utils.js?v=20261204-review2';
 import {readStatisticsState,saveStatisticsState,cleanStatisticsState} from './statistics-state.js?v=20261204-review1';
@@ -62,21 +62,21 @@ export function createStatisticsPage({request,getContent,openEditor}){
   }
   function renderMaterials(){
     if(!data)return;const query=state.query.trim().toLocaleLowerCase('ru'),map=new Map(items.map(item=>[item.id,item]));
-    materialControls.hidden=![...selected.counts].some(([,counts])=>counts[metric]>0);
-    const rows=[...selected.counts].map(([id,counts])=>({id,item:map.get(id),value:counts[metric]})).filter(row=>row.value>0&&(row.item?.title||`Удалённый материал (${row.id})`).toLocaleLowerCase('ru').includes(query)).sort((a,b)=>state.sort==='name'?(a.item?.title||a.id).localeCompare(b.item?.title||b.id,'ru'):b.value-a.value||(a.item?.title||a.id).localeCompare(b.item?.title||b.id,'ru'));
+    materialControls.hidden=![...selected.counts].some(([id,counts])=>map.has(id)&&counts[metric]>0);
+    const rows=[...selected.counts].map(([id,counts])=>({id,item:map.get(id),value:counts[metric]})).filter(row=>row.item&&row.value>0&&row.item.title.toLocaleLowerCase('ru').includes(query)).sort((a,b)=>state.sort==='name'?a.item.title.localeCompare(b.item.title,'ru'):b.value-a.value||a.item.title.localeCompare(b.item.title,'ru'));
     materialLimit=Math.min(materialLimit,Math.max(pageSize,Math.ceil(rows.length/pageSize)*pageSize));state.materialPage=materialLimit/pageSize;
     materialList.replaceChildren();if(rows.length){const heading=el('div','statistics-material-heading');heading.append(el('span','','Материал'),el('span','',labels[metric]));materialList.append(heading);for(const row of rows.slice(materialLimit-pageSize,materialLimit)){
-      const title=row.item?.title||`Удалённый материал (${row.id})`;
-      const copy=el('span','analytics-entry-copy');copy.append(el('strong','',title),el('small','',row.item?`${typeNames[row.item.type]||'Материал'}${row.item.status==='trashed'?' · в корзине':row.item.status!=='published'?' · снят с публикации':''}`:'Материал удалён'));
-      const entry=el(row.item?'button':'div','analytics-entry statistics-material-entry');if(row.item){entry.type='button';entry.addEventListener('click',()=>openEditor(row.id));entry.setAttribute('aria-label',`${title}, ${formatCount(row.value)} ${labels[metric]}. Открыть материал`);}
-      entry.append(copy,el('strong','analytics-entry-value',formatCount(row.value)));if(row.item)entry.append(el('i','ph-bold ph-caret-right'));
+      const title=row.item.title;
+      const copy=el('span','analytics-entry-copy');copy.append(el('strong','',title),el('small','',`${typeNames[row.item.type]||'Материал'}${row.item.status==='trashed'?' · в корзине':row.item.status!=='published'?' · снят с публикации':''}`));
+      const entry=el('button','analytics-entry statistics-material-entry');entry.type='button';entry.addEventListener('click',()=>openEditor(row.id));entry.setAttribute('aria-label',`${title}, ${formatCount(row.value)} ${labels[metric]}. Открыть материал`);
+      entry.append(copy,el('strong','analytics-entry-value',formatCount(row.value)),el('i','ph-bold ph-caret-right'));
       materialList.append(entry);
     }materialList.append(listFooter(state.materialPage,rows.length,page=>{materialLimit=page*pageSize;renderMaterials();remember();}));}
-    materialEmpty.hidden=rows.length>0;materialEmpty.textContent=!selected.valid?'Выберите корректный период сверху.':query?'Материалов по этому запросу нет. Попробуйте другое название.':'За выбранный период событий по этому показателю нет.';
+    materialEmpty.hidden=rows.length>0;materialEmpty.textContent=!selected.valid?'Выберите корректный период сверху.':query?'Материалов по этому запросу нет. Попробуйте другое название.':'За выбранный период нет доступных материалов с этим показателем.';
   }
   function renderAnswers(){
-    if(!data)return;const query=state.answerQuery.trim().toLocaleLowerCase('ru'),rows=answers.filter(entry=>`${entry.question} ${entry.title}`.toLocaleLowerCase('ru').includes(query)).sort((a,b)=>state.answerSort==='name'?a.question.localeCompare(b.question,'ru'):b.total-a.total||a.question.localeCompare(b.question,'ru'));
-    answerControls.hidden=!answers.length;answerHelp.hidden=!answers.length;
+    if(!data)return;const query=state.answerQuery.trim().toLocaleLowerCase('ru'),rows=answers.filter(entry=>entry.item&&`${entry.question} ${entry.title}`.toLocaleLowerCase('ru').includes(query)).sort((a,b)=>state.answerSort==='name'?a.question.localeCompare(b.question,'ru'):b.total-a.total||a.question.localeCompare(b.question,'ru'));
+    answerControls.hidden=!answers.some(entry=>entry.item);answerHelp.hidden=answerControls.hidden;
     const open=new Set([...answerList.querySelectorAll('details[open]')].map(node=>node.dataset.answer));answerList.replaceChildren();
     answerLimit=Math.min(answerLimit,Math.max(pageSize,Math.ceil(rows.length/pageSize)*pageSize));state.answerPage=answerLimit/pageSize;
     for(const entry of rows.slice(answerLimit-pageSize,answerLimit)){
@@ -87,7 +87,7 @@ export function createStatisticsPage({request,getContent,openEditor}){
       if(entry.block?.type==='quiz')body.append(el('p','interaction-stat-accuracy',`Правильных ответов: ${Math.min(100,entry.correct/entry.total*100).toLocaleString('ru-RU',{maximumFractionDigits:1})} %`));
       if(entry.item)body.append(button('Открыть материал',()=>openEditor(entry.materialId)));card.append(head,body);answerList.append(card);
     }
-    if(rows.length)answerList.append(listFooter(state.answerPage,rows.length,page=>{answerLimit=page*pageSize;renderAnswers();remember();}));answerEmpty.hidden=rows.length>0;answerEmpty.textContent=!selected.valid?'Выберите корректный период сверху.':query?'Вопросов по этому запросу нет.':'За выбранный период на опросы и викторины пока не отвечали.';
+    if(rows.length)answerList.append(listFooter(state.answerPage,rows.length,page=>{answerLimit=page*pageSize;renderAnswers();remember();}));answerEmpty.hidden=rows.length>0;answerEmpty.textContent=!selected.valid?'Выберите корректный период сверху.':query?'Вопросов по этому запросу нет.':'За выбранный период нет доступных опросов и викторин с ответами.';
   }
   function build(nextData){
     const previousKey=lastRangeKey,previousMaterialLimit=materialLimit,previousAnswerLimit=answerLimit;chart?.destroy();reports?.destroy();widgetCleanup?.();data=nextData;items=getContent().items;selectionDirty=true;lastRangeKey='';initialized=false;

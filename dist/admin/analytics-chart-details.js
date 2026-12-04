@@ -38,7 +38,7 @@ export function chartDetails(data,settings,range,series,items){
   const groups=id=>{
     if(settings.breakdown==='none')return [['all','Всего']];
     const item=materialMap.get(id);
-    if(!item)return [[`${settings.breakdown}:unknown`,'Материал удалён']];
+    if(!item)return [];
     if(settings.breakdown==='type')return [[`type:${item.type}`,typeNames[item.type]||'Другие материалы']];
     if(settings.breakdown==='category')return [[`category:${item.category||'none'}`,categoryNames[item.category]||'Другой раздел']];
     return item.ages?.length?item.ages.map(age=>[`age:${age}`,ageNames[age]||age]):[['age:none','Возраст не указан']];

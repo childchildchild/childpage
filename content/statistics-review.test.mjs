@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {collectAnswers} from '../dist/admin/statistics-answers.js';
 import {cleanStatisticsState,readStatisticsState,saveStatisticsState} from '../dist/admin/statistics-state.js';
+import {chartDetails} from '../dist/admin/analytics-chart-details.js';
 const source=readFileSync(new URL('../dist/admin/analytics-chart.js',import.meta.url),'utf8').replace(/^import .*;\r?\n/gm,'').replaceAll('export function','function');
 const context={};runInNewContext(source+';globalThis.series=chartSeries;globalThis.scale=chartScale;',context);
 test('one recorded day stays one point; dates outside saved history are not fabricated zeros',()=>{
@@ -12,6 +13,13 @@ test('one recorded day stays one point; dates outside saved history are not fabr
   assert.equal(context.series(data,settings,{start:'2026-11-01',end:'2026-11-02'}).length,0);
   assert.equal(context.series(data,settings,{start:'2026-12-04',end:'2026-12-05'}).length,1);
   assert.equal(context.series(data,settings,{start:'2026-12-05',end:'2026-12-06'}).length,0);
+});
+test('deleted materials remain in historical totals without a separate breakdown row',()=>{
+  const data={days:{'2026-12-03':{gone:{views:5}}}},range={start:'2026-12-03',end:'2026-12-03'},settings={metric:'views',group:'day',breakdown:'type',compare:false};
+  const points=context.series(data,settings,range);
+  assert.equal(points[0].value,5);
+  assert.equal(chartDetails(data,settings,range,points,[]).lines.length,0);
+  assert.equal(chartDetails(data,{...settings,breakdown:'none'},range,points,[]).lines[0].values[0],5);
 });
 test('large series and non-finite numeric input do not break axis calculation',()=>{
   const values=Array.from({length:200000},(_,index)=>10000000+index%7),scale=context.scale(values);assert(scale.min<10000000&&scale.max>=10000006);assert(Number.isFinite(scale.step));

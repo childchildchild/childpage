@@ -1,6 +1,6 @@
 import {mountSelects,syncSelects} from './ui.js?v=20261204-chart4';
 import {initScheduleCalendar,syncScheduleCalendars} from './schedule-calendar.js?v=20261204-date-range1';
-import {chartDetails,comparisonText,readChartSettings,saveChartSettings,cleanChartSettings} from './analytics-chart-details.js?v=20261204-review3';
+import {chartDetails,comparisonText,readChartSettings,saveChartSettings,cleanChartSettings} from './analytics-chart-details.js?v=20261204-review7';
 import {titleButton,makeTable,appendRow,listFooter,pageSize} from './statistics-utils.js?v=20261204-review5';
 
 const key = date => date.toISOString().slice(0,10);
@@ -143,13 +143,13 @@ export function createAnalyticsChart(data, settings, today, items=[],options={})
       const sort=element('button','text-button action-button','По убыванию');sort.type='button';sort.title='Изменить сортировку списка материалов';let alphabetical=false,limit=pageSize;
       const footer=element('div');
       function renderMaterials(){
-        const query=search.value.trim().toLocaleLowerCase('ru-RU'),rows=entry.materials.filter(row=>(materials.get(row.id)||row.id).toLocaleLowerCase('ru-RU').includes(query)).sort((a,b)=>alphabetical?(materials.get(a.id)||a.id).localeCompare(materials.get(b.id)||b.id,'ru'):b.value-a.value);
+        const query=search.value.trim().toLocaleLowerCase('ru-RU'),rows=entry.materials.filter(row=>materials.has(row.id)&&materials.get(row.id).toLocaleLowerCase('ru-RU').includes(query)).sort((a,b)=>alphabetical?materials.get(a.id).localeCompare(materials.get(b.id),'ru'):b.value-a.value);
         limit=Math.min(limit,Math.max(pageSize,Math.ceil(rows.length/pageSize)*pageSize));
-        list.replaceChildren();for(const {id,value}of rows.slice(limit-pageSize,limit)){const row=element('li','analytics-chart-material');row.append(titleButton(materials.get(id)||`Удалённый материал (${id})`),element('strong','',number(value)));list.append(row);}
+        list.replaceChildren();for(const {id,value}of rows.slice(limit-pageSize,limit)){const row=element('li','analytics-chart-material');row.append(titleButton(materials.get(id)),element('strong','',number(value)));list.append(row);}
         footer.replaceChildren(rows.length?listFooter(limit/pageSize,rows.length,page=>{limit=page*pageSize;renderMaterials();}):element('p','analytics-chart-tooltip-empty','Материалов по этому запросу нет.'));
       }
       search.addEventListener('input',()=>{limit=pageSize;renderMaterials();});sort.addEventListener('click',()=>{alphabetical=!alphabetical;sort.textContent=alphabetical?'По названию':'По убыванию';limit=pageSize;renderMaterials();});
-      if(entry.materials.length){details.append(search,sort,list,footer);renderMaterials();}else details.append(element('p','analytics-chart-tooltip-empty','За этот период событий нет.'));tooltip.replaceChildren(heading,details);
+      if(entry.materials.some(row=>materials.has(row.id))){details.append(search,sort,list,footer);renderMaterials();}tooltip.replaceChildren(heading,...(details.childElementCount?[details]:[]));
       tooltipKey=nextKey;
     }
     tooltip.hidden=false;
@@ -233,7 +233,7 @@ export function createAnalyticsChart(data, settings, today, items=[],options={})
     averageLabel.textContent=`В среднем ${unit}`;
     total.textContent=number(sum);average.textContent=number(series.length?Math.round(sum/series.length):0);
     const hasEvents=sum>0||(settings.compare&&model.compared.some(point=>point.value>0));plot.hidden=!series.length||!hasEvents||!visible.length;empty.hidden=!plot.hidden;
-    empty.textContent=!valid?'Выберите корректный период.':!series.length?'За этот период нет сохранённой истории графика. Выберите другой период или показатель.':!hasEvents?'За выбранный период событий нет. Попробуйте другой период или показатель.':'Все линии скрыты. Выберите нужные в легенде.';
+    empty.textContent=!valid?'Выберите корректный период.':!series.length?'За этот период нет сохранённой истории графика. Выберите другой период или показатель.':!hasEvents?'За выбранный период событий нет. Попробуйте другой период или показатель.':!model.lines.length?'Для выбранной разбивки нет доступных материалов.':'Все линии скрыты. Выберите нужные в легенде.';
     scaleControls.querySelectorAll('button').forEach(button=>{button.disabled=settings.view==='bar'&&button.dataset.scale==='auto';button.setAttribute('aria-pressed',String(button.dataset.scale===(settings.view==='bar'?'zero':settings.scale)));});
     scaleControls.hidden=settings.view==='bar';
     note.textContent=valid?`${formatDate(range.start)} — ${formatDate(range.end)} · Москва`:'Выберите даты в пределах доступной истории: начало периода должно быть не позже конца.';
