@@ -1,9 +1,9 @@
-import {createAnalyticsChart} from './analytics-chart.js?v=20261204-review1';
-import {createSiteReports} from './site-analytics-reports.js?v=20261204-review1';
+import {createAnalyticsChart} from './analytics-chart.js?v=20261204-review2';
+import {createSiteReports} from './site-analytics-reports.js?v=20261204-review2';
 import {analyticsMetrics,summarizeMaterials} from './analytics-summary.js?v=20261204-common-period1';
 import {comparisonText,readChartSettings} from './analytics-chart-details.js?v=20261204-review1';
 import {collectAnswers} from './statistics-answers.js?v=20261204-review1';
-import {element as el,formatCount,titleButton,makeTable,appendRow,listFooter,pageSize} from './statistics-utils.js?v=20261204-review1';
+import {element as el,formatCount,titleButton,makeTable,appendRow,listFooter,pageSize} from './statistics-utils.js?v=20261204-review2';
 import {readStatisticsState,saveStatisticsState,cleanStatisticsState} from './statistics-state.js?v=20261204-review1';
 import {mountSelects} from './ui.js?v=20261204-chart4';
 const labels={views:'Просмотры',videoStarts:'Запуски видео',storyClicks:'Переходы из сторис'};
@@ -15,7 +15,7 @@ const button=(text,action,cls='secondary action-button')=>{const node=el('button
 let serial=0;
 export function createStatisticsPage({request,getContent,openEditor}){
   const root=el('div','statistics-page'),header=el('div','statistics-header'),filters=el('div','statistics-controls-host'),refreshButton=button('Обновить',()=>refresh());
-  const status=el('p','analytics-note'),error=el('div','statistics-error');status.setAttribute('role','status');error.setAttribute('role','alert');error.hidden=true;
+  const status=el('p','sr-only'),error=el('div','statistics-error');status.setAttribute('role','status');error.setAttribute('role','alert');error.hidden=true;
   const retry=button('Повторить',()=>refresh()),errorText=el('p');error.append(errorText,retry);header.append(filters,refreshButton);
   const tabs=el('div','stats statistics-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Разделы статистики');
   const panels={},tabButtons={},loadingNotes={},uid=`statistics-${++serial}`;
@@ -27,15 +27,15 @@ export function createStatisticsPage({request,getContent,openEditor}){
   root.append(header,status,error,tabs,...Object.values(panels));
   const routeSnapshot=new URLSearchParams(location.search).get('admin-view')==='analytics'?history.state?.statistics:null;
   let state=routeSnapshot?cleanStatisticsState(routeSnapshot.page):readStatisticsState(),pendingChartState=routeSnapshot?.chart,chart=null,reports=null,data=null,items=[],signature='',loading=null,disposed=false,initialized=false,restoring=false,widgetCleanup=null,lastRangeKey='',metric='views',selected=summarizeMaterials({},null),materialLimit=state.materialPage*pageSize,answerLimit=state.answerPage*pageSize,answers=[],selectionDirty=true;
-  const summary=el('div','analytics-summary'),average=el('p','analytics-note'),description=el('p','analytics-note');description.id=`${uid}-metric-help`;
-  const metricCards={};for(const key of analyticsMetrics){const card=button('',()=>chart?.setMetric(key),'analytics-metric');card.dataset.metric=key;card.title=descriptions[key];card.setAttribute('aria-describedby',description.id);card.append(el('span','',labels[key]),el('strong','','—'),el('small','statistics-comparison',''));summary.append(card);metricCards[key]=card;}
-  const materialsTitle=el('h2','publication-title','Материалы'),materialControls=el('div','analytics-chart-controls'),materialQuery=el('input','select-trigger');materialQuery.type='search';materialQuery.id='statistics-material-query';materialQuery.setAttribute('aria-label','Поиск материала');materialQuery.placeholder='Найти материал';materialQuery.value=state.query;
+  const summary=el('div','analytics-summary');
+  const metricCards={};for(const key of analyticsMetrics){const card=button('',()=>chart?.setMetric(key),'analytics-metric');card.dataset.metric=key;card.title=descriptions[key];card.append(el('span','',labels[key]),el('strong','','—'),el('small','statistics-comparison',''));summary.append(card);metricCards[key]=card;}
+  const materialsTitle=el('h2','publication-title','Материалы'),materialControls=el('div','analytics-chart-controls statistics-material-controls'),materialQuery=el('input','select-trigger');materialQuery.type='search';materialQuery.id='statistics-material-query';materialQuery.setAttribute('aria-label','Поиск материала');materialQuery.placeholder='Найти материал';materialQuery.value=state.query;
   const sort=el('select');sort.dataset.uiState='statistics';sort.setAttribute('aria-label','Сортировка материалов');for(const [value,title]of [['count','Сначала популярные'],['name','По названию']]){const option=el('option','',title);option.value=value;sort.append(option);}sort.value=state.sort;
   const queryLabel=el('label','analytics-chart-field','Материал'),sortLabel=el('label','analytics-chart-field','Сортировка');queryLabel.append(materialQuery);sortLabel.append(sort);materialControls.append(queryLabel,sortLabel);
   const materialList=el('div','statistics-list'),materialEmpty=el('p','analytics-empty');materialEmpty.hidden=true;materialEmpty.setAttribute('role','status');panels.materials.append(materialsTitle,materialControls,materialList,materialEmpty);
   materialQuery.addEventListener('input',()=>{state.query=materialQuery.value;materialLimit=pageSize;state.materialPage=1;renderMaterials();remember(false);});sort.addEventListener('change',()=>{state.sort=sort.value;materialLimit=pageSize;state.materialPage=1;renderMaterials();remember();});
   materialQuery.maxLength=160;
-  const answerTitle=el('h2','publication-title','Опросы и викторины'),answerHelp=el('p','analytics-note','Показаны ответы за выбранный период, включая снятые с публикации материалы. Названия вопросов взяты из текущей версии.'),answerControls=el('div','analytics-chart-controls'),answerQuery=el('input','select-trigger'),answerSort=el('select');answerQuery.type='search';answerQuery.id='statistics-answer-query';answerQuery.placeholder='Найти вопрос или материал';answerQuery.setAttribute('aria-label','Поиск вопроса или материала');answerQuery.value=state.answerQuery;answerSort.dataset.uiState='statistics';answerSort.setAttribute('aria-label','Сортировка ответов');for(const [value,title]of [['count','Больше ответов'],['name','По вопросу']]){const option=el('option','',title);option.value=value;answerSort.append(option);}answerSort.value=state.answerSort;
+  const answerTitle=el('h2','publication-title','Опросы и викторины'),answerHelp=el('p','analytics-note','Ответы за выбранный период.'),answerControls=el('div','analytics-chart-controls'),answerQuery=el('input','select-trigger'),answerSort=el('select');answerQuery.type='search';answerQuery.id='statistics-answer-query';answerQuery.placeholder='Найти вопрос или материал';answerQuery.setAttribute('aria-label','Поиск вопроса или материала');answerQuery.value=state.answerQuery;answerSort.dataset.uiState='statistics';answerSort.setAttribute('aria-label','Сортировка ответов');for(const [value,title]of [['count','Больше ответов'],['name','По вопросу']]){const option=el('option','',title);option.value=value;answerSort.append(option);}answerSort.value=state.answerSort;
   const answerQueryLabel=el('label','analytics-chart-field','Вопрос или материал'),answerSortLabel=el('label','analytics-chart-field','Сортировка');answerQueryLabel.append(answerQuery);answerSortLabel.append(answerSort);answerControls.append(answerQueryLabel,answerSortLabel);
   const answerList=el('div','interaction-stat-list'),answerEmpty=el('p','analytics-empty');answerEmpty.hidden=true;answerEmpty.setAttribute('role','status');panels.answers.append(answerTitle,answerHelp,answerControls,answerList,answerEmpty);
   answerQuery.addEventListener('input',()=>{state.answerQuery=answerQuery.value;answerLimit=pageSize;state.answerPage=1;renderAnswers();remember(false);});answerSort.addEventListener('change',()=>{state.answerSort=answerSort.value;answerLimit=pageSize;state.answerPage=1;renderAnswers();remember();});
@@ -58,17 +58,15 @@ export function createStatisticsPage({request,getContent,openEditor}){
     const previousRange=selected.valid?{start:shift(next.range.start,-duration),end:shift(next.range.start,-1)}:null;
     const first=Object.keys(data.days||{}).sort()[0],previousAvailable=Boolean(previousRange&&first&&previousRange.start>=first),previous=next.settings.compare&&previousAvailable?summarizeMaterials(data,previousRange):null;
     for(const key of analyticsMetrics){const card=metricCards[key];card.setAttribute('aria-pressed',String(key===metric));card.querySelector('strong').textContent=selected.valid?formatCount(selected.totals[key]):'—';const change=card.querySelector('small');change.hidden=!next.settings.compare;change.textContent=next.settings.compare?`${comparisonText(selected.totals[key],previous?.totals[key]??null)}${previous?' к предыдущему периоду':''}`:'';}
-    average.textContent=selected.valid?`В среднем ${formatCount(next.average)} ${next.averageUnit}. Среднее рассчитано только по доступной истории графика.`:'Выберите корректный период.';
-    description.textContent=descriptions[metric];materialsTitle.textContent=`Материалы · ${labels[metric].toLocaleLowerCase('ru')}`;
     if(state.tab==='materials')renderMaterials();if(state.tab==='answers')renderAnswers();remember();
   }
   function renderMaterials(){
     if(!data)return;const query=state.query.trim().toLocaleLowerCase('ru'),map=new Map(items.map(item=>[item.id,item]));
+    materialControls.hidden=![...selected.counts].some(([,counts])=>counts[metric]>0);
     const rows=[...selected.counts].map(([id,counts])=>({id,item:map.get(id),value:counts[metric]})).filter(row=>row.value>0&&(row.item?.title||`Удалённый материал (${row.id})`).toLocaleLowerCase('ru').includes(query)).sort((a,b)=>state.sort==='name'?(a.item?.title||a.id).localeCompare(b.item?.title||b.id,'ru'):b.value-a.value||(a.item?.title||a.id).localeCompare(b.item?.title||b.id,'ru'));
-    const expanded=new Set([...materialList.querySelectorAll('.statistics-title[aria-expanded=true]')].map(button=>button.textContent));
     materialLimit=Math.min(materialLimit,Math.max(pageSize,Math.ceil(rows.length/pageSize)*pageSize));state.materialPage=materialLimit/pageSize;
     materialList.replaceChildren();if(rows.length){const {table,body}=makeTable('Статистика материалов',[['Материал'],[labels[metric],'statistics-number'],['','statistics-action']]);table.querySelector('th:last-child').setAttribute('aria-label','Открыть материал');for(const row of rows.slice(materialLimit-pageSize,materialLimit)){
-      const copy=el('div','statistics-copy'),title=titleButton(row.item?.title||`Удалённый материал (${row.id})`);if(expanded.has(title.textContent))title.setAttribute('aria-expanded','true');copy.append(title,el('small','muted',row.item?`${typeNames[row.item.type]||'Материал'}${row.item.status==='trashed'?' · в корзине':row.item.status!=='published'?' · снят с публикации':''}`:'Материал удалён'));
+      const copy=el('div','statistics-copy'),title=titleButton(row.item?.title||`Удалённый материал (${row.id})`);copy.append(title,el('small','muted',row.item?`${typeNames[row.item.type]||'Материал'}${row.item.status==='trashed'?' · в корзине':row.item.status!=='published'?' · снят с публикации':''}`:'Материал удалён'));
       const action=row.item?button('',()=>openEditor(row.id),'publication-icon-button secondary action-button'):el('span');if(row.item){action.setAttribute('aria-label',`Открыть материал «${row.item.title}»`);action.title='Открыть материал';action.append(el('i','ph-bold ph-arrow-right'));}
       appendRow(body,[[copy],[formatCount(row.value),'statistics-number'],[action,'statistics-action']]);
     }materialList.append(table,listFooter(state.materialPage,rows.length,page=>{materialLimit=page*pageSize;renderMaterials();remember();}));}
@@ -76,6 +74,7 @@ export function createStatisticsPage({request,getContent,openEditor}){
   }
   function renderAnswers(){
     if(!data)return;const query=state.answerQuery.trim().toLocaleLowerCase('ru'),rows=answers.filter(entry=>`${entry.question} ${entry.title}`.toLocaleLowerCase('ru').includes(query)).sort((a,b)=>state.answerSort==='name'?a.question.localeCompare(b.question,'ru'):b.total-a.total||a.question.localeCompare(b.question,'ru'));
+    answerControls.hidden=!answers.length;answerHelp.hidden=!answers.length;
     const open=new Set([...answerList.querySelectorAll('details[open]')].map(node=>node.dataset.answer));answerList.replaceChildren();
     answerLimit=Math.min(answerLimit,Math.max(pageSize,Math.ceil(rows.length/pageSize)*pageSize));state.answerPage=answerLimit/pageSize;
     for(const entry of rows.slice(answerLimit-pageSize,answerLimit)){
@@ -94,7 +93,10 @@ export function createStatisticsPage({request,getContent,openEditor}){
     const clock=today(),settings={metric:'views',period:'30',group:'day',view:'area',start:shift(clock,-29),end:clock,...readChartSettings()};
     reports=createSiteReports(data,clock,{state:state.reports,active:null,onStateChange:(value,meta)=>{state.reports=value;remember(meta.push);}});
     chart=createAnalyticsChart(data,settings,clock,items,{externalControls:true,onSelectionChange:onSelection});
-    filters.replaceChildren(chart.filters);panels.overview.replaceChildren(summary,description,average,chart.element);panels.search.replaceChildren(reports.searchElement);panels.devices.replaceChildren(reports.devicesElement);
+    filters.replaceChildren(chart.filters);
+    const metricField=chart.filters.querySelector('[data-chart-setting=metric]')?.closest('label');
+    if(metricField)materialControls.prepend(metricField);
+    panels.overview.replaceChildren(summary,chart.element);panels.search.replaceChildren(reports.searchElement);panels.devices.replaceChildren(reports.devicesElement);
     const first=mountSelects(materialControls),second=mountSelects(answerControls);widgetCleanup=()=>{first();second();};reports.mount();chart.mount();if(pendingChartState){restoring=true;chart.setSettings(pendingChartState);pendingChartState=null;restoring=false;}if(lastRangeKey===previousKey){materialLimit=previousMaterialLimit;answerLimit=previousAnswerLimit;}activate(state.tab,false);initialized=true;remember(false);
   }
   async function refresh(){
@@ -105,8 +107,8 @@ export function createStatisticsPage({request,getContent,openEditor}){
       if(!object(result)||['days','searches','devices'].some(field=>result[field]!==undefined&&(!object(result[field])||Object.values(result[field]).some(rows=>!object(rows)||Object.values(rows).some(value=>!object(value))))))throw new Error('Invalid statistics response');
       const nextSignature=JSON.stringify([today(),result,getContent().items.map(item=>[item.id,item.title,item.status,item.type,item.category,item.ages,item.bodyBlocks?.filter(block=>['poll','quiz'].includes(block.type))])]);
       if(nextSignature!==signature){build(result);signature=nextSignature;}
-      const time=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit'}).format(new Date());status.textContent=demo?'Демонстрационный режим: показаны вымышленные значения для проверки интерфейса.':`Обновлено в ${time} · Москва`;
-    }catch(failure){if(disposed)return;status.textContent=data?'Показан предыдущий результат.':'Статистика пока не загружена.';if(!data)for(const note of Object.values(loadingNotes))note.textContent='Данные недоступны. Нажмите «Повторить».';errorText.textContent=failure.status===401?'Сеанс закончился. Войдите в админку снова.':'Не удалось обновить статистику. Проверьте соединение и попробуйте ещё раз.';error.hidden=false;
+      const time=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit'}).format(new Date());status.className=demo?'analytics-note':'sr-only';status.textContent=demo?'Демонстрационный режим: показаны вымышленные значения для проверки интерфейса.':`Обновлено в ${time} · Москва`;
+    }catch(failure){if(disposed)return;status.className='analytics-note';status.textContent=data?'Показан предыдущий результат.':'Статистика пока не загружена.';if(!data)for(const note of Object.values(loadingNotes))note.textContent='Данные недоступны. Нажмите «Повторить».';errorText.textContent=failure.status===401?'Сеанс закончился. Войдите в админку снова.':'Не удалось обновить статистику. Проверьте соединение и попробуйте ещё раз.';error.hidden=false;
     }finally{loading=null;if(!disposed){refreshButton.disabled=false;refreshButton.textContent='Обновить';retry.disabled=false;root.setAttribute('aria-busy','false');}}})();return loading;
   }
   function restore(){

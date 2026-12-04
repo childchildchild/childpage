@@ -1,7 +1,7 @@
 import {mountSelects,syncSelects} from './ui.js?v=20261204-chart4';
 import {initScheduleCalendar,syncScheduleCalendars} from './schedule-calendar.js?v=20261204-date-range1';
 import {chartDetails,comparisonText,readChartSettings,saveChartSettings,cleanChartSettings} from './analytics-chart-details.js?v=20261204-review1';
-import {titleButton,makeTable,appendRow,listFooter,pageSize} from './statistics-utils.js?v=20261204-review1';
+import {titleButton,makeTable,appendRow,listFooter,pageSize} from './statistics-utils.js?v=20261204-review2';
 
 const key = date => date.toISOString().slice(0,10);
 const date = value => new Date(`${value}T00:00:00Z`);
@@ -115,7 +115,7 @@ export function createAnalyticsChart(data, settings, today, items=[],options={})
   const tooltip=element('div','analytics-chart-tooltip');tooltip.hidden=true;tooltip.tabIndex=0;tooltip.setAttribute('aria-label','События по материалам');
   const advanced=element('details','editor-options statistics-chart-settings'),advancedTitle=element('summary');advancedTitle.append(element('span','','Настройки графика'),element('i','ph-bold ph-caret-down'));advanced.append(advancedTitle,controls,optionsBar,scaleControls);
   if(options.externalControls){summary.hidden=true;plot.append(svg,tooltip);card.append(header,types,advanced,caption,legend,detailNote,plot,empty);}else{caption.append(scaleControls);plot.append(svg,tooltip);card.append(header,controls,dates,optionsBar,caption,legend,detailNote,plot,empty);}
-  const valuesTable=element('details','editor-options statistics-values'),valuesTitle=element('summary'),valuesBody=element('div');valuesTitle.append(element('span','','Посмотреть значения таблицей'),element('i','ph-bold ph-caret-down'));valuesTable.append(valuesTitle,valuesBody);card.append(valuesTable);
+  const valuesTable=element('details','editor-options statistics-values'),valuesTitle=element('summary'),valuesBody=element('div');valuesTitle.append(element('span','','Таблица значений'),element('i','ph-bold ph-caret-down'));valuesTable.append(valuesTitle,valuesBody);card.append(valuesTable);
   valuesTable.addEventListener('toggle',()=>{if(valuesTable.open)renderValues();});
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   let frame=0,series=[],model={lines:[],compared:[]},visible=[],geometry=null,previous=new Map(),active=0,disposed=false,initial=true,lastWidth=0,unmountSelects=null,unmountAdvancedSelects=null,unmountCalendar=null,tooltipKey='',modelKey='',tableLimit=pageSize;
@@ -238,7 +238,7 @@ export function createAnalyticsChart(data, settings, today, items=[],options={})
     empty.textContent=!valid?'Выберите корректный период.':!series.length?'За этот период нет сохранённой истории графика. Выберите другой период или показатель.':!hasEvents?'За выбранный период событий нет. Попробуйте другой период или показатель.':'Все линии скрыты. Выберите нужные в легенде.';
     scaleControls.querySelectorAll('button').forEach(button=>{button.disabled=settings.view==='bar'&&button.dataset.scale==='auto';button.setAttribute('aria-pressed',String(button.dataset.scale===(settings.view==='bar'?'zero':settings.scale)));});
     note.textContent=valid?`${formatDate(range.start)} — ${formatDate(range.end)} · Москва`:'Выберите даты в пределах доступной истории: начало периода должно быть не позже конца.';
-    globalRangeNote.hidden=!valid;globalRangeNote.textContent=valid?note.textContent:'';globalRangeError.hidden=valid;globalRangeError.textContent=valid?'':'Укажите обе даты в пределах доступной истории. Начало периода должно быть не позже конца.';if(options.externalControls)caption.hidden=true;
+    globalRangeNote.hidden=!valid||settings.period!=='custom';globalRangeNote.textContent=valid?note.textContent:'';globalRangeError.hidden=valid;globalRangeError.textContent=valid?'':'Укажите обе даты в пределах доступной истории. Начало периода должно быть не позже конца.';if(options.externalControls)caption.hidden=true;
     if(options.externalControls)heading.textContent=labels[settings.metric];
     saveChartSettings(settings);
     const selectedRange=valid&&range.start<=range.end?range:{start:'',end:''};

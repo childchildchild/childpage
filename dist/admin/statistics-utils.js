@@ -3,9 +3,7 @@ export const safeCount=value=>{const number=Number(value);return Number.isFinite
 export const formatCount=value=>safeCount(value).toLocaleString('ru-RU',{maximumFractionDigits:0});
 export const element=(tag,className='',text='')=>{const node=document.createElement(tag);node.className=className;node.textContent=text;return node;};
 export function titleButton(text){
-  const button=element('button','statistics-title',text);button.type='button';button.title=text;button.setAttribute('aria-expanded','false');
-  button.addEventListener('click',()=>button.setAttribute('aria-expanded',String(button.getAttribute('aria-expanded')!=='true')));
-  return button;
+  const title=element('span','statistics-title',text);title.title=text;return title;
 }
 export function makeTable(caption,columns){
   const table=element('table','statistics-table');table.append(element('caption','sr-only',caption));
@@ -16,6 +14,7 @@ export function makeTable(caption,columns){
 export function appendRow(body,cells){const row=element('tr');for(const [content,className='']of cells){const cell=element('td',className);if(typeof content==='string')cell.textContent=content;else cell.append(content);row.append(cell);}body.append(row);return row;}
 export function listFooter(page,total,change){
   const pages=Math.max(1,Math.ceil(total/pageSize)),current=Math.max(1,Math.min(pages,page));
+  if(pages<=1)return document.createDocumentFragment();
   const root=element('div','statistics-list-footer');root.append(element('span','muted',`Показано ${formatCount(total?(current-1)*pageSize+1:0)}–${formatCount(Math.min(current*pageSize,total))} из ${formatCount(total)}`));
   if(pages>1){
     const navigation=element('nav','statistics-pagination');navigation.setAttribute('aria-label','Страницы списка');
