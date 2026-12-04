@@ -154,7 +154,8 @@
 .analytics-chart-tooltip[hidden] { display:none; }
 .analytics-chart-tooltip strong { color:var(--color-text); font-size:var(--font-size-small); font-weight:var(--font-weight-medium); }
 .analytics-chart-tooltip-heading { display:grid; gap:var(--space-2); }
-.analytics-chart-materials { display:grid; gap:var(--space-3); min-height:0; max-height:calc(var(--control-width-wide) / 2); margin:0; padding:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; list-style:none; }
+.analytics-chart-materials { display:grid; gap:var(--space-3); min-height:0; max-height:calc(var(--control-width-wide) / 2); margin:0; padding:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; list-style:none; }
+.analytics-chart-materials::-webkit-scrollbar, .analytics-chart-tooltip-details::-webkit-scrollbar { display:none; }
 .analytics-chart-material { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:var(--space-5); }
 .analytics-chart-material>span { min-width:0; color:var(--color-text); font-size:var(--font-size-small); }
 .analytics-chart-material>strong { font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -186,7 +187,7 @@
 .analytics-chart-swatch { display:inline-block; flex:none; width:var(--space-5); height:var(--space-5); border-radius:var(--radius-circle); background:var(--chart-color); }
 .analytics-chart-previous .analytics-chart-line { stroke-dasharray:var(--space-3) var(--space-2); }
 .analytics-chart-previous .analytics-chart-bar { fill:none; stroke:var(--chart-color); stroke-width:calc(var(--space-1) / 2); stroke-dasharray:var(--space-1) var(--space-1); }
-.analytics-chart-tooltip-details { min-height:0; max-height:calc(var(--control-width-wide) / 2); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+.analytics-chart-tooltip-details { min-height:0; max-height:calc(var(--control-width-wide) / 2); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; }
 .analytics-chart-tooltip-details .analytics-chart-materials { max-height:none; overflow:visible; }
 .analytics-chart-series-info { margin-bottom:var(--space-3); color:var(--chart-color); }
 .analytics-chart-series-values { display:grid; gap:var(--space-1); text-align:right; }
