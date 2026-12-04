@@ -8,6 +8,7 @@ import {promisify} from 'node:util';
 import {fetchImage, validImageBytes, validate, assertNoNewGames} from '../api/admin.js';
 import {applySchedule, updateRevisions} from '../content/material-lifecycle.mjs';
 import {recordEvent, interactionResults} from '../content/analytics.mjs';
+import {recordSiteEvent} from '../content/site-analytics.mjs';
 import {materialActions} from '../content/activity-log.mjs';
 import {findReferences} from '../dist/admin/material-references.js';
 
@@ -190,7 +191,7 @@ async function handler(req, res) {
       const task = analyticsQueue.then(async () => {
         const {content} = await locked(currentContent);
         const data = await readAnalytics();
-        if (!recordEvent(data, content.items, input)) throw Object.assign(new Error('Неверное событие.'), {status:400});
+        if (!(input?.metric==='search'||input?.metric==='pageOpen'?recordSiteEvent(data,input):recordEvent(data, content.items, input))) throw Object.assign(new Error('Неверное событие.'), {status:400});
         await atomicWrite(analyticsFile, JSON.stringify(data));
         if (['pollAnswers','quizAnswers'].includes(input.metric)) {
           const item = content.items.find(item => item.id === input.id);

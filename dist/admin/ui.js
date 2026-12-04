@@ -1,10 +1,11 @@
 import '../card-badges.js?v=20261202-auto-type1';
 import { initRichToolbar } from './editor-toolbar.js?v=20261202-compact-toolbar1';
-import { initWorkspaceUI } from './workspace-ui.js?v=20261203-character-count2';
+import { initWorkspaceUI } from './workspace-ui.js?v=20261204-chart4';
 
 const icon = name => `<i class="ph-bold ph-${name}" aria-hidden="true"></i>`;
 const icons = {all:'squares-four',article:'article',story:'circle',video:'play-circle',cartoon:'film-strip',playlist:'queue',audio:'headphones',game:'puzzle-piece',trash:'trash',calendar:'calendar-blank',analytics:'chart-bar',activity:'clock-counter-clockwise'};
 const selects = new Map();
+let dynamicSelectId=0;
 const categoryImages = {
   for_all:'for_all', cartoons:'cartoons', games:'games', tales:'storytales',
   creativity:'creativity', help_ideas:'help_ideas', techno:'techno',
@@ -82,7 +83,14 @@ function enhanceSelect(select, index) {
     } else if (event.key.length === 1 && opened?.select === select) { const i = opened.options.findIndex(o => o.textContent.toLocaleLowerCase().startsWith(event.key.toLocaleLowerCase())); if (i >= 0) opened.setActive(i); }
   });
   select.addEventListener('change', syncSelects);
-  new MutationObserver(syncSelects).observe(select, {childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+  const observer=new MutationObserver(syncSelects);
+  observer.observe(select, {childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+  return ()=>{if(opened?.select===select)closeSelect();observer.disconnect();select.removeEventListener('change',syncSelects);selects.delete(select);button.remove();select.hidden=false;};
+}
+export function mountSelects(root) {
+  const cleanups=[...root.querySelectorAll('select')].filter(select=>!selects.has(select)).map(select=>enhanceSelect(select,`dynamic-${++dynamicSelectId}`));
+  syncSelects();
+  return ()=>cleanups.forEach(cleanup=>cleanup());
 }
 export function ask({title, message, action = 'Продолжить', danger = false, input = false, references = []}) {
   const dialog = document.querySelector('#action-dialog');

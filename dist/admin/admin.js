@@ -1,5 +1,5 @@
-import { initUI, syncSelects, ask } from './ui.js?v=20261203-activity1';
-import { syncWorkspaceSummary, createSelectionBox } from './workspace-ui.js?v=20261203-character-count2';
+import { initUI, syncSelects, ask } from './ui.js?v=20261204-chart4';
+import { syncWorkspaceSummary, createSelectionBox } from './workspace-ui.js?v=20261204-chart4';
 import { createEditorHistory } from './editor-history.js?v=20261202-editor-tools1';
 import { renderStoryPreview } from './story-preview.js?v=20261202-no-focus-kicker1';
 import { textPalette } from '../text-palette.js?v=20261202-expanded-palette1';
@@ -16,7 +16,7 @@ import { initCartoonEditor } from './cartoon-editor.js?v=20261202-admin-ux1';
 import { renderCartoonPage } from '../cartoon-page.js?v=20261201-cartoon-back1';
 import { initPlaylistPlayer } from '../playlist-player.js?v=20261201-cartoon-current-hidden1';
 import { formatAdminDate, scheduleInput, scheduleDate, duplicateMaterial, bulkMaterials } from './material-actions.js?v=20261203-simple-pins1';
-import {initPublicationWorkspace} from './publication-workspace.js?v=20261203-statistics-ui1';
+import {initPublicationWorkspace} from './publication-workspace.js?v=20261204-expanded1';
 import {initActivityView} from './activity-view.js?v=20261203-rich-changes1';
 import {summarizeInteractions, interactionStatsCard} from './interaction-stats.js?v=20261203-interactions2';
 import {findReferences} from './material-references.js';

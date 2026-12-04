@@ -1,4 +1,4 @@
-import {initScheduleCalendar, syncScheduleCalendars} from './schedule-calendar.js?v=20261203-custom-calendar1';
+import {initScheduleCalendar, syncScheduleCalendars} from './schedule-calendar.js?v=20261204-date-range1';
 
 function disclosure(id, title) {
   const root=document.createElement('details'); root.id=id; root.className='editor-options';

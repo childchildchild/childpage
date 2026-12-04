@@ -1,0 +1,234 @@
+import {mountSelects} from './ui.js?v=20261204-chart4';
+import {initScheduleCalendar,syncScheduleCalendars} from './schedule-calendar.js?v=20261204-date-range1';
+import {chartDetails,comparisonText,readChartSettings,saveChartSettings} from './analytics-chart-details.js?v=20261204-expanded1';
+
+const key = date => date.toISOString().slice(0,10);
+const date = value => new Date(`${value}T00:00:00Z`);
+const shift = (value, days) => {const result=date(value);result.setUTCDate(result.getUTCDate()+days);return key(result);};
+const labels={views:'Просмотры',videoStarts:'Запуски видео',storyClicks:'Переходы из сторис'};
+const formatDate=value=>new Intl.DateTimeFormat('ru-RU',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'}).format(date(value));
+const number=value=>value.toLocaleString('ru-RU');
+
+export function chartScale(values, fromZero=false) {
+  const low=Math.min(...values),high=Math.max(...values);
+  if(!values.length||high===0)return {min:0,max:4,step:1};
+  const span=high-low||Math.max(1,high*.08),padding=span*.18;
+  const lower=fromZero?0:Math.max(0,low-padding),upper=high+padding;
+  const rough=(upper-lower)/4,power=10**Math.floor(Math.log10(rough));
+  const step=Math.max(1,([1,2,5,10].find(factor=>factor*power>=rough)||10)*power);
+  return {min:Math.floor(lower/step)*step,max:Math.ceil(upper/step)*step,step};
+}
+
+export function chartRange(data, settings, today) {
+  const first=[...Object.keys(data.days||{}),...Object.keys(data.searches||{}),...Object.keys(data.devices||{})].filter(value=>value<=today).sort()[0]||today;
+  if(settings.period==='custom')return {start:settings.start,end:settings.end};
+  return {start:settings.period==='all'?first:shift(today,1-Number(settings.period)),end:today};
+}
+export function chartSeries(data, settings, range) {
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(range.start)||!/^\d{4}-\d{2}-\d{2}$/.test(range.end)||!Number.isFinite(+date(range.start))||!Number.isFinite(+date(range.end))||range.start>range.end)return [];
+  const groups=new Map();
+  for(let current=range.start;current<=range.end;current=shift(current,1)){
+    const stamp=date(current);
+    if(settings.group==='week')stamp.setUTCDate(stamp.getUTCDate()-(stamp.getUTCDay()+6)%7);
+    if(settings.group==='month')stamp.setUTCDate(1);
+    const group=key(stamp),entry=groups.get(group)||{start:current,end:current,value:0,materials:new Map()};
+    entry.end=current;
+    for(const [id,counts]of Object.entries(data.days?.[current]||{})){
+      const value=Math.max(0,Number(counts[settings.metric])||0);
+      entry.value+=value;
+      if(value)entry.materials.set(id,(entry.materials.get(id)||0)+value);
+    }
+    groups.set(group,entry);
+  }
+  return [...groups.values()].map(entry=>({...entry,materials:[...entry.materials].map(([id,value])=>({id,value})).sort((a,b)=>b.value-a.value||a.id.localeCompare(b.id,'ru'))}));
+}
+const svgNode=(tag,attrs={})=>{const node=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [name,value]of Object.entries(attrs))node.setAttribute(name,value);return node;};
+const element=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text)node.textContent=text;return node;};
+// Horizontal control points keep the curve smooth without inventing peaks between days.
+function curve(points){return points.map(([x,y],index)=>{if(!index)return `M${x},${y}`;const [px,py]=points[index-1],mid=(px+x)/2;return `C${mid},${py} ${mid},${y} ${x},${y}`;}).join(' ');}
+let serial=0;
+const loadedSettings=new WeakSet();
+export function createAnalyticsChart(data, settings, today, items=[],options={}) {
+  if(!loadedSettings.has(settings)){Object.assign(settings,readChartSettings());loadedSettings.add(settings);}
+  settings.breakdown||='none';settings.compare??=false;settings.hidden||=[];
+  settings.scale||='auto';
+  const materials=new Map(items.map(item=>[item.id,item.title]));
+  const card=element('section','analytics-chart');card.setAttribute('aria-label','График статистики');
+  const heading=element('h2','publication-title','Динамика событий');
+  const header=element('div','analytics-chart-header'),summary=element('dl','analytics-chart-overview');
+  const totalLabel=element('dt',''),total=element('dd','analytics-chart-total'),averageLabel=element('dt',''),average=element('dd','analytics-chart-total');
+  for(const [label,value]of [[totalLabel,total],[averageLabel,average]]){const metric=element('div','');metric.append(label,value);summary.append(metric);}
+  header.append(heading,summary);
+  const controls=element('div','analytics-chart-controls');
+  const makeSelect=(caption,field,options)=>{
+    const label=element('label','analytics-chart-field',caption),select=element('select','');
+    select.setAttribute('aria-label',caption);
+    select.dataset.chartSetting=field;
+    for(const [value,title]of options){const option=element('option','',title);option.value=value;select.append(option);}
+    select.value=settings[field];select.addEventListener('change',()=>{settings[field]=select.value;update();});label.append(select);controls.append(label);return select;
+  };
+  makeSelect('Показатель','metric',Object.entries(labels));
+  makeSelect('Период','period',[['7','7 дней'],['30','30 дней'],['90','90 дней'],['all','Всё время'],['custom','Свой период']]);
+  makeSelect('Группировка','group',[['day','По дням'],['week','По неделям'],['month','По месяцам']]);
+  makeSelect('Разбивка','breakdown',[['none','Без разбивки'],['type','По типам материалов'],['category','По разделам'],['age','По возрастам']]);
+  const dates=element('div','analytics-chart-dates');
+  const firstStored=[...Object.keys(data.days||{}),...Object.keys(data.searches||{}),...Object.keys(data.devices||{})].filter(value=>value<=today).sort()[0]||today;
+  const earliest=firstStored<shift(today,-365)?firstStored:shift(today,-365);
+  for(const [field,caption]of [['start','С'],['end','По']]){
+    const label=element('label','analytics-chart-field',caption),input=element('input','');input.type='date';input.name=field;input.value=settings[field];input.min=earliest;input.max=today;input.required=true;
+    input.addEventListener('change',()=>{settings[field]=input.value;update();});label.append(input);dates.append(label);
+  }
+  const types=element('div','stats analytics-chart-types');types.setAttribute('role','group');types.setAttribute('aria-label','Вид графика');
+  for(const [value,caption,icon]of [['line','Линия','chart-line'],['area','Область','chart-line-up'],['bar','Столбцы','chart-bar']]){
+    const button=element('button','');button.type='button';button.title=caption;button.setAttribute('aria-label',caption);button.dataset.view=value;
+    const glyph=element('i',`ph-bold ph-${icon}`);glyph.setAttribute('aria-hidden','true');button.append(glyph);button.addEventListener('click',()=>{settings.view=value;initial=true;previous=new Map();update();});types.append(button);
+  }
+  controls.append(types);
+  const note=element('p','analytics-note');note.setAttribute('role','status');
+  const scaleControls=element('div','stats analytics-chart-scale');scaleControls.setAttribute('role','group');scaleControls.setAttribute('aria-label','Масштаб графика');
+  for(const [value,title]of [['auto','По значениям'],['zero','От нуля']]){
+    const button=element('button','',title);button.type='button';button.dataset.scale=value;
+    button.title=value==='auto'?'Подстроить шкалу под значения, чтобы видеть изменения':'Показать полную шкалу от нуля';
+    button.addEventListener('click',()=>{settings.scale=value;update();});scaleControls.append(button);
+  }
+  const caption=element('div','analytics-chart-caption');caption.append(note,scaleControls);
+  const optionsBar=element('div','analytics-chart-options'),compareGroup=element('div','stats analytics-chart-compare'),compare=element('button','','Предыдущий период');compare.type='button';
+  compare.addEventListener('click',()=>{settings.compare=!settings.compare;update();});compareGroup.append(compare);
+  const reset=element('button','secondary action-button','Сбросить настройки');reset.type='button';reset.addEventListener('click',()=>{
+    Object.assign(settings,{metric:'views',period:'30',group:'day',view:'area',scale:'auto',breakdown:'none',compare:false,hidden:[],start:shift(today,-29),end:today});
+    for(const select of controls.querySelectorAll('select')){const field=select.dataset.chartSetting;select.value=settings[field];select.dispatchEvent(new Event('change'));}
+    for(const input of dates.querySelectorAll('input'))input.value=settings[input.name];
+    syncScheduleCalendars();
+    initial=true;previous=new Map();update();
+  });optionsBar.append(compareGroup,reset);
+  const legend=element('div','analytics-chart-legend'),detailNote=element('p','analytics-note'),empty=element('p','analytics-empty');empty.setAttribute('role','status');
+  const plot=element('div','analytics-chart-plot'),svg=svgNode('svg',{role:'img',tabindex:'0','aria-label':'График. Стрелки влево и вправо — выбор даты.'});
+  const tooltip=element('div','analytics-chart-tooltip');tooltip.hidden=true;tooltip.tabIndex=0;tooltip.setAttribute('aria-label','События по материалам');
+  plot.append(svg,tooltip);card.append(header,controls,dates,optionsBar,caption,legend,detailNote,plot,empty);
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  let frame=0,series=[],model={lines:[],compared:[]},visible=[],geometry=null,previous=new Map(),active=0,disposed=false,initial=true,lastWidth=0,unmountSelects=null,unmountCalendar=null,tooltipKey='';
+  const hideTip=()=>{tooltip.hidden=true;tooltipKey='';svg.querySelector('.analytics-chart-cursor')?.setAttribute('visibility','hidden');};
+  function showTip(index){
+    if(!series.length||!geometry)return;
+    active=Math.max(0,Math.min(series.length-1,index));
+    const entry=series[active],{left,right,top,bottom,width,ys}=geometry;
+    const x=left+(right-left)*(settings.view==='bar'?(active+.5)/series.length:series.length===1?.5:active/(series.length-1)),y=ys[active];
+    let cursor=svg.querySelector('.analytics-chart-cursor');
+    if(!cursor){cursor=svgNode('g',{class:'analytics-chart-cursor'});cursor.append(svgNode('line'),svgNode('circle'));svg.append(cursor);}
+    cursor.setAttribute('visibility','visible');
+    const [line,dot]=cursor.children;
+    for(const [name,value]of Object.entries({x1:x,x2:x,y1:top,y2:bottom}))line.setAttribute(name,value);
+    dot.setAttribute('cx',x);dot.setAttribute('cy',y);
+    const nextKey=`${settings.metric}:${entry.start}:${entry.end}`;
+    if(tooltipKey!==nextKey){
+      const heading=element('div','analytics-chart-tooltip-heading');heading.setAttribute('role','status');
+      heading.append(element('span','',entry.start===entry.end?formatDate(entry.start):`${formatDate(entry.start)} — ${formatDate(entry.end)}`),element('strong','',`${labels[settings.metric]}: ${number(entry.value)}`));
+      const compared=model.compared[active];
+      if(settings.compare){heading.append(element('span','analytics-chart-comparison',`${formatDate(compared.start)} — ${formatDate(compared.end)}`),element('span','analytics-chart-comparison',compared.value===null?'Нет данных за прошлый период':`Ранее: ${number(compared.value)} · ${comparisonText(entry.value,compared.value)}`));}
+      const details=element('div','analytics-chart-tooltip-details');details.tabIndex=0;
+      if(settings.breakdown!=='none')for(const line of visible){const row=element('div','analytics-chart-material analytics-chart-series-info'),values=element('div','analytics-chart-series-values');row.dataset.color=line.color;values.append(element('strong','',number(line.values[active])));if(settings.compare)values.append(element('small','',line.previous[active]===null?'Нет данных':`Ранее: ${number(line.previous[active])} · ${comparisonText(line.values[active],line.previous[active])}`));row.append(element('span','',line.title),values);details.append(row);}
+      const list=element('ul','analytics-chart-materials');list.setAttribute('aria-label','Материалы за выбранный период');
+      for(const {id,value}of entry.materials){
+        const row=element('li','analytics-chart-material');
+        row.append(element('span','',materials.get(id)||`Удалённый материал (${id})`),element('strong','',number(value)));list.append(row);
+      }
+      details.append(entry.materials.length?list:element('p','analytics-chart-tooltip-empty','За этот период событий нет.'));tooltip.replaceChildren(heading,details);
+      tooltipKey=nextKey;
+    }
+    tooltip.hidden=false;
+    const gap=parseFloat(getComputedStyle(tooltip).getPropertyValue('--space-3'))||8;
+    tooltip.style.left=`${Math.max(0,Math.min(width-tooltip.offsetWidth,x-tooltip.offsetWidth/2))}px`;
+    tooltip.style.top=`${Math.max(0,Math.min(bottom-tooltip.offsetHeight,y-tooltip.offsetHeight-gap))}px`;
+  }
+  function draw(animate=true){
+    if(disposed||!card.isConnected)return;
+    cancelAnimationFrame(frame);hideTip();
+    const style=getComputedStyle(plot),width=plot.clientWidth,height=plot.clientHeight;
+    if(!width||!height)return;
+    lastWidth=width;
+    const lanes=visible.flatMap(line=>[{...line,laneId:line.id,values:line.values,comparison:false},...(settings.compare?[{...line,laneId:`${line.id}:previous`,values:line.previous,comparison:true}]:[])]);
+    const scale=chartScale(lanes.flatMap(line=>line.values.filter(value=>value!==null)),settings.view==='bar'||settings.scale==='zero');
+    const font=parseFloat(style.fontSize),measure=document.createElement('canvas').getContext('2d');measure.font=style.font;
+    const left=Math.max(font*3.5,measure.measureText(number(scale.max)).width+font),right=width-font,top=font,bottom=height-font*3;
+    const ys=visible[0]?.values.map(value=>bottom-(value-scale.min)/(scale.max-scale.min)*(bottom-top))||series.map(()=>bottom);
+    svg.replaceChildren();svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
+    svg.setAttribute('aria-label',`${labels[settings.metric]}. ${note.textContent}. Стрелки влево и вправо — выбор даты.`);
+    const clipId=`analytics-clip-${++serial}`,defs=svgNode('defs');
+    const clip=svgNode('clipPath',{id:clipId}),reveal=svgNode('rect',{x:left,y:0,width:right-left,height});clip.append(reveal);defs.append(clip);svg.append(defs);
+    for(let value=scale.min;value<=scale.max;value+=scale.step){
+      const y=bottom-(bottom-top)*(value-scale.min)/(scale.max-scale.min);
+      svg.append(svgNode('line',{x1:left,x2:right,y1:y,y2:y,class:'analytics-chart-grid'}));
+      const text=svgNode('text',{x:left-font/2,y:y+font/3,'text-anchor':'end',class:'analytics-chart-tick'});text.textContent=number(value);svg.append(text);
+    }
+    const labelCount=Math.max(2,Math.floor((right-left)/(font*6))),stride=Math.max(1,Math.ceil((series.length-1)/(labelCount-1)));
+    series.forEach((entry,index)=>{if(index%stride&&index!==series.length-1)return;if(index!==series.length-1&&series.length-1-index<stride*.65)return;
+      const x=left+(right-left)*(series.length===1?.5:index/(series.length-1)),text=svgNode('text',{x,y:height-font/2,'text-anchor':index===0?'start':index===series.length-1?'end':'middle'});
+      text.textContent=new Intl.DateTimeFormat('ru-RU',{timeZone:'UTC',day:'numeric',month:'short'}).format(date(entry.start));svg.append(text);
+    });
+    const marks=svgNode('g',{'clip-path':`url(#${clipId})`});svg.append(marks);
+    const shapes=lanes.map((lane,laneIndex)=>{
+      const group=svgNode('g',{'data-color':lane.color,class:lane.comparison?'analytics-chart-previous':''}),id=`analytics-gradient-${serial}-${laneIndex}`;
+      const gradient=svgNode('linearGradient',{id,x1:0,y1:0,x2:0,y2:1,gradientUnits:'objectBoundingBox','data-color':lane.color});
+      gradient.append(svgNode('stop',{offset:'0%',class:'analytics-chart-stop'}),svgNode('stop',{offset:'100%',class:'analytics-chart-stop analytics-chart-stop-end'}));defs.append(gradient);
+      const area=svgNode('path',{fill:`url(#${id})`}),line=svgNode('path',{class:'analytics-chart-line',fill:'none'});
+      if(settings.view==='area'&&!lane.comparison)group.append(area);if(settings.view!=='bar')group.append(line);
+      const bars=settings.view==='bar'?series.map(()=>{const bar=svgNode('rect',{class:'analytics-chart-bar'});group.append(bar);return bar;}):[];
+      const dot=svgNode('circle',{class:'analytics-chart-single'});if(series.length===1&&settings.view!=='bar')group.append(dot);marks.append(group);
+      return {lane,area,line,bars,dot,target:lane.values.map(value=>value===null?null:bottom-(value-scale.min)/(scale.max-scale.min)*(bottom-top)),old:previous.get(lane.laneId)||series.map(()=>bottom)};
+    });
+    const first=initial;initial=false;const started=performance.now();
+    function paint(now){
+      const progress=!animate||motion.matches?1:Math.max(0,Math.min(1,(now-started)/650)),eased=1-(1-progress)**3;
+      shapes.forEach(({lane,area,line,bars,dot,target,old},laneIndex)=>{
+        const current=target.map((y,index)=>{if(y===null)return null;const at=target.length===1?(old.length-1)/2:index/(target.length-1)*(old.length-1),lo=Math.floor(at),hi=Math.min(old.length-1,lo+1);const before=(old[lo]??bottom)+((old[hi]??bottom)-(old[lo]??bottom))*(at-lo);return first&&settings.view!=='bar'?y:before*(1-eased)+y*eased;});
+        const points=current.map((y,index)=>y===null?null:[left+(right-left)*(current.length===1?.5:index/(current.length-1)),y]);
+        let segment=[],path='';for(const point of [...points,null]){if(point)segment.push(point);else{if(segment.length)path+=curve(segment)+' ';segment=[];}}line.setAttribute('d',path.trim());
+        if(points.length&&points.every(Boolean))area.setAttribute('d',`${curve(points)} L${points.at(-1)[0]},${bottom} L${points[0][0]},${bottom} Z`);
+        const slot=(right-left)/Math.max(1,series.length),barWidth=slot*.8/lanes.length;
+        bars.forEach((bar,index)=>{const x=left+slot*(index+.1)+laneIndex*barWidth,y=current[index];bar.setAttribute('x',x);bar.setAttribute('y',y??bottom);bar.setAttribute('width',barWidth);bar.setAttribute('height',y===null?0:Math.max(0,bottom-y));});
+        if(points[0]){dot.setAttribute('cx',points[0][0]);dot.setAttribute('cy',points[0][1]);}else dot.setAttribute('visibility','hidden');
+        previous.set(lane.laneId,current);
+      });
+      reveal.setAttribute('width',first&&settings.view!=='bar'?(right-left)*eased:right-left);
+      geometry={left,right,top,bottom,width,ys:previous.get(visible[0]?.id)||ys};
+      if(progress<1)frame=requestAnimationFrame(paint);
+    }
+    paint(started);
+  }
+  function update(){
+    dates.hidden=settings.period!=='custom';
+    types.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.view===settings.view)));
+    const range=chartRange(data,settings,today);
+    const valid=settings.period!=='custom'||[...dates.querySelectorAll('input')].every(input=>/^\d{4}-\d{2}-\d{2}$/.test(input.value)&&input.value>=input.min&&input.value<=input.max);
+    series=valid?chartSeries(data,settings,range):[];
+    model=series.length?chartDetails(data,settings,range,series,items):{lines:[],compared:[]};visible=model.lines.filter(line=>!settings.hidden.includes(line.id));
+    legend.replaceChildren();legend.hidden=settings.breakdown==='none';
+    for(const line of model.lines){const button=element('button','',line.title);button.type='button';button.dataset.color=line.color;button.dataset.series=line.id;button.setAttribute('aria-pressed',String(!settings.hidden.includes(line.id)));button.prepend(element('span','analytics-chart-swatch'));button.addEventListener('click',()=>{settings.hidden=settings.hidden.includes(line.id)?settings.hidden.filter(id=>id!==line.id):[...settings.hidden,line.id];update();[...legend.children].find(node=>node.dataset.series===line.id)?.focus({preventScroll:true});});legend.append(button);}
+    compare.setAttribute('aria-pressed',String(settings.compare));
+    const hints=[];if(settings.compare)hints.push('Пунктир — предыдущий период.');if(settings.compare&&model.compared.some(point=>point.value===null))hints.push('Для части предыдущего периода нет сохранённых данных.');
+    if(settings.breakdown==='age')hints.push('Возрастные метки материалов могут пересекаться.');if(settings.breakdown!=='none')hints.push('Разбивка по текущим свойствам материалов.');
+    detailNote.textContent=hints.join(' ');detailNote.hidden=!hints.length;
+    const sum=series.reduce((count,entry)=>count+entry.value,0),unit={day:'за день',week:'за неделю',month:'за месяц'}[settings.group];
+    totalLabel.textContent={views:'Всего просмотров',videoStarts:'Всего запусков видео',storyClicks:'Всего переходов из сторис'}[settings.metric];
+    averageLabel.textContent=`В среднем ${unit}`;
+    total.textContent=number(sum);average.textContent=number(series.length?Math.round(sum/series.length):0);
+    const hasEvents=sum>0||(settings.compare&&model.compared.some(point=>point.value>0));plot.hidden=!series.length||!hasEvents||!visible.length;empty.hidden=!plot.hidden;
+    empty.textContent=!series.length?'Выберите корректный период.':!hasEvents?'За выбранный период событий нет. Попробуйте другой период или показатель.':'Все линии скрыты. Выберите нужные в легенде.';
+    scaleControls.querySelectorAll('button').forEach(button=>{button.disabled=settings.view==='bar'&&button.dataset.scale==='auto';button.setAttribute('aria-pressed',String(button.dataset.scale===(settings.view==='bar'?'zero':settings.scale)));});
+    note.textContent=series.length?`${formatDate(range.start)} — ${formatDate(range.end)} · Москва`:'Выберите даты в пределах доступной истории: начало периода должно быть не позже конца.';
+    saveChartSettings(settings);
+    options.onRangeChange?.(series.length?range:{start:'',end:''});
+    draw();
+  }
+  const inspectPoint=event=>{if(!geometry)return;const rect=svg.getBoundingClientRect(),fraction=(event.clientX-rect.left-geometry.left)/(geometry.right-geometry.left);showTip(settings.view==='bar'?Math.floor(fraction*series.length):Math.round(fraction*(series.length-1)));};
+  svg.addEventListener('pointermove',inspectPoint);
+  svg.addEventListener('pointerdown',event=>{if(event.pointerType==='touch')inspectPoint(event);});
+  const dismissOutside=event=>{if(!plot.contains(event.target))hideTip();};
+  plot.addEventListener('pointerleave',event=>{if(event.pointerType!=='touch')hideTip();});
+  plot.addEventListener('focusout',event=>{if(!plot.contains(event.relatedTarget))hideTip();});
+  tooltip.addEventListener('keydown',event=>{if(event.key==='Escape'){hideTip();svg.focus();}});
+  svg.addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','Home','End','Escape'].includes(event.key)){event.preventDefault();if(event.key==='Escape')hideTip();else showTip(event.key==='Home'?0:event.key==='End'?series.length-1:active+(event.key==='ArrowRight'?1:-1));}});
+  const observer=new ResizeObserver(()=>{if(plot.clientWidth!==lastWidth)draw(false);});
+  const motionChange=()=>draw(false);motion.addEventListener('change',motionChange);
+  return {element:card,mount(){unmountSelects=mountSelects(card);unmountCalendar=initScheduleCalendar(dates,{dateOnly:true,id:`analytics-dates-${++serial}`});update();observer.observe(plot);document.addEventListener('pointerdown',dismissOutside);},destroy(){disposed=true;unmountSelects?.();unmountCalendar?.();observer.disconnect();cancelAnimationFrame(frame);motion.removeEventListener('change',motionChange);document.removeEventListener('pointerdown',dismissOutside);}};
+}

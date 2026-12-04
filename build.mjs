@@ -168,7 +168,7 @@ function renderPage(item, watch = false) {
 <html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name="color-scheme" content="light"><meta name="theme-color" content="#cbcced"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Детская"><link rel="manifest" href="${prefix}manifest.webmanifest"><link rel="apple-touch-icon" href="${prefix}assets/apple-touch-icon.png?v=20261129-icon1"><link rel="icon" type="image/png" sizes="192x192" href="${prefix}assets/icon-192.png?v=20261129-icon1"><link rel="icon" type="image/svg+xml" sizes="any" href="${prefix}assets/icon.svg?v=20261129-icon1"><script src="${prefix}preferences.js?v=20261202-highcontrast-remove1"></script>${watch ? '' : `<script src="${prefix}article-navigation.js?v=20261202-history-content3"></script>`}
 <meta name="article:published" content="${escape(item.publishedAt)}"><meta name="article:title" content="${title}"><meta name="article:description" content="${escape(item.description || '')}"><meta name="article:image" content="${escape(image)}">
 <title>${title} — Детская страница</title>${item.type === 'cartoon' ? `<link rel="stylesheet" href="${prefix}styles.css?v=20261202-large-layout1">` : ''}<link rel="stylesheet" href="${prefix}tokens.css?v=20261202-no-focus-kicker1"><link rel="stylesheet" href="${prefix}action-buttons.css?v=20261202-action-buttons1"><link rel="stylesheet" href="${prefix}content-page.css?v=20261203-interactions2"><link rel="stylesheet" href="${prefix}video-card.css?v=20261201-video-card3"><link rel="stylesheet" href="${prefix}playlist.css?v=20261202-blue-controls1"><link rel="stylesheet" href="${prefix}cartoon.css?v=20261202-blue-controls1"><link rel="stylesheet" href="${prefix}video-player.css?v=20261130-clean-seek1"><link rel="stylesheet" href="${prefix}preferences.css?v=20261202-highcontrast-remove1"><link rel="stylesheet" href="${prefix}assets/phosphor/bold/style.css"><link rel="stylesheet" href="${prefix}assets/phosphor/fill/style.css"><link rel="stylesheet" href="${prefix}card-badges.css?v=20261202-recommended1"><link rel="stylesheet" href="${prefix}page-header.css?v=20261201-nav2"></head>
-<body data-material-id="${escape(item.id)}"><script src="${prefix}analytics.js?v=20261203-story-clicks1"></script>${item.type === 'cartoon' ? renderCartoon(item, prefix, watch) : `<main class="article-page"><header class="article-header"><a class="article-back" href="/" aria-label="На главную"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5 5 20l15 15M6 20h30"/></svg></a><span>${escape(item.label || kind)}</span></header>
+<body data-material-id="${escape(item.id)}"><script src="${prefix}analytics.js?v=20261204-site-insights1"></script>${item.type === 'cartoon' ? renderCartoon(item, prefix, watch) : `<main class="article-page"><header class="article-header"><a class="article-back" href="/" aria-label="На главную"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5 5 20l15 15M6 20h30"/></svg></a><span>${escape(item.label || kind)}</span></header>
 <article>${photo}${photoCredit}<div class="article-body">${['playlist','cartoon'].includes(item.type) ? player : item.type === 'video' ? player + heading : heading + player}<div class="article-text">${body}</div><a class="article-home article-home--return action-button" href="/">На главную</a>${renderRelated(item, prefix)}</div></article></main>`}<script src="${prefix}video-player.js?v=20261130-clean-seek1" type="module"></script><script src="${prefix}playlist-player.js?v=20261201-cartoon-current-hidden1" type="module"></script><script src="${prefix}article-carousel.js?v=20261127-2" type="module"></script><script src="${prefix}related-content.js?v=20261127-1" type="module"></script><script src="${prefix}article-interactions.js?v=20261203-interactions2" defer></script></body></html>`;
 }
 
@@ -191,7 +191,7 @@ for (const item of published.filter(item => !['story','game'].includes(item.type
 }
 // Keep the catalog's menu, search, and information dialogs identical to the home page.
 const catalogFile = join(dist, 'catalog.html');
-const withAnalytics = html => html.replace(/<script src="analytics\.js[^"]*"><\/script>/g, '').replace('</body>', '<script src="analytics.js?v=20261203-story-clicks1"></script></body>');
+const withAnalytics = html => html.replace(/script\.js\?v=[^"\s]+/g,'script.js?v=20261204-search-insights1').replace(/<script src="analytics\.js[^"]*"><\/script>/g, '').replace('</body>', '<script src="analytics.js?v=20261204-site-insights1"></script></body>');
 const catalogHtml = withAnalytics(await readFile(catalogFile, 'utf8'));
 const homeHtml = withAnalytics(await readFile(join(dist, 'index.html'), 'utf8'));
 await writeFile(join(dist, 'index.html'), homeHtml);
@@ -220,7 +220,7 @@ if (!catalogWithCurrentMenuStyles.includes('menu-pages.css?v=20261202-blue-contr
 const catalogWithCurrentMenuScript = catalogWithCurrentMenuStyles.replace(
   'menu-pages.js?v=20261202-settings-redesign1',
   'menu-pages.js?v=20261202-motion-toggle1'
-).replace('script.js?v=20261202-menu-motion2', 'script.js?v=20261202-menu-motion4')
+).replace('script.js?v=20261202-menu-motion2', 'script.js?v=20261204-search-insights1')
   .replace('styles.css?v=20261202-menu-motion3', 'styles.css?v=20261202-menu-motion4')
   .replace('menu-pages.js?v=20261202-motion-toggle1', 'menu-pages.js?v=20261202-info-transitions1')
   .replace('menu-pages.js?v=20261202-history1', 'menu-pages.js?v=20261202-info-transitions1');
@@ -249,7 +249,7 @@ async function addPageLoaders(directory) {
       const depth = relative(dist, directory).split(sep).filter(Boolean).length;
       const html = await readFile(file, 'utf8');
       const game = published.find(item => item.type === 'game' && item.gameUrl === relative(dist, file).split(sep).join('/').replace(/\.html$/, ''));
-      const tracked = game ? html.replace(/<script src="(?:\.\.\/)*analytics\.js[^"]*"><\/script>/g, '').replace(/<body([^>]*)>/, (_, attributes) => `<body${attributes.replace(/\sdata-material-id="[^"]*"/g, '')} data-material-id="${escape(game.id)}"><script src="${'../'.repeat(depth)}analytics.js?v=20261203-story-clicks1"></script>`) : html;
+      const tracked = game ? html.replace(/<script src="(?:\.\.\/)*analytics\.js[^"]*"><\/script>/g, '').replace(/<body([^>]*)>/, (_, attributes) => `<body${attributes.replace(/\sdata-material-id="[^"]*"/g, '')} data-material-id="${escape(game.id)}"><script src="${'../'.repeat(depth)}analytics.js?v=20261204-site-insights1"></script>`) : html;
       const updated = withPageLoader(tracked, '../'.repeat(depth));
       if (updated !== html) await writeFile(file, updated);
     }
