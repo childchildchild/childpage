@@ -6,8 +6,19 @@ install -d -o kidspage -g kidspage -m 755 /home/kidspage/site-data/assets/upload
 sudo -u kidspage cp -n /home/kidspage/app/dist/assets/uploads/* /home/kidspage/site-data/assets/uploads/
 app_updated=0
 if [ "$(sudo -u kidspage git rev-parse HEAD)" != "$(sudo -u kidspage git rev-parse origin/main)" ]; then
-  sudo -u kidspage git merge --ff-only -q origin/main
+  # Production content regenerates these tracked pages, so their local output
+  # must not block the next code update. Keep a reversible copy until build succeeds.
+  generated_stash=0
+  if ! sudo -u kidspage git diff --quiet -- dist/catalog.html dist/assets/games; then
+    sudo -u kidspage git stash push -q -m 'Generated pages before update' -- dist/catalog.html dist/assets/games
+    generated_stash=1
+  fi
+  if ! sudo -u kidspage git merge --ff-only -q origin/main; then
+    if [ "$generated_stash" -eq 1 ]; then sudo -u kidspage git stash pop -q; fi
+    exit 1
+  fi
   sudo -u kidspage env CONTENT_FILE=/home/kidspage/site-data/content.json node build.mjs
+  if [ "$generated_stash" -eq 1 ]; then sudo -u kidspage git stash drop -q 'stash@{0}'; fi
   app_updated=1
 fi
 
