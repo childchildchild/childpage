@@ -1,8 +1,11 @@
 import '../card-badges.js?v=20261202-auto-type1';
-import { initRichToolbar } from './editor-toolbar.js?v=20261202-compact-toolbar1';
 import { initWorkspaceUI } from './workspace-ui.js?v=20261204-chart4';
 
 const icon = name => `<i class="ph-bold ph-${name}" aria-hidden="true"></i>`;
+let toolbarReady;
+export function initEditorToolbar() {
+  return toolbarReady ||= import('./editor-toolbar.js?v=20261202-compact-toolbar1').then(module => module.initRichToolbar(document.querySelector('.rich-toolbar'))).catch(error => {toolbarReady=null;throw error;});
+}
 const icons = {all:'squares-four',article:'article',story:'circle',video:'play-circle',cartoon:'film-strip',playlist:'queue',audio:'headphones',game:'puzzle-piece',trash:'trash',calendar:'calendar-blank',analytics:'chart-bar',activity:'clock-counter-clockwise',users:'users'};
 const selects = new Map();
 let dynamicSelectId=0;
@@ -129,7 +132,6 @@ export function initUI(updatePreview) {
   Object.assign(buttonIcons, {'schedule-publish':'calendar-check','cancel-schedule':'calendar-x','unpublish':'eye-slash'});
   const decorate = () => { for (const [id, name] of Object.entries(buttonIcons)) { const b = document.getElementById(id); if (b && !b.querySelector('i')) b.insertAdjacentHTML('afterbegin', icon(name)); } };
   decorate(); new MutationObserver(decorate).observe(document.querySelector('#app-view'), {childList:true,subtree:true});
-  initRichToolbar(document.querySelector('.rich-toolbar'));
   document.querySelectorAll('#type-dialog .type-options button').forEach(b => { const copy=document.createElement('span'),title=document.createElement('strong'),small=document.createElement('small');copy.className='type-option-copy';title.textContent=b.textContent;small.textContent={article:'Текст и фотографии',story:'Вертикальное фото или видео',video:'Один видеоролик',cartoon:'Мультфильм с сериями',playlist:'Подборка видео',audio:'Музыка, сказка или подкаст'}[b.value];copy.append(title,small);b.replaceChildren(copy);b.insertAdjacentHTML('afterbegin',icon(icons[b.value]));b.insertAdjacentHTML('beforeend',icon('caret-right')); });
   const preview = document.querySelector('.preview-card'), modal = document.querySelector('#preview-dialog');
   const previewPosition=document.createComment('preview-home'); preview.before(previewPosition);

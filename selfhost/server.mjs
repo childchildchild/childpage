@@ -14,6 +14,7 @@ import {findReferences} from '../dist/admin/material-references.js';
 import {createUserStore,publicAccount} from './users.mjs';
 import {allowed,canEdit} from '../dist/admin/access.js';
 import {releasedUploads,removeUploads} from './upload-cleanup.mjs';
+import {publicBuildChanged} from '../content/public-build.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = resolve(process.env.KIDSPAGE_DATA_DIR || join(root, 'site-data'));
@@ -137,21 +138,23 @@ async function retainActivity(entries = []) {
 }
 async function persist(updated, previous, actor = 'Система', options = {}) {
   const history = await readRevisions();
-  const revisions = updateRevisions(await validate(previous.content), updated, history);
+  const previousContent = await validate(previous.content);
+  const revisions = updateRevisions(previousContent, updated, history);
+  const rebuild = publicBuildChanged(previousContent, updated);
   const bytes = Buffer.from(JSON.stringify(updated, null, 2) + '\n');
   await atomicWrite(historyFile, JSON.stringify(revisions, null, 2) + '\n');
   try {
     await atomicWrite(contentFile, bytes);
-    await build();
+    if (rebuild) await build();
   } catch (error) {
     await atomicWrite(contentFile, previous.bytes);
     await atomicWrite(historyFile, JSON.stringify(history, null, 2) + '\n');
-    await build().catch(() => {});
+    if (rebuild) await build().catch(() => {});
     throw error;
   }
   const entries = materialActions(previous.content, updated, actor, new Date().toISOString(), options);
   if (entries.length) await retainActivity(entries);
-  // Content, revisions and the public build must succeed before deleting bytes.
+  // Content, revisions and any required public build must succeed before deleting bytes.
   // This executes under saveQueue, so another save cannot interleave with cleanup.
   try {
     const cleanup = await removeUploads(uploadDir, releasedUploads(previous.content, history, updated, revisions));

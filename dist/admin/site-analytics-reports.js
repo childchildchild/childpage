@@ -1,4 +1,4 @@
-import {mountSelects,syncSelects} from './ui.js?v=20261205-space1';
+import {mountSelects,syncSelects} from './ui.js?v=20261205-performance1';
 import {titleButton,makeTable,appendRow,listFooter,pageSize,safeCount} from './statistics-utils.js?v=20261204-review2';
 const el=(tag,cls,text)=>{const node=document.createElement(tag);node.className=cls||'';if(text)node.textContent=text;return node;};
 const number=value=>value.toLocaleString('ru-RU');

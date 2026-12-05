@@ -1,11 +1,11 @@
-import {createAnalyticsChart} from './analytics-chart.js?v=20261205-space1';
-import {createSiteReports} from './site-analytics-reports.js?v=20261205-space1';
+import {createAnalyticsChart} from './analytics-chart.js?v=20261205-performance1';
+import {createSiteReports} from './site-analytics-reports.js?v=20261205-performance1';
 import {analyticsMetrics,summarizeMaterials} from './analytics-summary.js?v=20261204-common-period1';
 import {comparisonText,readChartSettings} from './analytics-chart-details.js?v=20261205-space1';
 import {collectAnswers} from './statistics-answers.js?v=20261204-review1';
 import {element as el,formatCount,makeTable,appendRow,listFooter,pageSize} from './statistics-utils.js?v=20261204-review2';
 import {readStatisticsState,saveStatisticsState,cleanStatisticsState} from './statistics-state.js?v=20261204-review9';
-import {mountSelects} from './ui.js?v=20261205-space1';
+import {mountSelects} from './ui.js?v=20261205-performance1';
 const labels={views:'Просмотры',videoStarts:'Запуски видео',storyClicks:'Переходы из сторис'};
 const descriptions={views:'Сколько раз открывали страницы материалов. Повторные открытия тоже учитываются.',videoStarts:'Сколько раз начинали смотреть видео. Это не число досмотров.',storyClicks:'Сколько раз переходили по ссылке из сторис к связанному материалу.'};
 const typeNames={article:'Статья',story:'Сторис',video:'Видео',cartoon:'Мультфильм',playlist:'Плейлист',audio:'Аудио',game:'Игра'};

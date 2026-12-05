@@ -47,7 +47,7 @@ test('local preview serves pages, authenticates, saves locally and isolates data
     assert.equal((await fetch(base + '/sw.js')).status, 404);
     assert.equal((await fetch(base + '/api/admin?action=image-source', {method:'POST', headers})).status, 403);
     assert.equal((await fetch(base + '/api/admin?action=save', {method:'POST', headers:{...headers, Origin:'https://kidspage.ru'}})).status, 403);
-    const article = live.content.items.find(item => item.type === 'article');
+    const article = live.content.items.find(item => item.type === 'article' && item.status === 'published');
     article.title += ' LOCAL TEST';
     const saved = await fetch(base + '/api/admin?action=save', {
       method:'POST', headers:{...headers, 'Content-Type':'application/json', Origin:base},
@@ -78,7 +78,7 @@ test('local preview serves pages, authenticates, saves locally and isolates data
         method:'POST', headers:{...headers, 'Content-Type':'application/json', Origin:base},
         body:JSON.stringify({content:state.content, sha:state.sha}),
       });
-      assert.equal(response.status, expectedStatus, await response.text());
+      assert.equal(response.status, expectedStatus, (await response.text()).slice(0,200));
     }
     const photo = await uploadImage(), unattached = await uploadImage();
     const target = {...article, id:'cleanup-target', slug:'cleanup-target', status:'draft', image:photo};
@@ -90,7 +90,7 @@ test('local preview serves pages, authenticates, saves locally and isolates data
     const buildFile = join(preview.app, 'build.mjs'), buildSource = await readFile(buildFile);
     try {
       await writeFile(buildFile, 'throw new Error("forced local build failure");');
-      await saveItems(items => items.filter(item => item.id !== target.id), 500);
+      await saveItems(items => items.filter(item => item.id !== target.id).map(item => item.id === article.id ? {...item,title:item.title+' PUBLIC CHANGE'} : item), 500);
       assert.ok((await lstat(join(preview.data, photo))).isFile(), 'failed build never deletes uploads');
     } finally { await writeFile(buildFile, buildSource); }
     await saveItems(items => items.filter(item => item.id !== target.id));

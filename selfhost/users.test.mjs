@@ -49,7 +49,7 @@ test('HTTP routes enforce permissions and invalidate real signed cookies',async(
   const dir=await mkdtemp(join(tmpdir(),'kidspage-users-api-')),port=3993,base=`http://127.0.0.1:${port}/api/admin`;let server;
   try{
     // Run the real save/auth handlers in isolation. Only the unrelated public build is stubbed.
-    for(const file of ['selfhost/server.mjs','selfhost/users.mjs','selfhost/upload-cleanup.mjs','api/admin.js','dist/admin/access.js','dist/admin/material-references.js',...['material-lifecycle','analytics','site-analytics','activity-log','game-url','playlists','cartoons','rich-content','text-palette','tags','slugs'].map(name=>`content/${name}.mjs`)]){const target=join(dir,file);await mkdir(dirname(target),{recursive:true});await copyFile(new URL('../'+file,import.meta.url),target);}
+    for(const file of ['selfhost/server.mjs','selfhost/users.mjs','selfhost/upload-cleanup.mjs','api/admin.js','dist/admin/access.js','dist/admin/material-references.js',...['material-lifecycle','public-build','analytics','site-analytics','activity-log','game-url','playlists','cartoons','rich-content','text-palette','tags','slugs'].map(name=>`content/${name}.mjs`)]){const target=join(dir,file);await mkdir(dirname(target),{recursive:true});await copyFile(new URL('../'+file,import.meta.url),target);}
     await writeFile(join(dir,'package.json'),JSON.stringify({type:'module'}));await writeFile(join(dir,'build.mjs'),`import {writeFile} from 'node:fs/promises';await writeFile(new URL('./built.txt',import.meta.url),'ok');`);
     await writeFile(join(dir,'activity.jsonl'),Array.from({length:10003},(_,index)=>JSON.stringify({actor:'admin',kind:'changed',materialId:'old',title:`Old action ${index}`,at:'2026-12-01T10:00:00Z'})).join('\n')+'\n');
     await writeFile(join(dir,'content.json'),JSON.stringify({version:1,items:[]}));server=spawn(process.execPath,[join(dir,'selfhost/server.mjs')],{cwd:dir,env:{...process.env,...env,ADMIN_SESSION_SECRET:'isolated-test-session-secret',KIDSPAGE_DATA_DIR:dir,PORT:String(port),SCHEDULE_INTERVAL_MS:'600000'},stdio:['ignore','ignore','pipe'],windowsHide:true});server.stderr.resume();
@@ -64,7 +64,7 @@ test('HTTP routes enforce permissions and invalidate real signed cookies',async(
     const change=await call('password',{currentPassword:'writer-password',newPassword:'changed-password'},writerCookie);assert.equal(change.status,200);const newCookie=change.headers.get('set-cookie').split(';')[0];assert.equal((await call('session',null,writerCookie)).status,401);assert.equal((await call('session',null,newCookie)).status,200);
     assert.equal((await call('content',null,newCookie)).status,200);
     let live=await(await call('content',null,newCookie)).json();const draft={id:'own-draft',type:'article',status:'draft',title:'Own draft',description:'Text',body:'Body'};
-    const saved=await call('save',{content:{version:1,items:[draft]},sha:live.sha},newCookie);assert.equal(saved.status,200,await saved.clone().text());live=await saved.json();assert.equal(live.owners[draft.id],user.id);assert.equal(await readFile(join(dir,'built.txt'),'utf8'),'ok');
+    const saved=await call('save',{content:{version:1,items:[draft]},sha:live.sha},newCookie);assert.equal(saved.status,200,await saved.clone().text());live=await saved.json();assert.equal(live.owners[draft.id],user.id);await assert.rejects(readFile(join(dir,'built.txt'),'utf8'),{code:'ENOENT'});
     const otherSave=await call('save',{content:{version:1,items:[...live.content.items,{...draft,id:'admin-draft',title:'Admin draft'}]},sha:live.sha},cookie);assert.equal(otherSave.status,200);live=await otherSave.json();
     const attack=await call('save',{content:{...live.content,items:live.content.items.map(item=>item.id==='admin-draft'?{...item,title:'Hacked'}:item)},sha:live.sha},newCookie);assert.equal(attack.status,403);
     const ownEdit=await call('save',{content:{...live.content,items:live.content.items.map(item=>item.id==='own-draft'?{...item,title:'Own edit'}:item)},sha:live.sha},newCookie);assert.equal(ownEdit.status,200,await ownEdit.clone().text());
@@ -75,6 +75,13 @@ test('HTTP routes enforce permissions and invalidate real signed cookies',async(
     const activity=await(await call('activity',null,cookie)).json();
     assert.equal(activity.entries.find(entry=>entry.title==='Legacy action').actorName,'New nickname');
     assert.equal(activity.entries.find(entry=>entry.actorId===user.id).actorName,user.name);
+    const beforePublish=await(await call('content',null,cookie)).json();
+    const published=await call('save',{content:{...beforePublish.content,items:beforePublish.content.items.map(item=>item.id===draft.id?{...item,status:'published',publishedAt:new Date().toISOString()}:item)},sha:beforePublish.sha},cookie);
+    assert.equal(published.status,200,await published.text());assert.equal(await readFile(join(dir,'built.txt'),'utf8'),'ok');
+    await writeFile(join(dir,'built.txt'),'unchanged');
+    const beforePrivateEdit=await(await call('content',null,cookie)).json();
+    const privateEdit=await call('save',{content:{...beforePrivateEdit.content,items:beforePrivateEdit.content.items.map(item=>item.id==='admin-draft'?{...item,title:'Private edit'}:item)},sha:beforePrivateEdit.sha},cookie);
+    assert.equal(privateEdit.status,200,await privateEdit.text());assert.equal(await readFile(join(dir,'built.txt'),'utf8'),'unchanged');
     const noUploads=await call('user-save',input({id:user.id,password:'',permissions:{...defaultPermissions(),uploadMedia:false}}),cookie);assert.equal(noUploads.status,200);assert.equal((await call('session',null,newCookie)).status,401);
     const relogin=await call('login',{user:'writer',password:'changed-password'}),limited=relogin.headers.get('set-cookie').split(';')[0];assert.equal((await call('upload',{mime:'image/png',base64:'eA=='},limited)).status,403);
     assert.equal((await call('save',{content:{version:1,items:[{id:'blocked',type:'article',status:'published',title:'X',description:'X',body:'Text',publishedAt:new Date().toISOString()}]},sha:(await(await call('content',null,limited)).json()).sha},limited)).status,403);

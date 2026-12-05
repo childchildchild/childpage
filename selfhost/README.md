@@ -32,6 +32,23 @@ To update the snapshot:
 Test the isolated preview with `node --test selfhost/local-preview.test.mjs`
 while the preview is stopped.
 
+## Loading and saving performance
+
+The login page loads `admin/login.js`; the admin application is imported only
+after a valid session or successful login. Editor helpers load on first editor
+open, image cropping on first crop, the calendar on first visit, and statistics
+only when the statistics page is opened. Failed or superseded section loads do
+not reopen a section after navigation. The homepage, search, catalogue and
+stories share `content-data.js`; the obsolete `articles-data.js` is no longer
+loaded or generated.
+
+Saves retain content, revisions and activity immediately, but rebuild public
+pages only when published material changes. Drafts, trash and future schedules
+do not trigger a rebuild. Publishing, unpublishing, publication schedules becoming
+due, public ordering changes and public slug changes still rebuild; failed public
+builds retain the existing rollback behavior. Tests:
+`node --test content/public-build.test.mjs content/lazy-workspace.test.mjs selfhost/users.test.mjs selfhost/local-preview.test.mjs`.
+
 ## Image optimization
 
 `python optimize-images.py` audits local JPG/PNG assets and referenced uploads;

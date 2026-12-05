@@ -1,24 +1,13 @@
-import { initUI, syncSelects, ask } from './ui.js?v=20261205-space1';
+import { initUI, initEditorToolbar, syncSelects, ask } from './ui.js?v=20261205-performance1';
 import { syncWorkspaceSummary, createSelectionBox } from './workspace-ui.js?v=20261204-chart4';
-import { createEditorHistory } from './editor-history.js?v=20261202-editor-tools1';
-import { renderStoryPreview } from './story-preview.js?v=20261202-no-focus-kicker1';
 import { textPalette } from '../text-palette.js?v=20261202-expanded-palette1';
-import { initEmojiPicker } from './emoji-picker.js?v=20261202-expanded-emoji1';
-import { initPhotoCarousel } from '../article-carousel.js?v=20261127-2';
-import { cropImage } from './crop.js?v=20261203-zoom-control1';
 import {prepareImageUpload} from './image-upload.js?v=20261205-webp1';
 import { createCarouselSelection } from './carousel-selection.js?v=20261203-carousel-drag1';
 import { normalizeTags } from '../content-tags.js?v=20261127-1';
 import { slugify } from '../content-slugs.js?v=20261129-1';
 import { createTagInput } from './tag-input.js?v=20261127-3';
-import { firstVideoFrame, videoCoverFrames, validateStoryVideoDuration } from './video-frame.js?v=20261203-story15s1';
-import { initVideoPlayer } from '../video-player.js?v=20261130-clean-seek1';
-import { initCartoonEditor } from './cartoon-editor.js?v=20261202-admin-ux1';
-import { renderCartoonPage } from '../cartoon-page.js?v=20261201-cartoon-back1';
-import { initPlaylistPlayer } from '../playlist-player.js?v=20261201-cartoon-current-hidden1';
 import { formatAdminDate, scheduleInput, scheduleDate, duplicateMaterial, bulkMaterials } from './material-actions.js?v=20261203-simple-pins1';
-import {initPublicationWorkspace} from './publication-workspace.js?v=20261205-calendar-hint1';
-import {initActivityView} from './activity-view.js?v=20261205-actor-name1';
+import {lazyWorkspace} from './lazy-workspace.js?v=20261205-performance1';
 import {summarizeInteractions, interactionStatsCard} from './interaction-stats.js?v=20261203-interactions2';
 import {findReferences} from './material-references.js';
 import {allowed,canEdit} from './access.js?v=20261205-users1';
@@ -49,7 +38,32 @@ bubbleCrop.innerHTML = '<i class="ph-bold ph-circle-dashed" aria-hidden="true"><
 bubbleTools.append(bubblePreview, bubbleCrop);
 document.querySelector('.image-controls').append(bubbleTools);
 const articleEditor = $('#article-editor');
-const carouselSelection=createCarouselSelection($('#carousel-dialog'),{imageSource,notice});
+let carouselSelection, editorHistory, cartoonEditor;
+let renderStoryPreview, initPhotoCarousel, initVideoPlayer, renderCartoonPage, initPlaylistPlayer;
+let firstVideoFrame, videoCoverFrames, validateStoryVideoDuration, editorRuntime;
+async function cropImage(...args) { const module = await import('./crop.js?v=20261203-zoom-control1'); return module.cropImage(...args); }
+function ensureEditorRuntime() {
+  return editorRuntime ||= Promise.all([
+    import('./editor-history.js?v=20261202-editor-tools1'),
+    import('./story-preview.js?v=20261202-no-focus-kicker1'),
+    import('./emoji-picker.js?v=20261202-expanded-emoji1'),
+    import('../article-carousel.js?v=20261127-2'),
+    import('./video-frame.js?v=20261203-story15s1'),
+    import('../video-player.js?v=20261130-clean-seek1'),
+    import('./cartoon-editor.js?v=20261202-admin-ux1'),
+    import('../cartoon-page.js?v=20261201-cartoon-back1'),
+    import('../playlist-player.js?v=20261201-cartoon-current-hidden1'),
+    initEditorToolbar(),
+  ]).then(([history,story,emoji,carousel,frames,video,cartoon,page,playlist]) => {
+    ({renderStoryPreview} = story); ({initPhotoCarousel} = carousel); ({initVideoPlayer} = video);
+    ({renderCartoonPage} = page); ({initPlaylistPlayer} = playlist);
+    ({firstVideoFrame,videoCoverFrames,validateStoryVideoDuration} = frames);
+    editorHistory = setupEditorHistory(history.createEditorHistory);
+    cartoonEditor = setupCartoonEditor(cartoon.initCartoonEditor);
+    carouselSelection = createCarouselSelection($('#carousel-dialog'),{imageSource,notice});
+    emoji.initEmojiPicker($('#rich-insert-emoji'), $('#emoji-picker'), insertEmoji);
+  }).catch(error => { editorRuntime = null; throw error; });
+}
 let richImageTarget=null, richCarouselTarget=null;
 const tagsControl = createTagInput($('#tags-field'));
 const trashLifetime = 7 * 24 * 60 * 60 * 1000;
@@ -164,16 +178,16 @@ async function autoSaveDraft() {
     }
   }
 }
-const editorHistory = createEditorHistory(articleEditor, $('#rich-undo'), $('#rich-redo'), {
+function setupEditorHistory(createEditorHistory) { return createEditorHistory(articleEditor, $('#rich-undo'), $('#rich-redo'), {
   isBusy: () => mutationBusy,
   onRestore: () => { savedEditorRange = null; updateRichBlockControls(); rememberEditorSelection(); updatePreview(); },
-});
+}); }
 let releaseMutation = null;
 let previewTimer = 0;
 let previewCardObserver;
 let previewRevision = 0;
 let mediaOperation = 0;
-const cartoonEditor = initCartoonEditor($('#cartoon-editor'), {
+function setupCartoonEditor(initCartoonEditor) { return initCartoonEditor($('#cartoon-editor'), {
   onChange: () => schedulePreview(),
   isBusy: () => mutationBusy,
   uploadCover: file => uploadImageFile(file),
@@ -190,7 +204,7 @@ const cartoonEditor = initCartoonEditor($('#cartoon-editor'), {
       return result;
     } finally {URL.revokeObjectURL(local);}
   },
-});
+}); }
 let listScrollY = 0;
 let loadingContent = false;
 const filterTitles = { all: 'Все материалы', article: 'Статьи', story: 'Сторис', video: 'Видео', playlist: 'Плейлисты', cartoon: 'Мультфильмы', audio: 'Аудио', game: 'Игры', trash: 'Корзина', calendar:'Календарь публикаций', analytics:'Статистика', activity:'Журнал действий',users:'Пользователи',profile:'Мой профиль' };
@@ -254,7 +268,7 @@ function endMutation() {
   releaseMutation?.();
   releaseMutation = null;
   mutationBusy = false;
-  cartoonEditor.refreshBusy();
+  cartoonEditor?.refreshBusy();
   $('#crop-cover').disabled = !contentForm.elements.image.value.trim();
   updateBulkState();
   updateSaveState();
@@ -1312,6 +1326,7 @@ async function openEditor(id = '', type = 'article', force = false, revision = n
   if(!id&&!may('createMaterials'))return notice('Нет права добавлять материалы.',true);
   if (!id && type === 'game') return;
   if (!force && !(await allowNavigation())) return;
+  try { await ensureEditorRuntime(); } catch { notice('Не удалось загрузить редактор. Повторите открытие материала.', true); return; }
   releaseEditorAccess();accountsWorkspace.hide();
   previewedRevision = null;
   revisionBar.hidden = true;
@@ -2016,7 +2031,6 @@ $('#rich-color').addEventListener('change', event => {
   updatePreview();
 });
 $('#rich-insert-link').addEventListener('mousedown', event => event.preventDefault());
-initEmojiPicker($('#rich-insert-emoji'), $('#emoji-picker'), insertEmoji);
 $('#rich-insert-link').addEventListener('click', async () => {
   restoreEditorSelection();
   if (!window.getSelection()?.toString()) { notice('Сначала выделите текст для ссылки.', true); return; }
@@ -2083,8 +2097,13 @@ for (const id of ['media-dialog', 'carousel-dialog']) {
   });
 }
 
-const publicationWorkspace=initPublicationWorkspace({getContent:()=>content,openEditor,request,persist:persistContent,begin:beginMutation,end:endMutation,notice,canManage:item=>may('publishMaterials')&&editable(item)});
-const activityView=initActivityView({request});
+const publicationWorkspace=lazyWorkspace({root:$('#publication-view'),views:['calendar','analytics'],onError:()=>notice('Не удалось загрузить раздел. Повторите открытие.',true),load:async()=>{
+  const {initPublicationWorkspace}=await import('./publication-workspace.js?v=20261205-performance1');
+  return initPublicationWorkspace({getContent:()=>content,openEditor,request,persist:persistContent,begin:beginMutation,end:endMutation,notice,canManage:item=>may('publishMaterials')&&editable(item)});
+}});
+const activityView=lazyWorkspace({root:$('#activity-view'),views:['activity'],onError:()=>notice('Не удалось загрузить журнал. Повторите открытие.',true),load:async()=>{
+  const {initActivityView}=await import('./activity-view.js?v=20261205-actor-name1');return initActivityView({request});
+}});
 const accountsWorkspace=initAccounts({request,getAccount:()=>currentAccount,notice});
 window.addEventListener('popstate',()=>{
   if(editorOpen())return;

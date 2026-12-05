@@ -1,4 +1,3 @@
-import {createStatisticsPage} from './statistics-page.js?v=20261205-space1';
 import {scheduleInput, scheduleDate} from './material-actions.js?v=20261203-simple-pins1';
 
 const dayKey = date => date.toISOString().slice(0,10);
@@ -9,6 +8,7 @@ export function initPublicationWorkspace({getContent, openEditor, request, persi
   const root = document.querySelector('#publication-view');
   let mode = 'month', anchor = today();
   let statisticsPage=null;
+  let statisticsRevision=0,currentView='';
   const button = (text, action, className = 'secondary action-button') => {
     const node = document.createElement('button'); node.type='button'; node.className=className; node.textContent=text; node.addEventListener('click',action); return node;
   };
@@ -83,15 +83,22 @@ export function initPublicationWorkspace({getContent, openEditor, request, persi
     scroll.append(grid);root.append(toolbar,title,hint,scroll);
     if(!total){const empty=document.createElement('p');empty.className='empty-list';empty.textContent='На этот период публикаций нет.';root.append(empty);}
   }
-  function statistics() {
+  async function statistics() {
     if(statisticsPage){statisticsPage.refresh();return;}
-    statisticsPage=createStatisticsPage({request,getContent,openEditor});
-    root.replaceChildren(statisticsPage.element);statisticsPage.mount();
+    const revision=++statisticsRevision;root.setAttribute('aria-busy','true');
+    try {
+      const {createStatisticsPage}=await import('./statistics-page.js?v=20261205-performance1');
+      if(revision!==statisticsRevision||currentView!=='analytics')return;
+      statisticsPage=createStatisticsPage({request,getContent,openEditor});
+      root.replaceChildren(statisticsPage.element);statisticsPage.mount();
+    } catch(error) {if(revision===statisticsRevision)notice('Не удалось загрузить статистику. Повторите открытие.',true);}
+    finally {if(revision===statisticsRevision)root.removeAttribute('aria-busy');}
   }
   return {render(view){
+    currentView=view;
     root.hidden=!['calendar','analytics'].includes(view);
     if(view==='analytics'){statistics();return;}
-    statisticsPage?.destroy();statisticsPage=null;
+    statisticsRevision++;root.removeAttribute('aria-busy');statisticsPage?.destroy();statisticsPage=null;
     if(view==='calendar')calendar();
-  },hide(){statisticsPage?.destroy();statisticsPage=null;root.hidden=true;}};
+  },hide(){currentView='';statisticsRevision++;root.removeAttribute('aria-busy');statisticsPage?.destroy();statisticsPage=null;root.hidden=true;}};
 }

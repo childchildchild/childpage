@@ -1,4 +1,4 @@
-const CACHE_NAME = 'childpage-shell-20261205-webp1';
+const CACHE_NAME = 'childpage-shell-20261205-performance1';
 const SHELL = [
   './',
   'catalog',
@@ -62,7 +62,6 @@ const SHELL = [
   'card-badges.css',
   'content-data.js',
   'content-slugs.js',
-  'articles-data.js',
   'stories.css',
   'stories.js',
   'preferences.css',

@@ -90,7 +90,7 @@ for (const item of publicItems.filter(item => item.type === 'story')) {
 const cards = publicItems.filter(item => item.status === 'published' && item.type !== 'story').sort((a, b) => Number(Boolean(b.pinOrder)) - Number(Boolean(a.pinOrder)) || Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
 const jsonScript = (name, value) => `window.${name} = ${JSON.stringify(value, null, 2).replace(/</g, '\\u003c')};\n`;
 await writeFile(join(dist, 'content-data.js'), jsonScript('siteContent', publicItems));
-await writeFile(join(dist, 'articles-data.js'), jsonScript('siteArticles', cards));
+await unlink(join(dist, 'articles-data.js')).catch(error => { if (error.code !== 'ENOENT') throw error; });
 
 const inline = text => escape(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 function renderBody(markdown) {
