@@ -112,7 +112,6 @@ function persistSearchHistory() {
   } catch { /* Keep in-memory history available when storage is blocked. */ }
 }
 function openSearchResult(item) {
-  flushSearchAnalytics();
   searchHistory = [item.id, ...searchHistory.filter(id => id !== item.id)].slice(0, searchHistoryLimit);
   persistSearchHistory();
   closeSearch();
