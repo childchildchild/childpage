@@ -1,7 +1,7 @@
 import {analyticsMetrics,summarizeMaterials} from './analytics-summary.js?v=20261204-common-period1';
 import {collectAnswers} from './statistics-answers.js?v=20261204-review1';
 import {safeCount} from './statistics-utils.js?v=20261204-review2';
-import {column} from './statistics-xlsx.js?v=20261205-report2';
+import {column} from './statistics-xlsx.js?v=20261206-report-fill';
 const metricNames={views:'Просмотры',videoStarts:'Запуски видео',storyClicks:'Переходы из сторис'};
 const typeNames={article:'Статья',story:'Сторис',video:'Видео',cartoon:'Мультфильм',playlist:'Плейлист',audio:'Аудио',game:'Игра'};
 const categoryNames={for_all:'Интересно всем',cartoons:'Мультики',games:'Игры',tales:'Сказки на ночь',creativity:'Творчество',help_ideas:'Полезные советы',techno:'Технологии',space:'Космос',history_russia:'История России',music:'Музыка',animals:'Животные',logic:'Логика',medicine:'Медицина'};

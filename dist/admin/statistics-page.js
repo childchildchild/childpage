@@ -1,5 +1,5 @@
 import {createAnalyticsChart} from './analytics-chart.js?v=20261205-performance1';
-import {createSiteReports} from './site-analytics-reports.js?v=20261205-report2';
+import {createSiteReports} from './site-analytics-reports.js?v=20261206-report-fill';
 import {analyticsMetrics,summarizeMaterials} from './analytics-summary.js?v=20261204-common-period1';
 import {comparisonText,readChartSettings} from './analytics-chart-details.js?v=20261205-space1';
 import {collectAnswers} from './statistics-answers.js?v=20261204-review1';
@@ -37,7 +37,7 @@ export function createStatisticsPage({request,getContent,openEditor}){
     try{
       // Take one consistent snapshot; search data is deliberately excluded.
       const snapshot=structuredClone({data:{days:data.days||{},devices:data.devices||{}},items,range:exportRange,settings:chart.getSettings(),demonstration,createdAt:new Date().toISOString()});
-      await new Promise(resolve=>setTimeout(resolve,0));const {downloadStatistics}=await import('./statistics-export.js?v=20261205-report2');if(disposed)return;await downloadStatistics(snapshot);
+      await new Promise(resolve=>setTimeout(resolve,0));const {downloadStatistics}=await import('./statistics-export.js?v=20261206-report-fill');if(disposed)return;await downloadStatistics(snapshot);
     }catch(failure){if(!disposed){errorText.textContent='Не удалось сформировать Excel. Попробуйте скачать статистику ещё раз.';error.hidden=false;}}
     finally{exporting=false;if(!disposed){exportButton.textContent='Скачать статистику';exportButton.removeAttribute('aria-busy');updateExport();}}
   }

@@ -54,6 +54,21 @@ test('all material rows are exported, with no 50-row pagination limit',()=>{
   const rows=Object.fromEntries(Array.from({length:2000},(_,i)=>[`id${i}`,{views:i+1}])),book=build({data:{days:{'2026-11-02':rows}},items:[],settings:{group:'month'}}),sheet=book.sheets[2];
   assert.equal(sheet.tables[0].endRow,2005);assert.equal(sheet.rows.get(2006)[4].value,2001000);assert.equal(book.sheets[1].charts[0].categories.length,1);
 });
+test('table fills use explicit matching foreground and background colors on every sheet',async()=>{
+  const colors=await palette(),files=unzip(await createXlsx(build().sheets,{palette:colors,createdAt}));
+  const styles=files.get('xl/styles.xml'),differential=styles.match(/<dxfs[^>]*>(.*?)<\/dxfs>/)[1];
+  // Excel table styles can use bgColor for a solid differential fill. Indexed 64
+  // resolves to a system color and made alternate rows black in Excel.
+  assert.doesNotMatch(styles,/<bgColor indexed=/);
+  for(const tone of ['accent','surface']){
+    const rgb='FF'+colors[tone].slice(1).toUpperCase();
+    assert.ok(differential.includes(`<fgColor rgb="${rgb}"/><bgColor rgb="${rgb}"/>`));
+  }
+  const tables=[...files].filter(([name])=>/^xl\/tables\/table\d+\.xml$/.test(name));
+  assert.ok(tables.length>=4);
+  for(const [,table]of tables)assert.match(table,/<tableStyleInfo name="StatisticsStyle"/);
+});
+
 test('native XLSX parts, numeric dates, formulas, charts and safe text',async()=>{
   const book=build(),bytes=await createXlsx(book.sheets,{palette:await palette(),createdAt}),files=unzip(bytes),all=[...files.values()].join('\n');
   assert.equal(files.get('xl/workbook.xml').match(/<sheet /g).length,5);assert.equal([...files.keys()].filter(name=>/^xl\/charts\/chart\d+\.xml$/.test(name)).length,9);
