@@ -16,21 +16,18 @@
   <link rel="stylesheet" href="rich-editor-improvements.css?v=20261127-2">
   <link rel="stylesheet" href="../action-buttons.css">
   <link rel="stylesheet" href="admin-theme.css?v=20261202-no-focus-kicker1">
-  <link rel="stylesheet" href="admin-workspace.css?v=20261203-interactions2">
+  <link rel="stylesheet" href="admin-workspace.css?v=20261205-login-planet1">
   <link rel="stylesheet" href="schedule-calendar.css?v=20261203-custom-calendar1">
   <link rel="stylesheet" href="publication-workspace.css?v=20261204-excel1">
   <link rel="stylesheet" href="activity-view.css?v=20261203-rich-changes1">
   <link rel="stylesheet" href="accounts.css?v=20261205-profile-layout3">
-  <script src="admin.js?v=20261205-activity-actor1" type="module"></script>
+  <script src="admin.js?v=20261205-calendar-hint1" type="module"></script>
 </head>
 <body><!-- page-loader:body --><div class="site-loader" role="status" aria-label="Загрузка страницы"><span class="site-loader-ring" aria-hidden="true"></span></div><!-- /page-loader:body --><div id="admin-loading" class="admin-loading" role="status">Загружаю панель…</div>
   <div id="notice" role="status" aria-live="polite"></div>
   <main id="login-view" class="login-view" hidden>
     <div class="login-card">
       <span class="brand-mark" aria-hidden="true"><i class="ph-bold ph-globe-hemisphere-west"></i></span>
-      <p class="eyebrow">Детская страница</p>
-      <h1>Вход в панель</h1>
-      <p class="muted">Добавляйте материалы, готовьте черновики и публикуйте их на сайте.</p>
       <form id="login-form">
         <label>Логин<input name="user" autocomplete="username" required></label>
         <label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>
@@ -142,7 +139,7 @@
             <input name="mediaUrl" type="hidden"><div class="story-video-field" data-for="audio"><span class="field-label">Файл аудио</span><label class="upload-label">Загрузить MP3 до 100 МБ<input id="material-audio-upload" type="file" accept="audio/mpeg,.mp3"></label></div><small id="material-media-status" data-for="video audio"></small>
             <label data-for="game">Ссылка на игру<input name="gameUrl" type="url" placeholder="https://.../game"><small>Игра запускается сразу по этому адресу.</small></label>
             </section>
-            <details id="editor-schedule" class="editor-options"><summary><span class="schedule-heading"><i class="ph-bold ph-calendar-blank" aria-hidden="true"></i>Расписание</span><span id="schedule-summary" class="editor-summary-value"></span><i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><div class="editor-options-content"><div class="schedule-fields two-cols"><label>Дата и время публикации<input name="scheduledAt" type="datetime-local"></label><label data-for="story">Снять сторис с сайта<input name="unpublishAt" type="datetime-local"><small>Необязательно. Сторис останется в черновиках.</small></label></div><small class="schedule-note"><i class="ph-bold ph-clock" aria-hidden="true"></i><span>Московское время · МСК<br>Расписание работает и при закрытой админке.</span></small><div class="schedule-actions"><button id="schedule-publish" type="button" class="secondary action-button">Запланировать публикацию</button><button id="cancel-schedule" type="button" class="text-button action-button" hidden>Отменить расписание</button></div></div></details>
+            <details id="editor-schedule" class="editor-options"><summary><span class="schedule-heading"><i class="ph-bold ph-calendar-blank" aria-hidden="true"></i>Расписание</span><span id="schedule-summary" class="editor-summary-value"></span><i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary><div class="editor-options-content"><div class="schedule-fields two-cols"><label>Дата и время публикации<input name="scheduledAt" type="datetime-local"></label><label data-for="story">Снять сторис с сайта<input name="unpublishAt" type="datetime-local"><small>Необязательно. Сторис останется в черновиках.</small></label></div><small class="schedule-note"><i class="ph-bold ph-clock" aria-hidden="true"></i><span>МСК<br>Расписание работает и при закрытой админке.</span></small><div class="schedule-actions"><button id="schedule-publish" type="button" class="secondary action-button">Запланировать публикацию</button><button id="cancel-schedule" type="button" class="text-button action-button" hidden>Отменить расписание</button></div></div></details>
           </form>
           <aside class="preview-column"><div class="preview-heading"><span>Предпросмотр</span><button id="expand-preview" class="secondary action-button" type="button" aria-label="Увеличить предпросмотр" title="Увеличить предпросмотр"></button></div><div class="preview-card"><div class="preview-switch" role="group" aria-label="Вид предпросмотра"><button type="button" data-preview-view="card" class="active">Карточка</button><button type="button" data-preview-view="page">Страница</button></div><iframe id="site-preview" title="Интерактивный предпросмотр карточки и страницы" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe></div></aside>
         </div>

@@ -65,6 +65,8 @@
 #type-dialog .type-option-copy small { font-size: var(--font-size-small); }
 .brand-mark { width: var(--space-12); height: var(--space-12); min-width: 0; border-radius: 0; background: transparent; color: var(--color-accent); }
 .brand-mark>i { font-size: var(--font-size-title); }
+.login-card .brand-mark { width:var(--control-height-large); height:var(--control-height-large); margin:0 auto var(--space-10); }
+.login-card .brand-mark>i { font-size:var(--control-height-large); }
 .list-controls { display: flex; gap: var(--space-3); margin-bottom: var(--space-5); min-width: 0; }
 .list-controls .search-label { min-width: 0; }
 .top-actions #new-item[hidden] { display: inline-flex !important; visibility: hidden; pointer-events: none; }

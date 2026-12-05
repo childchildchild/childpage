@@ -1,5 +1,14 @@
 import {isDeepStrictEqual} from 'node:util';
 
+export const activityLogLimit = 10_000;
+
+export function boundedActivityLog(raw, entries = []) {
+  const lines = raw.split(/\r?\n/).filter(line => line.trim());
+  lines.push(...entries.map(entry => JSON.stringify(entry)));
+  const retained = lines.slice(-activityLogLimit);
+  return retained.length ? retained.join('\n') + '\n' : '';
+}
+
 const fieldNames = {
   type:'Тип материала', status:'Состояние', pinOrder:'Закрепление', title:'Название', description:'Описание',
   category:'Раздел', ages:'Возраст', tags:'Темы', image:'Обложка', bubbleImage:'Кружок сторис', imageAlt:'Описание обложки',

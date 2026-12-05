@@ -51,10 +51,12 @@ test('HTTP routes enforce permissions and invalidate real signed cookies',async(
     // Run the real save/auth handlers in isolation. Only the unrelated public build is stubbed.
     for(const file of ['selfhost/server.mjs','selfhost/users.mjs','selfhost/upload-cleanup.mjs','api/admin.js','dist/admin/access.js','dist/admin/material-references.js',...['material-lifecycle','analytics','site-analytics','activity-log','game-url','playlists','cartoons','rich-content','text-palette','tags','slugs'].map(name=>`content/${name}.mjs`)]){const target=join(dir,file);await mkdir(dirname(target),{recursive:true});await copyFile(new URL('../'+file,import.meta.url),target);}
     await writeFile(join(dir,'package.json'),JSON.stringify({type:'module'}));await writeFile(join(dir,'build.mjs'),`import {writeFile} from 'node:fs/promises';await writeFile(new URL('./built.txt',import.meta.url),'ok');`);
+    await writeFile(join(dir,'activity.jsonl'),Array.from({length:10003},(_,index)=>JSON.stringify({actor:'admin',kind:'changed',materialId:'old',title:`Old action ${index}`,at:'2026-12-01T10:00:00Z'})).join('\n')+'\n');
     await writeFile(join(dir,'content.json'),JSON.stringify({version:1,items:[]}));server=spawn(process.execPath,[join(dir,'selfhost/server.mjs')],{cwd:dir,env:{...process.env,...env,ADMIN_SESSION_SECRET:'isolated-test-session-secret',KIDSPAGE_DATA_DIR:dir,PORT:String(port),SCHEDULE_INTERVAL_MS:'600000'},stdio:['ignore','ignore','pipe'],windowsHide:true});server.stderr.resume();
     for(let i=0;i<60;i++){try{await fetch(`${base}?action=capabilities`);break;}catch{await new Promise(resolve=>setTimeout(resolve,100));}}
     const call=(action,body,cookie)=>fetch(`${base}?action=${action}`,{method:body?'POST':'GET',headers:{...(cookie?{Cookie:cookie}:{}),...(body?{'Content-Type':'application/json',Origin:`http://127.0.0.1:${port}`}:{})},body:body?JSON.stringify(body):undefined});
     const login=await call('login',{user:'admin',password:env.ADMIN_PASSWORD_ONE});assert.equal(login.status,200);const cookie=login.headers.get('set-cookie').split(';')[0];assert.equal((await login.json()).account.owner,true);
+    const startupLog=(await readFile(join(dir,'activity.jsonl'),'utf8')).trim().split('\n');assert.equal(startupLog.length,10000);assert.equal(JSON.parse(startupLog[0]).title,'Old action 3');
     const create=await call('user-save',input(),cookie);assert.equal(create.status,200);const user=(await create.json()).account;assert.equal(user.password,undefined);
     const signed=await call('login',{user:'writer',password:'writer-password'});const writerCookie=signed.headers.get('set-cookie').split(';')[0];
     for(const action of ['users','analytics','activity'])assert.equal((await call(action,null,writerCookie)).status,403,action);
@@ -67,6 +69,7 @@ test('HTTP routes enforce permissions and invalidate real signed cookies',async(
     const attack=await call('save',{content:{...live.content,items:live.content.items.map(item=>item.id==='admin-draft'?{...item,title:'Hacked'}:item)},sha:live.sha},newCookie);assert.equal(attack.status,403);
     const ownEdit=await call('save',{content:{...live.content,items:live.content.items.map(item=>item.id==='own-draft'?{...item,title:'Own edit'}:item)},sha:live.sha},newCookie);assert.equal(ownEdit.status,200,await ownEdit.clone().text());
     const activityFile=join(dir,'activity.jsonl'),rawActivity=await readFile(activityFile,'utf8');
+    assert.equal(rawActivity.trim().split('\n').length,10000);
     await writeFile(activityFile,rawActivity+JSON.stringify({actor:'writer',kind:'changed',materialId:'own-draft',title:'Legacy action',at:new Date().toISOString()})+'\n');
     assert.equal((await call('profile',{name:'New nickname',avatar:'cat'},newCookie)).status,200);
     const activity=await(await call('activity',null,cookie)).json();

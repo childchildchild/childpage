@@ -1,7 +1,25 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {materialActions} from './activity-log.mjs';
+import {materialActions,activityLogLimit,boundedActivityLog} from './activity-log.mjs';
 import {activityActorLabel} from '../dist/admin/activity-view.js';
+
+test('caps the journal at 10000 entries and drops the oldest when a batch is added', () => {
+  const old = Array.from({length:activityLogLimit}, (_, id) => JSON.stringify({id})).join('\n') + '\n';
+  assert.equal(boundedActivityLog(old), old);
+  const rows = boundedActivityLog(old, [{id:activityLogLimit}, {id:activityLogLimit+1}]).trim().split('\n').map(line=>JSON.parse(line));
+  assert.equal(rows.length, 10000);
+  assert.equal(rows[0].id, 2);
+  assert.equal(rows.at(-1).id, 10001);
+});
+
+test('trims an existing oversized journal and handles an empty or new journal', () => {
+  const old = Array.from({length:activityLogLimit+7}, (_, id) => JSON.stringify({id})).join('\r\n') + '\r\n';
+  const rows = boundedActivityLog(old).trim().split('\n').map(line=>JSON.parse(line));
+  assert.equal(rows.length, 10000);
+  assert.equal(rows[0].id, 7);
+  assert.equal(boundedActivityLog(''), '');
+  assert.equal(boundedActivityLog('', [{actor:'editor',title:'New action'}]), '{"actor":"editor","title":"New action"}\n');
+});
 
 test('formats nick and login with middle dots and tolerates legacy and system entries', () => {
   assert.equal(activityActorLabel({actorName:'Сосиска',actor:'editor'}), 'Сосиска · editor');

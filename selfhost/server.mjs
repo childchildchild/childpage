@@ -1,6 +1,6 @@
 import {createServer} from 'node:http';
 import {createHash, createHmac, randomUUID, timingSafeEqual} from 'node:crypto';
-import {readFile, writeFile, appendFile, mkdir, rename, unlink} from 'node:fs/promises';
+import {readFile, writeFile, mkdir, rename, unlink} from 'node:fs/promises';
 import {join, dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFile} from 'node:child_process';
@@ -9,7 +9,7 @@ import {fetchImage, validImageBytes, validate, assertNoNewGames} from '../api/ad
 import {applySchedule, updateRevisions} from '../content/material-lifecycle.mjs';
 import {recordEvent, interactionResults} from '../content/analytics.mjs';
 import {recordSiteEvent} from '../content/site-analytics.mjs';
-import {materialActions} from '../content/activity-log.mjs';
+import {materialActions,boundedActivityLog} from '../content/activity-log.mjs';
 import {findReferences} from '../dist/admin/material-references.js';
 import {createUserStore,publicAccount} from './users.mjs';
 import {allowed,canEdit} from '../dist/admin/access.js';
@@ -130,6 +130,11 @@ async function readRevisions() {
   try { return JSON.parse(await readFile(historyFile, 'utf8')); }
   catch (error) { if (error.code === 'ENOENT') return {}; throw error; }
 }
+async function retainActivity(entries = []) {
+  const raw = await readFile(activityFile, 'utf8').catch(error => { if (error.code === 'ENOENT') return ''; throw error; });
+  const bounded = boundedActivityLog(raw, entries);
+  if (bounded !== raw) await atomicWrite(activityFile, bounded);
+}
 async function persist(updated, previous, actor = 'Система', options = {}) {
   const history = await readRevisions();
   const revisions = updateRevisions(await validate(previous.content), updated, history);
@@ -145,7 +150,7 @@ async function persist(updated, previous, actor = 'Система', options = {}
     throw error;
   }
   const entries = materialActions(previous.content, updated, actor, new Date().toISOString(), options);
-  if (entries.length) await appendFile(activityFile, entries.map(entry => JSON.stringify(entry) + '\n').join(''), {mode:0o600});
+  if (entries.length) await retainActivity(entries);
   // Content, revisions and the public build must succeed before deleting bytes.
   // This executes under saveQueue, so another save cannot interleave with cleanup.
   try {
@@ -322,6 +327,6 @@ createServer((req,res) => {
   handler(req,res).catch(error => { console.error(error); if (!res.headersSent) json(res,500,{error:'Ошибка сервера.'}); });
 }).listen(port, '127.0.0.1', () => {
   console.log(`Admin API listening on 127.0.0.1:${port}`);
-  runSchedule().catch(error => console.error('schedule', error));
+  locked(() => retainActivity()).then(() => runSchedule()).catch(error => console.error('startup', error));
 });
 setInterval(() => runSchedule().catch(error => console.error('schedule', error)), Math.max(1000, Number(process.env.SCHEDULE_INTERVAL_MS) || 15_000)).unref();

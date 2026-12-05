@@ -47,7 +47,7 @@ export function initPublicationWorkspace({getContent, openEditor, request, persi
     const endDate=mode==='week'?new Date(start.getTime()+6*86400000):new Date(Date.UTC(anchor.getUTCFullYear(),anchor.getUTCMonth()+1,0));
     if(mode==='month')endDate.setUTCDate(endDate.getUTCDate()+(7-endDate.getUTCDay())%7);
     const title=document.createElement('h2'); title.className='publication-title'; title.textContent=mode==='week'?`${dateLabel(start)} — ${dateLabel(endDate)}, ${endDate.getUTCFullYear()}`:new Intl.DateTimeFormat('ru-RU',{timeZone:'UTC',month:'long',year:'numeric'}).format(anchor);
-    const hint=document.createElement('p');hint.className='muted publication-hint';hint.textContent='Время по Москве. Нажмите на публикацию для редактирования или перетащите её на другой день.';
+    const hint=document.createElement('p');hint.className='muted publication-hint';hint.textContent='Нажмите на публикацию для редактирования или перетащите её на другой день.';
     const scroll=document.createElement('div');scroll.className='publication-scroll';
     const grid=document.createElement('div');grid.className='publication-grid';grid.dataset.mode=mode;
     for(const name of ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']){const header=document.createElement('strong');header.textContent=name;grid.append(header);}
