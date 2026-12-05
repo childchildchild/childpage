@@ -1,4 +1,4 @@
-const CACHE_NAME = 'childpage-shell-20261203-pinned-first1';
+const CACHE_NAME = 'childpage-shell-20261205-space1';
 const SHELL = [
   './',
   'catalog',
@@ -85,6 +85,7 @@ const SHELL = [
   'assets/optimized/creativity.webp',
   'assets/optimized/help_ideas.webp',
   'assets/optimized/techno.webp',
+  'assets/optimized/space.webp',
   'assets/optimized/history_russia.webp',
   'assets/optimized/music.webp',
   'assets/optimized/logic.webp',

@@ -1,4 +1,4 @@
-import { initUI, syncSelects, ask } from './ui.js?v=20261204-chart4';
+import { initUI, syncSelects, ask } from './ui.js?v=20261205-space1';
 import { syncWorkspaceSummary, createSelectionBox } from './workspace-ui.js?v=20261204-chart4';
 import { createEditorHistory } from './editor-history.js?v=20261202-editor-tools1';
 import { renderStoryPreview } from './story-preview.js?v=20261202-no-focus-kicker1';
@@ -16,10 +16,12 @@ import { initCartoonEditor } from './cartoon-editor.js?v=20261202-admin-ux1';
 import { renderCartoonPage } from '../cartoon-page.js?v=20261201-cartoon-back1';
 import { initPlaylistPlayer } from '../playlist-player.js?v=20261201-cartoon-current-hidden1';
 import { formatAdminDate, scheduleInput, scheduleDate, duplicateMaterial, bulkMaterials } from './material-actions.js?v=20261203-simple-pins1';
-import {initPublicationWorkspace} from './publication-workspace.js?v=20261204-excel1';
+import {initPublicationWorkspace} from './publication-workspace.js?v=20261205-space1';
 import {initActivityView} from './activity-view.js?v=20261203-rich-changes1';
 import {summarizeInteractions, interactionStatsCard} from './interaction-stats.js?v=20261203-interactions2';
 import {findReferences} from './material-references.js';
+import {allowed,canEdit} from './access.js?v=20261205-users1';
+import {initAccounts,avatarIcon} from './accounts.js?v=20261205-users1';
 
 const apiUrl = '/api/admin';
 const $ = selector => document.querySelector(selector);
@@ -53,6 +55,32 @@ const trashLifetime = 7 * 24 * 60 * 60 * 1000;
 const richColors = new Set(textPalette.map(color => color.value));
 $('#rich-color').replaceChildren(...textPalette.map(color => new Option(color.label, color.value)));
 let content = { version: 1, items: [] };
+let currentAccount=null,materialOwners={},editorReadOnly=false,permissionControls=[];
+const navPermissions={analytics:'viewStatistics',activity:'viewActivity',users:'manageUsers'};
+const may=key=>allowed(currentAccount,key);
+const editable=item=>canEdit(currentAccount,materialOwners,item);
+const writable=item=>editable(item)&&(!['published','scheduled'].includes(item?.status)||may('publishMaterials'));
+function acceptIdentity(result){
+  if(result.account)currentAccount=result.account;if(result.owners)materialOwners=result.owners;
+  if(!currentAccount)return;
+  $('#signed-user').textContent=currentAccount.name;$('#my-profile').title=`Мой профиль: ${currentAccount.name} (${currentAccount.login})`;$('#profile-avatar').replaceChildren(avatarIcon(currentAccount.avatar));
+  for(const [view,permission]of Object.entries(navPermissions))$(`[data-filter=${view}]`).hidden=!may(permission);
+  if(navPermissions[typeFilter]&&!may(navPermissions[typeFilter]))typeFilter='all';
+  if(!mutationBusy)applyEditorAccess();
+}
+function releaseEditorAccess(){for(const [control,disabled]of permissionControls)if(control.isConnected)control.disabled=disabled;permissionControls=[];articleEditor.contentEditable='true';editorReadOnly=false;}
+function applyEditorAccess(){
+  if(!editorOpen()||mutationBusy)return;releaseEditorAccess();const item=content.items.find(item=>item.id===currentId);editorReadOnly=!writable(item);
+  if(editorReadOnly){permissionControls=[...contentForm.querySelectorAll('input,textarea,select,button')].map(control=>[control,control.disabled]);for(const [control]of permissionControls)control.disabled=true;articleEditor.contentEditable='false';}
+  let note=$('#account-readonly');if(!note){note=document.createElement('p');note.id='account-readonly';note.className='account-readonly';note.setAttribute('role','status');contentForm.before(note);}note.hidden=!editorReadOnly;note.textContent=editable(item)?'Только просмотр. Для изменения опубликованного или запланированного материала нужно право публикации.':'Только просмотр. У вас нет права редактировать этот материал.';
+  $('#publish').hidden=editorReadOnly||!may('publishMaterials');$('#schedule-publish').hidden=editorReadOnly||!may('publishMaterials')||item?.status==='published';$('#cancel-schedule').hidden=!may('publishMaterials')||item?.status!=='scheduled';$('#editor-schedule').hidden=!may('publishMaterials')||item?.status==='published'&&item?.type!=='story';
+  $('#delete-item').hidden=!item||!editable(item)||!may('deleteMaterials');$('#delete-item').disabled=mutationBusy;
+  $('#unpublish').hidden=editorReadOnly||!may('publishMaterials')||item?.status!=='published';$('#duplicate-item').hidden=!item||item.type==='game'||!may('createMaterials');$('#duplicate-item').disabled=mutationBusy;
+  if(editorReadOnly)$('#save-draft').hidden=true;
+  for(const input of contentForm.querySelectorAll('input[type=file]')){input.disabled=editorReadOnly||!may('uploadMedia');const label=input.closest('.upload-label');if(label)label.hidden=!may('uploadMedia');}
+  if(!may('uploadMedia')){$('#crop-cover').hidden=true;$('#crop-story-bubble').hidden=true;}else{$('#crop-cover').hidden=false;$('#crop-story-bubble').hidden=contentForm.elements.type.value!=='story';}
+  if(!may('viewStatistics'))$('#interaction-stats').hidden=true;
+}
 let editorAnalytics={days:{}};
 let sha = '';
 let currentId = '';
@@ -66,9 +94,9 @@ const draftBackupPrefix = 'kidspage-article-draft-v1:';
 let pendingDraftId = '';
 let autoSaveTimer = 0;
 let autoSaveRequest = null;
-const draftBackupKey = id => `${draftBackupPrefix}${id || 'new'}`;
+const draftBackupKey = id => `${draftBackupPrefix}${currentAccount?.id||'anonymous'}:${id || 'new'}`;
 function saveDraftBackup() {
-  if (!editorOpen() || contentForm.elements.type.value !== 'article') return;
+  if (!editorOpen() || editorReadOnly || contentForm.elements.type.value !== 'article') return;
   try {
     localStorage.setItem(draftBackupKey(currentId), JSON.stringify({item:readForm('draft'), at:Date.now()}));
   } catch { $('#editor-save-state').textContent = 'Не удалось сохранить копию в браузере'; }
@@ -85,6 +113,7 @@ function recoverDraftBackup(id, item) {
   return item;
 }
 function scheduleDraftAutoSave() {
+  if(editorReadOnly||!writable(content.items.find(item=>item.id===currentId)))return;
   if (!editorOpen() || contentForm.elements.type.value !== 'article') return;
   saveDraftBackup();
   clearTimeout(autoSaveTimer);
@@ -92,6 +121,7 @@ function scheduleDraftAutoSave() {
   autoSaveTimer = setTimeout(autoSaveDraft, 1500);
 }
 async function autoSaveDraft() {
+  if(editorReadOnly||!writable(content.items.find(item=>item.id===currentId)))return;
   if (autoSaveRequest || mutationBusy || !editorOpen() || contentForm.elements.type.value !== 'article' || coverUploadPromise || richUploads.size) return;
   if (!editorHasChanges()) return;
   const sourceId = currentId;
@@ -101,6 +131,7 @@ async function autoSaveDraft() {
   const index = updated.items.findIndex(record => record.id === item.id);
   if (index < 0) updated.items.push(item); else updated.items[index] = item;
   $('#editor-save-state').textContent = 'Сохраняю черновик…';
+  let retryAutoSave=true;
   autoSaveRequest = request('save',{content:updated,sha,mode:'autosave'});
   try {
     const result = await autoSaveRequest;
@@ -114,8 +145,10 @@ async function autoSaveDraft() {
       $('#duplicate-item').hidden = false;
       updateSaveState();
       renderList();
+      applyEditorAccess();
     }
-  } catch {
+  } catch(error) {
+    if([401,403].includes(error.status)){retryAutoSave=false;$('#editor-save-state').textContent=error.message;return;}
     $('#editor-save-state').textContent = 'Сохранено в этом браузере · нет связи';
     if (editorOpen() && pendingDraftId === item.id) {
       clearTimeout(autoSaveTimer);
@@ -124,7 +157,7 @@ async function autoSaveDraft() {
   }
   finally {
     autoSaveRequest = null;
-    if (editorOpen() && currentId === item.id && editorHasChanges()) {
+    if (retryAutoSave && editorOpen() && currentId === item.id && editorHasChanges()) {
       clearTimeout(autoSaveTimer);
       autoSaveTimer = setTimeout(autoSaveDraft, 5000);
     }
@@ -159,7 +192,7 @@ const cartoonEditor = initCartoonEditor($('#cartoon-editor'), {
 });
 let listScrollY = 0;
 let loadingContent = false;
-const filterTitles = { all: 'Все материалы', article: 'Статьи', story: 'Сторис', video: 'Видео', playlist: 'Плейлисты', cartoon: 'Мультфильмы', audio: 'Аудио', game: 'Игры', trash: 'Корзина', calendar:'Календарь публикаций', analytics:'Статистика', activity:'Журнал действий' };
+const filterTitles = { all: 'Все материалы', article: 'Статьи', story: 'Сторис', video: 'Видео', playlist: 'Плейлисты', cartoon: 'Мультфильмы', audio: 'Аудио', game: 'Игры', trash: 'Корзина', calendar:'Календарь публикаций', analytics:'Статистика', activity:'Журнал действий',users:'Пользователи',profile:'Мой профиль' };
 
 function editorOpen() { return !$('#app-view').hidden && !$('#editor-view').hidden; }
 function editorSnapshot() {
@@ -170,7 +203,7 @@ function editorSnapshot() {
   return JSON.stringify(item);
 }
 function editorHasChanges() {
-  return editorOpen() && Boolean(savedEditorSnapshot) && (editorSnapshot() !== savedEditorSnapshot || Boolean(pendingCoverUrl) || Boolean(coverUploadPromise) || Boolean(storyVideoUploadPromise) || richUploads.size > 0);
+  return editorOpen() && !editorReadOnly && Boolean(savedEditorSnapshot) && (editorSnapshot() !== savedEditorSnapshot || Boolean(pendingCoverUrl) || Boolean(coverUploadPromise) || Boolean(storyVideoUploadPromise) || richUploads.size > 0);
 }
 function updateSaveState() {
   const state = $('#editor-save-state');
@@ -224,6 +257,7 @@ function endMutation() {
   $('#crop-cover').disabled = !contentForm.elements.image.value.trim();
   updateBulkState();
   updateSaveState();
+  applyEditorAccess();
 }
 async function showList(force = false, keepNotice = false) {
   if (!force && !(await allowNavigation())) return;
@@ -304,6 +338,7 @@ async function request(action, body, params = {}) {
       const error = new Error(message); error.status = response.status; throw error;
     }
     if (!result || typeof result !== 'object') throw new Error('Сервер прислал непонятный ответ. Повторите попытку.');
+    if(['session','login','content','save','password','profile'].includes(action)||action==='user-save'&&result.account?.id===currentAccount?.id)acceptIdentity(result);
     return result;
   } catch (error) {
     if (error.name === 'AbortError') throw new Error('Сервер не ответил вовремя. Проверьте соединение и повторите попытку; правки остались в форме.');
@@ -738,7 +773,7 @@ function renderEditorInteractionStats() {
   const section=$('#interaction-stats'),list=$('#interaction-stats-list');
   const item=readForm('draft');
   const entries=item.type==='article'?summarizeInteractions(editorAnalytics,[item]):[];
-  section.hidden=!entries.length;list.replaceChildren(...entries.map(entry=>interactionStatsCard(entry)));
+  section.hidden=!may('viewStatistics')||!entries.length;list.replaceChildren(...entries.map(entry=>interactionStatsCard(entry)));
 }
 $('#refresh-interaction-stats').addEventListener('click',async()=>{
   const id=currentId;
@@ -746,6 +781,7 @@ $('#refresh-interaction-stats').addEventListener('click',async()=>{
   catch(error){notice(error.message,true);}
 });
 function renderList() {
+  if(navPermissions[typeFilter]&&!may(navPermissions[typeFilter]))typeFilter='all';
   $('#view-title').textContent = filterTitles[typeFilter];
   const list = $('#items-list');
   list.replaceChildren();
@@ -765,13 +801,13 @@ function renderList() {
   $('#stat-all').textContent=matching.length;
   for(const state of ['published','draft','scheduled'])$(`#stat-${state}`).textContent=matching.filter(item=>item.status===state).length;
   const addLabels={article:'Добавить статью',story:'Добавить сторис',video:'Добавить видео',cartoon:'Добавить мультфильм',playlist:'Добавить плейлист',audio:'Добавить аудио'};
-  $('#new-item').hidden=inTrash || typeFilter==='game';
+  $('#new-item').hidden=inTrash || typeFilter==='game'||!may('createMaterials');
   const addLabel=addLabels[typeFilter] || 'Добавить';
   if($('#new-item').textContent.trim()!==addLabel)$('#new-item').textContent=addLabel;
   const sorted = [...items].sort((a, b) => inTrash
     ? Date.parse(b.deletedAt) - Date.parse(a.deletedAt)
     : Number(Boolean(b.pinOrder)) - Number(Boolean(a.pinOrder)) || (a.status === 'published' ? 0 : 1) - (b.status === 'published' ? 0 : 1) || Date.parse(b.publishedAt || b.updatedAt || 0) - Date.parse(a.publishedAt || a.updatedAt || 0));
-  visibleItemIds = inTrash ? [] : sorted.map(item => item.id);
+  visibleItemIds = inTrash ? [] : sorted.filter(editable).map(item => item.id);
   for (const id of selectedItems) if (!visibleItemIds.includes(id)) selectedItems.delete(id);
   $('#toggle-selection').hidden = !visibleItemIds.length;
   const pinnedCount = inTrash ? 0 : sorted.filter(item => item.pinOrder).length;
@@ -810,9 +846,11 @@ function renderList() {
       const restore = document.createElement('button');
       restore.type = 'button'; restore.className = 'secondary action-button'; restore.textContent = 'Восстановить';
       restore.addEventListener('click', () => restoreItem(item.id));
+      restore.hidden=!editable(item)||!may('deleteMaterials')||['published','scheduled'].includes(item.previousStatus)&&!may('publishMaterials');
       const destroy = document.createElement('button');
       destroy.type = 'button'; destroy.className = 'danger-text action-button'; destroy.textContent = 'Удалить навсегда';
       destroy.addEventListener('click', () => deletePermanently(item.id));
+      destroy.hidden=!editable(item)||!may('deleteMaterials');
       actions.append(restore, destroy);
       entry.append(row, actions);
       list.append(entry);
@@ -844,6 +882,7 @@ function renderList() {
     const selection = document.createElement('label'); selection.className = 'item-selection';
     const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = selectedItems.has(item.id); checkbox.dataset.selectId = item.id;
     checkbox.setAttribute('aria-label', `Выбрать: ${item.title || 'Без названия'}`);
+    checkbox.disabled=!editable(item);
     checkbox.addEventListener('click', event => selectItem(item.id,event,checkbox.checked));
     selection.append(createSelectionBox(checkbox)); entry.append(selection, row); list.append(entry);
   }
@@ -852,7 +891,7 @@ function renderList() {
   $('#empty-list').textContent = hasFilters ? 'По этим условиям ничего не найдено. Попробуйте другой запрос или сбросьте фильтры.'
     : inTrash ? 'Корзина пуста.' : 'В этом разделе пока нет материалов. Можно добавить первый.';
   const emptyIcon=document.createElement('i');emptyIcon.className=`ph-bold ph-${inTrash?'trash':hasFilters?'magnifying-glass':'files'}`;emptyIcon.setAttribute('aria-hidden','true');$('#empty-list').prepend(emptyIcon);
-  if(!hasFilters&&!inTrash&&typeFilter!=='game'){const add=document.createElement('button');add.type='button';add.className='primary action-button';add.textContent=addLabel;add.addEventListener('click',()=>$('#new-item').click());$('#empty-list').append(add);}
+  if(!hasFilters&&!inTrash&&typeFilter!=='game'&&may('createMaterials')){const add=document.createElement('button');add.type='button';add.className='primary action-button';add.textContent=addLabel;add.addEventListener('click',()=>$('#new-item').click());$('#empty-list').append(add);}
   $('#clear-filters').hidden = !hasFilters;
   document.querySelectorAll('.side-nav button').forEach(button => {
     button.classList.toggle('active', button.dataset.filter === typeFilter);
@@ -864,12 +903,13 @@ function renderList() {
   navCount('#count-all',content.items.filter(item => item.status !== 'trashed').length);
   navCount('#count-trash',content.items.filter(item => item.status === 'trashed').length);
   updateBulkState();
-  const special=['calendar','analytics','activity'].includes(typeFilter);
+  const special=['calendar','analytics','activity','users','profile'].includes(typeFilter);
   $('#list-view').hidden=special || editorOpen();
-  if(!editorOpen()){publicationWorkspace.render(typeFilter);activityView.render(typeFilter);}
+  if(!editorOpen()){publicationWorkspace.render(typeFilter);activityView.render(typeFilter);accountsWorkspace.render(typeFilter);}
   if(special)$('#new-item').hidden=true;
 }
 function selectItem(id, event, checked=!selectedItems.has(id)) {
+  if(!visibleItemIds.includes(id))return;
   const from=visibleItemIds.indexOf(selectionAnchor),to=visibleItemIds.indexOf(id);
   const ids=event.shiftKey&&from>=0&&to>=0?visibleItemIds.slice(Math.min(from,to),Math.max(from,to)+1):[id];
   for(const itemId of ids){if(checked)selectedItems.add(itemId);else selectedItems.delete(itemId);}
@@ -898,8 +938,11 @@ function updateBulkState() {
   $('#bulk-pin').hidden = !selected.some(item => !item.pinOrder);
   $('#bulk-unpin').hidden = !selected.some(item => item.pinOrder);
   for(const id of ['bulk-pin','bulk-unpin'])$(`#${id}`).disabled=mutationBusy || !count;
+  for(const id of ['bulk-publish','bulk-unpublish','bulk-pin','bulk-unpin'])$(`#${id}`).hidden=$(`#${id}`).hidden||!may('publishMaterials');
+  $('#bulk-trash').hidden=!may('deleteMaterials');
 }
 async function runBulk(action) {
+  if(!may(action==='trash'?'deleteMaterials':'publishMaterials'))return notice('Нет права на это действие.',true);
   if (mutationBusy || !selectedItems.size) return false;
   const ids = [...selectedItems];
   const publish=action==='publish';
@@ -1265,8 +1308,10 @@ function updatePreview() {
   else imagePreview.textContent = item.type === 'story' ? 'Добавить фото или видео' : 'Добавить обложку';
 }
 async function openEditor(id = '', type = 'article', force = false, revision = null) {
+  if(!id&&!may('createMaterials'))return notice('Нет права добавлять материалы.',true);
   if (!id && type === 'game') return;
   if (!force && !(await allowNavigation())) return;
+  releaseEditorAccess();accountsWorkspace.hide();
   previewedRevision = null;
   revisionBar.hidden = true;
   contentForm.inert = false;
@@ -1280,7 +1325,7 @@ async function openEditor(id = '', type = 'article', force = false, revision = n
   previewMode = force ? previewMode : 'card';
   const liveItem = content.items.find(record => record.id === id) || { type, status: 'draft', ages: [] };
   const sourceItem = revision ? { ...revision, id, slug: liveItem.slug, status: liveItem.status, publishedAt: liveItem.publishedAt, scheduledAt: liveItem.scheduledAt, unpublishAt: liveItem.unpublishAt } : liveItem;
-  const item = revision ? sourceItem : recoverDraftBackup(id, sourceItem);
+  const item = revision||!writable(id?sourceItem:null) ? sourceItem : recoverDraftBackup(id, sourceItem);
   pendingDraftId = id || item.id || `item-${crypto.randomUUID()}`;
   contentForm.reset();
   for (const key of ['type', 'category', 'title', 'description', 'image', 'bubbleImage', 'imageAlt', 'label', 'cardType', 'cardStatus', 'body', 'mediaUrl', 'gameUrl', 'linkedId']) {
@@ -1334,10 +1379,11 @@ async function openEditor(id = '', type = 'article', force = false, revision = n
   updateSaveState();
   editorAnalytics={days:{}};
   renderEditorInteractionStats();
-  if(id && item.type==='article' && item.bodyBlocks?.some(block=>['poll','quiz'].includes(block.type))){
+  if(may('viewStatistics')&&id && item.type==='article' && item.bodyBlocks?.some(block=>['poll','quiz'].includes(block.type))){
     request('analytics').then(data=>{if(currentId===id && !$('#editor-view').hidden){editorAnalytics=data;renderEditorInteractionStats();}}).catch(()=>{});
   }
   if (item !== sourceItem && item.status === 'draft') scheduleDraftAutoSave();
+  applyEditorAccess();
   window.scrollTo(0, 0);
 }
 function readForm(status) {
@@ -1400,6 +1446,7 @@ function validateItem(item) {
   return null;
 }
 async function save(status) {
+  if(!writable(content.items.find(item=>item.id===currentId))||['published','scheduled'].includes(status)&&!may('publishMaterials'))return notice('Нет права сохранять материал с этим состоянием.',true);
   if (previewedRevision) return;
   clearTimeout(autoSaveTimer);
   if (autoSaveRequest) await autoSaveRequest.catch(() => {});
@@ -1777,24 +1824,27 @@ $('#login-form').addEventListener('submit', async event => {
   try {
     const result = await request('login', { user: form.elements.user.value, password: form.elements.password.value });
     form.elements.password.value = '';
-    $('#signed-user').textContent = result.user;
+    acceptIdentity(result);
     setView(true); await refreshContent();
   } catch (error) { notice(error.message, true); }
   finally { button.disabled = false; }
 });
 $('#logout').addEventListener('click', async () => {
+  if(autoSaveRequest)await autoSaveRequest.catch(()=>{});
   if (!(await allowNavigation()) || !beginMutation('Выхожу из панели…')) return;
-  try { await request('logout', {}); typeFilter = 'all'; listScrollY = 0; showList(true); currentId = ''; setView(false); }
+  try { await request('logout', {}); typeFilter = 'all'; listScrollY = 0; showList(true); currentId = ''; setView(false);currentAccount=null;materialOwners={}; }
   catch (error) { notice(error.message, true); }
   finally { endMutation(); }
 });
 document.querySelectorAll('.side-nav button').forEach(button => button.addEventListener('click', async () => {
+  if(navPermissions[button.dataset.filter]&&!may(navPermissions[button.dataset.filter]))return;
   if (!(await allowNavigation())) return;
   typeFilter = button.dataset.filter;
   selectionMode=false;selectedItems.clear();
   listScrollY = 0;
   showList(true);
 }));
+$('#my-profile').addEventListener('click',async()=>{if(!await allowNavigation())return;typeFilter='profile';selectedItems.clear();selectionMode=false;showList(true);});
 $('#filter-text').addEventListener('input', renderList);
 $('#filter-status').addEventListener('change', renderList);
 document.querySelectorAll('[data-status-filter]').forEach(button=>button.addEventListener('click',()=>{$('#filter-status').value=button.dataset.statusFilter;renderList();}));
@@ -2031,18 +2081,19 @@ for (const id of ['media-dialog', 'carousel-dialog']) {
   });
 }
 
-const publicationWorkspace=initPublicationWorkspace({getContent:()=>content,openEditor,request,persist:persistContent,begin:beginMutation,end:endMutation,notice});
+const publicationWorkspace=initPublicationWorkspace({getContent:()=>content,openEditor,request,persist:persistContent,begin:beginMutation,end:endMutation,notice,canManage:item=>may('publishMaterials')&&editable(item)});
 const activityView=initActivityView({request});
+const accountsWorkspace=initAccounts({request,getAccount:()=>currentAccount,notice});
 window.addEventListener('popstate',()=>{
   if(editorOpen())return;
   const statisticsRoute=new URLSearchParams(location.search).get('admin-view')==='analytics';
-  if(statisticsRoute&&typeFilter!=='analytics'){typeFilter='analytics';showList(true);}
+  if(statisticsRoute&&may('viewStatistics')&&typeFilter!=='analytics'){typeFilter='analytics';showList(true);}
   else if(!statisticsRoute&&typeFilter==='analytics'){typeFilter='all';showList(true);}
 });
 
 try {
   const session = await request('session');
-  $('#signed-user').textContent = session.user;
+  acceptIdentity(session);
   setView(true);
   await refreshContent();
 } catch (error) {

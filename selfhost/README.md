@@ -31,13 +31,26 @@ Initial deployment:
 2. Copy `content/content.json` to `/home/kidspage/site-data/content.json`.
 3. Create `admin.env` with `ADMIN_USER_ONE`, `ADMIN_PASSWORD_ONE`, and a long
    random `ADMIN_SESSION_SECRET`. Never commit this file.
+
+   On first login, the configured accounts are imported into `users.json` next to
+   the active `content.json`, outside the Git checkout on the server. Passwords
+   are stored as salted scrypt hashes. The first configured account is the
+   protected primary administrator. The optional second account keeps its
+   existing material permissions; only the primary administrator initially
+   manages users. After import, change accounts in the admin panel, not in
+   environment variables. Keep `users.json` in protected backups together with
+   content: it also stores material ownership. Existing materials initially
+   belong to the primary administrator. Old sessions require a new login after
+   this update. Password changes, permission changes and disabling an account
+   invalidate its previous sessions. Keep the bootstrap environment configured.
 4. Run `CONTENT_FILE=/home/kidspage/site-data/content.json node build.mjs`.
 5. Install `kidspage-admin.service` and `kidspage-update.{service,timer}` under
    `/etc/systemd/system/`, then enable the admin service and timer.
 6. Install `Caddyfile.domain` after the DNS A record points to the VM and ports
    80/443 are open.
 
-Tests: `npm run test:selfhost` and `node api/admin.test.mjs`.
+Tests: `npm run test:selfhost`, `node api/admin.test.mjs`, and
+`node --test selfhost/users.test.mjs`.
 
 Admin subdomain:
 

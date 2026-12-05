@@ -1,0 +1,30 @@
+.account-actions,.account-list,.account-form,.account-permissions { display:grid; gap:var(--space-7); }
+#accounts-view { display:grid; gap:var(--space-10); max-width:var(--content-width-settings); min-width:0; }
+#accounts-view[hidden] { display:none; }
+.account-actions { justify-items:start; }
+.account-form { margin:0; min-width:0; }
+.account-form h2 { margin:0; font-size:var(--font-size-title-small); }
+.account-form p { margin:0; overflow-wrap:anywhere; }
+.account-form>.action-button { justify-self:start; }
+.account-permissions,.account-avatars { margin:0; padding:0; border:0; min-width:0; }
+.account-permissions legend,.account-avatars legend { margin-bottom:var(--space-5); font-weight:var(--font-weight-medium); }
+.account-permission { display:flex; align-items:flex-start; gap:var(--space-5); min-width:0; cursor:pointer; }
+.account-copy { display:grid; gap:var(--space-1); min-width:0; text-align:left; overflow-wrap:anywhere; }
+.account-copy strong { font-size:var(--font-size-body); font-weight:var(--font-weight-medium); }
+.account-copy small { font-size:var(--font-size-small); color:var(--color-text-muted); }
+.account-avatars { display:flex; flex-wrap:wrap; gap:var(--space-3); }
+.account-avatar,.account-avatar-choice { display:grid; place-items:center; width:var(--tap-target-min); height:var(--tap-target-min); flex:none; border-radius:var(--radius-circle); }
+.account-avatar { background:var(--color-surface); color:var(--color-accent); font-size:var(--font-size-title-small); }
+.account-avatar-choice { padding:0; border:0; background:transparent; }
+.account-avatar-choice[aria-pressed=true] .account-avatar { background:var(--color-accent); color:var(--color-white); }
+.account-avatar-choice:focus-visible .account-avatar { background:var(--color-accent-soft); color:var(--color-accent); }
+.account-row { display:flex; align-items:center; gap:var(--space-5); min-width:0; padding:var(--space-5); border:0; border-radius:var(--radius-control); background:transparent; color:var(--color-text); text-align:left; }
+.account-row:hover,.account-row:focus-visible { background:var(--color-surface); }
+.account-row .account-copy { flex:1; }
+.account-row .account-copy strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sidebar-bottom .account-profile { display:flex; align-items:center; gap:var(--space-3); min-width:0; padding:0; color:var(--color-text); }
+.account-profile .account-avatar { width:var(--control-height-compact); height:var(--control-height-compact); }
+.sidebar-bottom .account-profile #signed-user { min-width:0; max-width:var(--control-height-large); }
+.account-message { color:var(--color-text-muted); }
+.account-message.danger-text { color:var(--color-danger); }
+.account-readonly { padding:var(--space-5) var(--space-7); border-radius:var(--radius-control); background:var(--color-surface); color:var(--color-text-muted); }

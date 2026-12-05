@@ -3,12 +3,12 @@ import { initRichToolbar } from './editor-toolbar.js?v=20261202-compact-toolbar1
 import { initWorkspaceUI } from './workspace-ui.js?v=20261204-chart4';
 
 const icon = name => `<i class="ph-bold ph-${name}" aria-hidden="true"></i>`;
-const icons = {all:'squares-four',article:'article',story:'circle',video:'play-circle',cartoon:'film-strip',playlist:'queue',audio:'headphones',game:'puzzle-piece',trash:'trash',calendar:'calendar-blank',analytics:'chart-bar',activity:'clock-counter-clockwise'};
+const icons = {all:'squares-four',article:'article',story:'circle',video:'play-circle',cartoon:'film-strip',playlist:'queue',audio:'headphones',game:'puzzle-piece',trash:'trash',calendar:'calendar-blank',analytics:'chart-bar',activity:'clock-counter-clockwise',users:'users'};
 const selects = new Map();
 let dynamicSelectId=0;
 const categoryImages = {
   for_all:'for_all', cartoons:'cartoons', games:'games', tales:'storytales',
-  creativity:'creativity', help_ideas:'help_ideas', techno:'techno',
+  creativity:'creativity', help_ideas:'help_ideas', techno:'techno', space:'space',
   history_russia:'history_russia', music:'music', animals:'animals', logic:'logic', medicine:'medicine',
 };
 let opened;

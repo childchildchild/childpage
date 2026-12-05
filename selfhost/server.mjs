@@ -11,12 +11,15 @@ import {recordEvent, interactionResults} from '../content/analytics.mjs';
 import {recordSiteEvent} from '../content/site-analytics.mjs';
 import {materialActions} from '../content/activity-log.mjs';
 import {findReferences} from '../dist/admin/material-references.js';
+import {createUserStore,publicAccount} from './users.mjs';
+import {allowed,canEdit} from '../dist/admin/access.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = resolve(process.env.KIDSPAGE_DATA_DIR || join(root, 'site-data'));
 const contentFile = resolve(process.env.CONTENT_FILE || join(dataDir, 'content.json'));
 const historyFile = join(dirname(contentFile), 'revisions.json');
 const activityFile = join(dirname(contentFile), 'activity.jsonl');
+const users=createUserStore(join(dirname(contentFile),'users.json'));
 const uploadDir = join(dataDir, 'assets', 'uploads');
 const port = Number(process.env.PORT || 3000);
 const cookieName = 'childpage_admin';
@@ -51,9 +54,8 @@ function sessionFrom(req) {
   if (!encoded || !signed || !equal(signed, signature(encoded))) return null;
   try {
     const session = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
-    if (session.expires < Date.now()) return null;
-    const users = [process.env.ADMIN_USER_ONE, process.env.ADMIN_USER_TWO].filter(Boolean);
-    return users.includes(session.user) ? session : null;
+    if (!Number.isFinite(session.expires)||session.expires < Date.now()||typeof session.id!=='string'||!Number.isInteger(session.revision)) return null;
+    return session;
   } catch { return null; }
 }
 function json(res, status, payload, cookie) {
@@ -68,6 +70,7 @@ function json(res, status, payload, cookie) {
 function setCookie(value, age) {
   return `${cookieName}=${value}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${age}`;
 }
+function accountCookie(user){const encoded=Buffer.from(JSON.stringify({id:user.id,revision:user.revision,expires:Date.now()+sessionAge*1000})).toString('base64url');return setCookie(`${encoded}.${signature(encoded)}`,sessionAge);}
 function sameOrigin(req) {
   if (!req.headers.origin) return true;
   try {
@@ -207,18 +210,26 @@ async function handler(req, res) {
       const ip = loginIp(req);
       if (loginBlocked(ip)) return json(res, 429, {error:'Слишком много попыток входа. Повторите через 15 минут.'});
       const input = await jsonBody(req);
-      const user = String(input.user || '');
-      const password = String(input.password || '');
-      const first = equal(user, process.env.ADMIN_USER_ONE) && equal(password, process.env.ADMIN_PASSWORD_ONE);
-      const second = Boolean(process.env.ADMIN_USER_TWO && process.env.ADMIN_PASSWORD_TWO) && equal(user, process.env.ADMIN_USER_TWO) && equal(password, process.env.ADMIN_PASSWORD_TWO);
-      if (!first && !second) { recordFailedLogin(ip); return json(res, 401, {error:'Неверный логин или пароль.'}); }
+      const user = await users.authenticate(String(input.user || ''),input.password);
+      if (!user) { recordFailedLogin(ip); return json(res, 401, {error:'Неверный логин или пароль.'}); }
       loginFailures.delete(ip);
-      const encoded = Buffer.from(JSON.stringify({user,expires:Date.now()+sessionAge*1000})).toString('base64url');
-      return json(res, 200, {user}, setCookie(`${encoded}.${signature(encoded)}`, sessionAge));
+      return json(res, 200, {user:user.login,account:publicAccount(user)},accountCookie(user));
     }
     if (action === 'logout' && req.method === 'POST') return json(res, 200, {ok:true}, setCookie('', 0));
     if (!session) return json(res, 401, {error:'Войдите в админку.'});
-    if (action === 'session' && req.method === 'GET') return json(res, 200, {user:session.user});
+    const account=await users.account(session);
+    const requirePermission=key=>{if(!allowed(account,key))throw Object.assign(new Error('У вас нет доступа к этому действию.'),{status:403});};
+    if(action==='users'&&req.method==='GET')return json(res,200,{users:await users.list(session)});
+    if(action==='user-save'&&req.method==='POST'){const user=await users.update(session,await jsonBody(req,16000));return json(res,200,{account:publicAccount(user)},user.id===account.id?accountCookie(user):undefined);}
+    if(action==='profile'&&req.method==='POST')return json(res,200,{account:await users.profile(session,await jsonBody(req,2048))});
+    if(action==='password'&&req.method==='POST'){
+      const key=`password:${account.id}`;if(loginBlocked(key))return json(res,429,{error:'Слишком много попыток. Повторите через 15 минут.'});
+      try{const user=await users.changePassword(session,await jsonBody(req,2048));loginFailures.delete(key);return json(res,200,{account:publicAccount(user)},accountCookie(user));}catch(error){if(error.status===400)recordFailedLogin(key);throw error;}
+    }
+    if (action === 'session' && req.method === 'GET') return json(res, 200, {user:account.login,account});
+    if(action==='analytics')requirePermission('viewStatistics');
+    if(action==='activity')requirePermission('viewActivity');
+    if(['upload','video-upload','audio-upload','image-source'].includes(action))requirePermission('uploadMedia');
     if (action === 'analytics' && req.method === 'GET') {
       await analyticsQueue;
       return json(res, 200, await readAnalytics());
@@ -231,7 +242,7 @@ async function handler(req, res) {
     }
     if (action === 'content' && req.method === 'GET') {
       const {content,sha} = await locked(currentContent);
-      return json(res, 200, {content,sha});
+      return json(res, 200, {content,sha,...await users.contentAccess(session,content.items)});
     }
     if (action === 'activity' && req.method === 'GET') {
       const kind = String(url.searchParams.get('kind') || '');
@@ -245,7 +256,8 @@ async function handler(req, res) {
       const id = url.searchParams.get('id');
       return json(res, 200, await locked(async () => {
         const {content} = await currentContent();
-        if (!content.items.some(item => item.id === id)) throw Object.assign(new Error('Материал не найден.'), {status:404});
+        const item=content.items.find(item => item.id === id);if(!item) throw Object.assign(new Error('Материал не найден.'), {status:404});
+        const access=await users.contentAccess(session,content.items);if(!canEdit(access.account,access.owners,item))throw Object.assign(new Error('Нет доступа к истории этого материала.'),{status:403});
         const revisions = (await readRevisions())[id];
         return {revisions:Array.isArray(revisions) ? revisions : []};
       }));
@@ -259,7 +271,7 @@ async function handler(req, res) {
         const previous = await currentContent();
         if (input.sha !== previous.sha) throw Object.assign(new Error('Материалы изменились в другой вкладке. Обновите список и повторите правку.'), {status:409});
         assertNoNewGames(updated, previous.content);
-        return persist(updated, previous, session.user, {autosave:input.mode === 'autosave'});
+        return users.saveContent(session,await validate(previous.content),updated,actor=>persist(updated,previous,actor,{autosave:input.mode === 'autosave'}));
       }));
     }
     if (action === 'upload' && req.method === 'POST') {

@@ -1,7 +1,7 @@
 const params = new URLSearchParams(location.search);
 let category = params.get('category') || 'all';
 if (category === 'comics') category = 'creativity';
-const names = { cartoons: 'Мультики', games: 'Игры', for_all: 'Интересно всем', tales: 'Сказки на ночь', medicine: 'Медицина', creativity: 'Творчество', help_ideas: 'Полезные советы', techno: 'Технологии', history_russia: 'История России', music: 'Музыка', logic: 'Логика', animals: 'Животные', more: 'Больше' };
+const names = { cartoons: 'Мультики', games: 'Игры', for_all: 'Интересно всем', tales: 'Сказки на ночь', medicine: 'Медицина', creativity: 'Творчество', help_ideas: 'Полезные советы', techno: 'Технологии', space: 'Космос', history_russia: 'История России', music: 'Музыка', logic: 'Логика', animals: 'Животные', more: 'Больше' };
 if (!Object.hasOwn(names, category)) category = 'all';
 const isCategoryPage = category !== 'all' && category !== 'more';
 
@@ -23,7 +23,7 @@ if (!isCategoryPage && age === 'all') location.replace('/');
 let selectedFormat = 'all';
 const formats = [
   ['all', 'Все форматы'], ['article', 'Статьи'], ['video', 'Видео'], ['audio', 'Аудио'], ['game', 'Игры'],
-  ...['creativity', 'help_ideas', 'techno', 'history_russia', 'music', 'logic', 'animals'].map(key => [`category:${key}`, names[key]]),
+  ...['creativity', 'help_ideas', 'techno', 'space', 'history_russia', 'music', 'logic', 'animals'].map(key => [`category:${key}`, names[key]]),
 ];
 if (!isCategoryPage && formats.some(([value]) => value === params.get('type'))) selectedFormat = params.get('type');
 function matchesFormat(item, format) {

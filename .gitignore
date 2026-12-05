@@ -12,6 +12,9 @@ node_modules/
 .env
 .env.*
 !.env.example
+site-data/
+users.json
+users.json.*.tmp
 
 # Generated public content (created by node build.mjs)
 dist/read/

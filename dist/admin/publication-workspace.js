@@ -1,11 +1,11 @@
-import {createStatisticsPage} from './statistics-page.js?v=20261204-excel1';
+import {createStatisticsPage} from './statistics-page.js?v=20261205-space1';
 import {scheduleInput, scheduleDate} from './material-actions.js?v=20261203-simple-pins1';
 
 const dayKey = date => date.toISOString().slice(0,10);
 const day = key => new Date(`${key}T00:00:00Z`);
 const today = () => day(scheduleInput(new Date().toISOString()).slice(0,10));
 const dateLabel = date => new Intl.DateTimeFormat('ru-RU',{timeZone:'UTC',day:'numeric',month:'long'}).format(date);
-export function initPublicationWorkspace({getContent, openEditor, request, persist, begin, end, notice}) {
+export function initPublicationWorkspace({getContent, openEditor, request, persist, begin, end, notice,canManage=()=>false}) {
   const root = document.querySelector('#publication-view');
   let mode = 'month', anchor = today();
   let statisticsPage=null;
@@ -22,7 +22,7 @@ export function initPublicationWorkspace({getContent, openEditor, request, persi
   };
   async function move(id, key) {
     const item = getContent().items.find(item => item.id === id && item.status === 'scheduled');
-    if(!item) return;
+    if(!item||!canManage(item)) return;
     const scheduledAt = scheduleDate(`${key}T${scheduleInput(item.scheduledAt).slice(11)}`);
     if(Date.parse(scheduledAt) <= Date.now()) return notice('Выберите будущую дату публикации.',true);
     const shift = Date.parse(scheduledAt)-Date.parse(item.scheduledAt);
@@ -71,7 +71,7 @@ export function initPublicationWorkspace({getContent, openEditor, request, persi
         const entry=button('',()=>edit(event.item),'publication-event');entry.dataset.kind=event.move?'scheduled':event.label==='Снять сторис'?'expiry':'published';
         const time=document.createElement('small');time.textContent=`${scheduleInput(event.date).slice(11)} · ${event.label}`;
         const name=document.createElement('span');name.textContent=event.item.title||'Без названия';entry.append(time,name);entry.title=`${event.label}: ${event.item.title}. Нажмите, чтобы открыть редактор.`;
-        if(event.move){entry.draggable=true;entry.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',event.item.id);e.dataTransfer.effectAllowed='move';entry.classList.add('is-dragging');});entry.addEventListener('dragend',()=>{entry.classList.remove('is-dragging');grid.querySelectorAll('.is-drop-target').forEach(cell=>cell.classList.remove('is-drop-target'));});}
+        if(event.move&&canManage(event.item)){entry.draggable=true;entry.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',event.item.id);e.dataTransfer.effectAllowed='move';entry.classList.add('is-dragging');});entry.addEventListener('dragend',()=>{entry.classList.remove('is-dragging');grid.querySelectorAll('.is-drop-target').forEach(cell=>cell.classList.remove('is-drop-target'));});}
         entries.append(entry);
       }
       cell.append(entries);

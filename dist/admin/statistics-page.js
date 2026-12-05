@@ -1,11 +1,11 @@
-import {createAnalyticsChart} from './analytics-chart.js?v=20261204-review9';
-import {createSiteReports} from './site-analytics-reports.js?v=20261204-review9';
+import {createAnalyticsChart} from './analytics-chart.js?v=20261205-space1';
+import {createSiteReports} from './site-analytics-reports.js?v=20261205-space1';
 import {analyticsMetrics,summarizeMaterials} from './analytics-summary.js?v=20261204-common-period1';
-import {comparisonText,readChartSettings} from './analytics-chart-details.js?v=20261204-review7';
+import {comparisonText,readChartSettings} from './analytics-chart-details.js?v=20261205-space1';
 import {collectAnswers} from './statistics-answers.js?v=20261204-review1';
 import {element as el,formatCount,makeTable,appendRow,listFooter,pageSize} from './statistics-utils.js?v=20261204-review2';
 import {readStatisticsState,saveStatisticsState,cleanStatisticsState} from './statistics-state.js?v=20261204-review9';
-import {mountSelects} from './ui.js?v=20261204-chart4';
+import {mountSelects} from './ui.js?v=20261205-space1';
 const labels={views:'Просмотры',videoStarts:'Запуски видео',storyClicks:'Переходы из сторис'};
 const descriptions={views:'Сколько раз открывали страницы материалов. Повторные открытия тоже учитываются.',videoStarts:'Сколько раз начинали смотреть видео. Это не число досмотров.',storyClicks:'Сколько раз переходили по ссылке из сторис к связанному материалу.'};
 const typeNames={article:'Статья',story:'Сторис',video:'Видео',cartoon:'Мультфильм',playlist:'Плейлист',audio:'Аудио',game:'Игра'};
@@ -35,7 +35,7 @@ export function createStatisticsPage({request,getContent,openEditor}){
     try{
       // Take one consistent snapshot; search data is deliberately excluded.
       const snapshot=structuredClone({data:{days:data.days||{},devices:data.devices||{}},items,range:exportRange,settings:chart.getSettings(),demonstration,createdAt:new Date().toISOString()});
-      await new Promise(resolve=>setTimeout(resolve,0));const {downloadStatistics}=await import('./statistics-export.js?v=20261204-excel1');if(disposed)return;await downloadStatistics(snapshot);
+      await new Promise(resolve=>setTimeout(resolve,0));const {downloadStatistics}=await import('./statistics-export.js?v=20261205-space1');if(disposed)return;await downloadStatistics(snapshot);
     }catch(failure){if(!disposed){errorText.textContent='Не удалось сформировать Excel. Попробуйте скачать статистику ещё раз.';error.hidden=false;}}
     finally{exporting=false;if(!disposed){exportButton.textContent='Скачать статистику';exportButton.removeAttribute('aria-busy');updateExport();}}
   }
