@@ -39,7 +39,8 @@ test('server permission checks cover every content mutation, including crafted f
 test('creation ownership is server-assigned and protected across saves',async()=>{
   const dir=await mkdtemp(join(tmpdir(),'kidspage-owner-'));try{
     const store=createUserStore(join(dir,'users.json'),env),admin=await store.authenticate('admin',env.ADMIN_PASSWORD_ONE),writer=await store.update(session(admin),input()),old={version:1,items:[{id:'legacy',status:'draft'}]},updated={version:1,items:[...old.items,{id:'new',status:'draft'}]};let calls=0;
-    const saved=await store.saveContent(session(writer),old,updated,async actor=>{calls++;assert.equal(actor,'writer');return {sha:'test',content:updated};});assert.equal(saved.owners.legacy,admin.id);assert.equal(saved.owners.new,writer.id);
+    const saved=await store.saveContent(session(writer),old,updated,async (actor,identity)=>{calls++;assert.equal(actor,'writer');assert.deepEqual(identity,{id:writer.id,name:writer.name});return {sha:'test',content:updated};});assert.equal(saved.owners.legacy,admin.id);assert.equal(saved.owners.new,writer.id);
+    const names=await store.activityNames(session(admin));assert.equal(names.writer,writer.name);assert.equal(Object.hasOwn(names,'password'),false);
     await rejects(store.saveContent(session(writer),updated,{...updated,items:updated.items.map(item=>({...item,title:'Modify all'}))},()=>calls++),403);assert.equal(calls,1);
     const edited={...updated,items:updated.items.map(item=>item.id==='new'?{...item,title:'Own edit'}:item)};await store.saveContent(session(writer),updated,edited,async()=>({content:edited}));
   }finally{await rm(dir,{recursive:true,force:true});}
@@ -48,7 +49,7 @@ test('HTTP routes enforce permissions and invalidate real signed cookies',async(
   const dir=await mkdtemp(join(tmpdir(),'kidspage-users-api-')),port=3993,base=`http://127.0.0.1:${port}/api/admin`;let server;
   try{
     // Run the real save/auth handlers in isolation. Only the unrelated public build is stubbed.
-    for(const file of ['selfhost/server.mjs','selfhost/users.mjs','api/admin.js','dist/admin/access.js','dist/admin/material-references.js',...['material-lifecycle','analytics','site-analytics','activity-log','game-url','playlists','cartoons','rich-content','text-palette','tags','slugs'].map(name=>`content/${name}.mjs`)]){const target=join(dir,file);await mkdir(dirname(target),{recursive:true});await copyFile(new URL('../'+file,import.meta.url),target);}
+    for(const file of ['selfhost/server.mjs','selfhost/users.mjs','selfhost/upload-cleanup.mjs','api/admin.js','dist/admin/access.js','dist/admin/material-references.js',...['material-lifecycle','analytics','site-analytics','activity-log','game-url','playlists','cartoons','rich-content','text-palette','tags','slugs'].map(name=>`content/${name}.mjs`)]){const target=join(dir,file);await mkdir(dirname(target),{recursive:true});await copyFile(new URL('../'+file,import.meta.url),target);}
     await writeFile(join(dir,'package.json'),JSON.stringify({type:'module'}));await writeFile(join(dir,'build.mjs'),`import {writeFile} from 'node:fs/promises';await writeFile(new URL('./built.txt',import.meta.url),'ok');`);
     await writeFile(join(dir,'content.json'),JSON.stringify({version:1,items:[]}));server=spawn(process.execPath,[join(dir,'selfhost/server.mjs')],{cwd:dir,env:{...process.env,...env,ADMIN_SESSION_SECRET:'isolated-test-session-secret',KIDSPAGE_DATA_DIR:dir,PORT:String(port),SCHEDULE_INTERVAL_MS:'600000'},stdio:['ignore','ignore','pipe'],windowsHide:true});server.stderr.resume();
     for(let i=0;i<60;i++){try{await fetch(`${base}?action=capabilities`);break;}catch{await new Promise(resolve=>setTimeout(resolve,100));}}
@@ -65,6 +66,12 @@ test('HTTP routes enforce permissions and invalidate real signed cookies',async(
     const otherSave=await call('save',{content:{version:1,items:[...live.content.items,{...draft,id:'admin-draft',title:'Admin draft'}]},sha:live.sha},cookie);assert.equal(otherSave.status,200);live=await otherSave.json();
     const attack=await call('save',{content:{...live.content,items:live.content.items.map(item=>item.id==='admin-draft'?{...item,title:'Hacked'}:item)},sha:live.sha},newCookie);assert.equal(attack.status,403);
     const ownEdit=await call('save',{content:{...live.content,items:live.content.items.map(item=>item.id==='own-draft'?{...item,title:'Own edit'}:item)},sha:live.sha},newCookie);assert.equal(ownEdit.status,200,await ownEdit.clone().text());
+    const activityFile=join(dir,'activity.jsonl'),rawActivity=await readFile(activityFile,'utf8');
+    await writeFile(activityFile,rawActivity+JSON.stringify({actor:'writer',kind:'changed',materialId:'own-draft',title:'Legacy action',at:new Date().toISOString()})+'\n');
+    assert.equal((await call('profile',{name:'New nickname',avatar:'cat'},newCookie)).status,200);
+    const activity=await(await call('activity',null,cookie)).json();
+    assert.equal(activity.entries.find(entry=>entry.title==='Legacy action').actorName,'New nickname');
+    assert.equal(activity.entries.find(entry=>entry.actorId===user.id).actorName,user.name);
     const noUploads=await call('user-save',input({id:user.id,password:'',permissions:{...defaultPermissions(),uploadMedia:false}}),cookie);assert.equal(noUploads.status,200);assert.equal((await call('session',null,newCookie)).status,401);
     const relogin=await call('login',{user:'writer',password:'changed-password'}),limited=relogin.headers.get('set-cookie').split(';')[0];assert.equal((await call('upload',{mime:'image/png',base64:'eA=='},limited)).status,403);
     assert.equal((await call('save',{content:{version:1,items:[{id:'blocked',type:'article',status:'published',title:'X',description:'X',body:'Text',publishedAt:new Date().toISOString()}]},sha:(await(await call('content',null,limited)).json()).sha},limited)).status,403);

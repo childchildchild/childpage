@@ -42,6 +42,7 @@ export function createUserStore(file,env=process.env){
     account:session=>withSession(session,(_,user)=>publicAccount(user)),
     contentAccess:(session,items)=>withSession(session,async(db,user,save)=>{let changed=false;const owner=db.users.find(user=>user.owner).id;for(const item of items)if(!Object.hasOwn(db.owners,item.id)){db.owners[item.id]=owner;changed=true;}if(changed)await save();return {account:publicAccount(user),owners:Object.fromEntries(items.map(item=>[item.id,db.owners[item.id]]))};}),
     list:session=>withSession(session,(db,user)=>{if(!allowed(user,'manageUsers'))fail('Нет доступа к пользователям.',403);return db.users.map(publicAccount);}),
+    activityNames:session=>withSession(session,(db,user)=>{if(!allowed(user,'viewActivity'))fail('Нет доступа к журналу действий.',403);return Object.fromEntries(db.users.map(account=>[account.login.toLowerCase(),account.name]));}),
     update:(session,input)=>withSession(session,async(db,actor,save)=>{
       if(!allowed(actor,'manageUsers'))fail('Нет права управлять пользователями.',403);
       validInput(input);
@@ -63,7 +64,7 @@ export function createUserStore(file,env=process.env){
       const fallback=db.users.find(user=>user.owner).id;for(const item of previous.items)if(!Object.hasOwn(db.owners,item.id))db.owners[item.id]=fallback;
       assertContentAccess(user,db.owners,previous,updated);
       for(const item of updated.items)if(!previous.items.some(old=>old.id===item.id))db.owners[item.id]=user.id;
-      await save();const result=await persist(user.login);return {...result,account:publicAccount(user),owners:Object.fromEntries(updated.items.map(item=>[item.id,db.owners[item.id]]))};
+      await save();const result=await persist(user.login,{id:user.id,name:user.name});return {...result,account:publicAccount(user),owners:Object.fromEntries(updated.items.map(item=>[item.id,db.owners[item.id]]))};
     }),
   };
 }

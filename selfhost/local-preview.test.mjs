@@ -54,6 +54,10 @@ test('local preview serves pages, authenticates, saves locally and isolates data
       body:JSON.stringify({content:live.content, sha:live.sha}),
     });
     assert.equal(saved.status, 200, await saved.text());
+    const activity = await (await fetch(base + '/api/admin?action=activity', {headers})).json();
+    const ownEntry = activity.entries.find(entry => entry.actor === 'localadmin');
+    assert.equal(ownEntry.actorName, 'localadmin');
+    assert.ok(ownEntry.actorId);
     const stored = JSON.parse(await readFile(join(preview.data, 'content.json'), 'utf8'));
     assert.ok(stored.items.some(item => item.title.endsWith(' LOCAL TEST')));
     assert.equal(await readFile(join(dataRoot, 'content.json'), 'utf8'), snapshot);

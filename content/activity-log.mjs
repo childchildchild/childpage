@@ -78,12 +78,12 @@ function materialChanges(old,item,lookup) {
     .filter(change=>change.before!==change.after);
 }
 
-export function materialActions(previous, updated, actor, at = new Date().toISOString(), {autosave = false} = {}) {
+export function materialActions(previous, updated, actor, at = new Date().toISOString(), {autosave = false, actorName, actorId} = {}) {
   const before = new Map(previous.items.map(item => [item.id, item]));
   const after = new Set(updated.items.map(item => item.id));
   const lookup=new Map([...previous.items,...updated.items].map(item=>[item.id,item.title||item.id]));
   const entries = [];
-  const add = (item, kind, changes) => entries.push({at, actor, kind, materialId:item.id, materialType:item.type, title:item.title || 'Без названия',...(changes.length?{changes}:{})});
+  const add = (item, kind, changes) => entries.push({at, actor, ...(actorName?{actorName}:{}), ...(actorId?{actorId}:{}), kind, materialId:item.id, materialType:item.type, title:item.title || 'Без названия',...(changes.length?{changes}:{})});
   for (const item of updated.items) {
     const old = before.get(item.id);
     if (!old) {

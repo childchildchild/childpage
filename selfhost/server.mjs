@@ -257,7 +257,9 @@ async function handler(req, res) {
       const offset = Math.max(0, Number.parseInt(url.searchParams.get('offset') || '0', 10) || 0);
       const raw = await readFile(activityFile, 'utf8').catch(error => { if (error.code === 'ENOENT') return ''; throw error; });
       const entries = raw.trim() ? raw.trim().split('\n').map(line => JSON.parse(line)).reverse().filter(entry => (!kind || entry.kind === kind) && (!query || entry.title.toLocaleLowerCase('ru').includes(query))) : [];
-      return json(res, 200, {entries:entries.slice(offset,offset+100),total:entries.length});
+      const names = await users.activityNames(session);
+      const page = entries.slice(offset,offset+100).map(entry => entry.actorName || !names[String(entry.actor).toLowerCase()] ? entry : {...entry, actorName:names[String(entry.actor).toLowerCase()]});
+      return json(res, 200, {entries:page,total:entries.length});
     }
     if (action === 'history' && req.method === 'GET') {
       const id = url.searchParams.get('id');
@@ -278,7 +280,7 @@ async function handler(req, res) {
         const previous = await currentContent();
         if (input.sha !== previous.sha) throw Object.assign(new Error('Материалы изменились в другой вкладке. Обновите список и повторите правку.'), {status:409});
         assertNoNewGames(updated, previous.content);
-        return users.saveContent(session,await validate(previous.content),updated,actor=>persist(updated,previous,actor,{autosave:input.mode === 'autosave'}));
+        return users.saveContent(session,await validate(previous.content),updated,(actor,identity)=>persist(updated,previous,actor,{autosave:input.mode === 'autosave',actorName:identity.name,actorId:identity.id}));
       }));
     }
     if (action === 'upload' && req.method === 'POST') {

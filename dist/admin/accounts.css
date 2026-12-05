@@ -25,11 +25,15 @@
 .sidebar-bottom .account-profile { display:flex; align-items:center; justify-content:flex-start; flex:1; gap:var(--space-3); min-width:0; padding:0; color:var(--color-text); text-align:left; }
 .sidebar-bottom #profile-avatar { display:flex; flex:none; max-width:none; overflow:visible; }
 .account-profile .account-avatar { width:var(--control-height-compact); height:var(--control-height-compact); }
-.sidebar-bottom .account-profile #signed-user { min-width:0; max-width:none; white-space:normal; overflow:visible; overflow-wrap:anywhere; }
+.sidebar-bottom .account-profile #signed-user { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; min-width:0; max-width:none; white-space:normal; overflow:hidden; overflow-wrap:anywhere; }
 .sidebar-bottom #logout { justify-content:center; flex:none; width:var(--tap-target-min); min-width:var(--tap-target-min); padding:0; }
 @media(min-width:681px) {
   .sidebar .side-nav { grid-template-columns:minmax(0,1fr); }
+  .sidebar-bottom .account-profile { margin-inline-start:calc(var(--space-3) + (var(--font-size-title-small) - var(--control-height-compact)) / 2 - var(--space-5)); }
   .sidebar-bottom #logout { margin-inline-end:calc(-1 * var(--space-5)); }
+}
+@media(max-width:680px) {
+  .sidebar-bottom { position:static; margin-top:var(--space-7); }
 }
 .account-message { color:var(--color-text-muted); }
 .account-message.danger-text { color:var(--color-danger); }

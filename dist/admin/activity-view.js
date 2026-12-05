@@ -144,6 +144,7 @@ function showRichDifference(beforeNode,afterNode,before,after,references) {
 
 const actionNames = {created:'Создал',changed:'Изменил',published:'Опубликовал',hidden:'Скрыл',deleted:'Удалил',restored:'Восстановил',scheduled:'Запланировал',pinned:'Закрепил',unpinned:'Открепил'};
 const actionIcons = {created:'plus',changed:'pencil-simple',published:'upload-simple',hidden:'eye-slash',deleted:'trash',restored:'arrow-counter-clockwise',scheduled:'calendar-blank',pinned:'push-pin',unpinned:'push-pin-slash'};
+export const activityActorLabel = entry => [entry.actorName, entry.actor].filter(Boolean).join(' · ');
 
 export function initActivityView({request}) {
   const root = document.querySelector('#activity-view');
@@ -206,13 +207,13 @@ export function initActivityView({request}) {
     const icon = document.createElement('i'); icon.className = `ph-bold ph-${actionIcons[entry.kind] || 'clock-counter-clockwise'}`; icon.setAttribute('aria-hidden','true');
     const body = document.createElement('div'); body.className = 'activity-entry-body';
     const heading = document.createElement('strong'); heading.textContent = `${actionNames[entry.kind] || 'Изменил'} · ${entry.title}`;
-    const meta = document.createElement('small'); meta.textContent = `${entry.actor} · ${formatAdminDate(entry.at)} МСК`;
+    const meta = document.createElement('small'); meta.textContent = `${activityActorLabel(entry)} · ${formatAdminDate(entry.at)} МСК`;
     body.append(heading,meta);
     if(entry.changes?.length||Object.hasOwn(entry,'beforeText')&&Object.hasOwn(entry,'afterText')){
       const inspect=document.createElement('button');inspect.type='button';inspect.className='secondary action-button activity-inspect';inspect.innerHTML='<i class="ph-bold ph-text-aa" aria-hidden="true"></i> Посмотреть изменения';
       inspect.addEventListener('click',()=>{
         dialogTitle.textContent=entry.title;
-        dialogMeta.textContent=`${entry.actor} · ${formatAdminDate(entry.at)} МСК`;
+        dialogMeta.textContent=`${activityActorLabel(entry)} · ${formatAdminDate(entry.at)} МСК`;
         showChanges(entry);
         dialog.showModal();
       });body.append(inspect);

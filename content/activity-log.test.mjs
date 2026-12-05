@@ -1,6 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {materialActions} from './activity-log.mjs';
+import {activityActorLabel} from '../dist/admin/activity-view.js';
+
+test('formats nick and login with middle dots and tolerates legacy and system entries', () => {
+  assert.equal(activityActorLabel({actorName:'Сосиска',actor:'editor'}), 'Сосиска · editor');
+  assert.equal(activityActorLabel({actor:'old-editor'}), 'old-editor');
+  assert.equal(activityActorLabel({actor:'Система'}), 'Система');
+});
+
+test('stores the actor display name and login as a historical snapshot', () => {
+  const entry = materialActions({items:[]}, {items:[{id:'one',type:'article',title:'Article',status:'draft'}]}, 'editor', '2026-12-05T10:00:00Z', {actorName:'Сосиска',actorId:'user-one'})[0];
+  assert.equal(entry.actor, 'editor');
+  assert.equal(entry.actorName, 'Сосиска');
+  assert.equal(entry.actorId, 'user-one');
+  const system = materialActions({items:[]}, {items:[{id:'one',type:'article',title:'Article',status:'draft'}]}, 'Система')[0];
+  assert.equal(system.actor, 'Система');
+  assert.equal(Object.hasOwn(system,'actorName'), false);
+});
 
 test('records material lifecycle actions with actor and original title', () => {
   const at='2026-12-03T10:00:00Z';
