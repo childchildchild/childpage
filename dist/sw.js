@@ -1,4 +1,4 @@
-const CACHE_NAME = 'childpage-shell-20261205-space1';
+const CACHE_NAME = 'childpage-shell-20261205-webp1';
 const SHELL = [
   './',
   'catalog',
@@ -95,7 +95,7 @@ const SHELL = [
   'assets/optimized/age-baby.webp',
   'assets/optimized/age-girl.webp',
   'assets/optimized/age-teens.webp',
-  'assets/flower_find.png',
+  'assets/optimized/flower_find.png.webp',
   'assets/optimized/story_hands.webp',
   'assets/optimized/story_tale.webp',
   'assets/optimized/story_stars.webp',

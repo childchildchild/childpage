@@ -32,6 +32,23 @@ To update the snapshot:
 Test the isolated preview with `node --test selfhost/local-preview.test.mjs`
 while the preview is stopped.
 
+## Image optimization
+
+`python optimize-images.py` audits local JPG/PNG assets and referenced uploads;
+`python optimize-images.py --apply` migrates them after the preview is stopped.
+It uses the installed Pillow WebP encoder, preserves PNG pixels losslessly,
+keeps dimensions of newly encoded images, and reuses existing optimized assets.
+PWA/Apple/social PNG icons, SVG, animations, WebP and AVIF remain unchanged.
+Only smaller outputs are accepted. Site references, local materials, revision
+archives and matching journal links are updated together. Originals and metadata
+are backed up under ignored `local-data/image-backups/`; the migration report is
+`.qa/image-optimization.json`. The script never connects to production.
+
+New admin JPG uploads are converted in the browser when the WebP is smaller;
+PNG is converted only if a pixel comparison confirms lossless output. GIF/APNG,
+existing WebP/AVIF, unsupported browser encoders and files without a size benefit
+retain their original format.
+
 ## Uploaded file lifecycle
 
 Successful saves delete uploads that lost their last reference in materials and

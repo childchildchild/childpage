@@ -1,6 +1,6 @@
 import {createServer, request} from 'node:http';
 import {createReadStream} from 'node:fs';
-import {access, cp, mkdir, readFile, stat, writeFile} from 'node:fs/promises';
+import {access, cp, mkdir, readFile, rm, stat, writeFile} from 'node:fs/promises';
 import {dirname, extname, join, relative, resolve, sep} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {spawn} from 'node:child_process';
@@ -34,6 +34,9 @@ export async function preparePreview({projectRoot = root, dataRoot = join(root, 
   const app = join(dataRoot, 'runtime', 'app'), data = join(dataRoot, 'runtime', 'data');
   await mkdir(data, {recursive: true});
   const importUploads = refresh || !await exists(join(data, 'content.json'));
+  // Validate the exact target before replacing the generated app on Windows.
+  if (relative(resolve(dataRoot), resolve(app)) !== join('runtime', 'app')) throw new Error('Invalid local preview app path.');
+  await rm(app, {recursive:true, force:true});
   // Use fresh code on every start, but retain local edits unless --refresh is supplied.
   for (const directory of ['dist', 'content', 'api', 'selfhost']) {
     await cp(join(projectRoot, directory), join(app, directory), {recursive: true, dereference: true,
@@ -80,7 +83,7 @@ export async function preparePreview({projectRoot = root, dataRoot = join(root, 
         return (field !== 'href' && url.pathname.startsWith('/assets/') ? url.pathname.slice(1) : url.pathname) + url.search + url.hash;
       }
       replacements.add(raw);
-      return field === 'href' ? '/' : 'assets/flower_find.png';
+      return field === 'href' ? '/' : 'assets/optimized/flower_find.png.webp';
     });
   }
   await json(join(data, 'content.json'), localize(content));
@@ -142,7 +145,7 @@ export function createPreviewServer({app, data}, backendPort) {
         req.pipe(proxy); return;
       }
       let pathname = decodeURIComponent(url.pathname);
-      if (pathname === '/__local/missing') pathname = '/assets/flower_find.png';
+      if (pathname === '/__local/missing') pathname = '/assets/optimized/flower_find.png.webp';
       const uploads = pathname.startsWith('/assets/uploads/');
       const base = uploads ? join(data, 'assets', 'uploads') : join(app, 'dist');
       let file = resolve(base, uploads ? pathname.slice('/assets/uploads/'.length) : '.' + pathname);
@@ -151,7 +154,7 @@ export function createPreviewServer({app, data}, backendPort) {
       if ((await stat(file).catch(() => null))?.isDirectory()) file = join(file, 'index.html');
       if (!await exists(file) && !extname(file)) file += '.html';
       if (!await exists(file)) {
-        if (/\.(png|jpe?g|webp|gif|avif|svg)$/i.test(pathname)) file = join(app, 'dist', 'assets', 'flower_find.png');
+        if (/\.(png|jpe?g|webp|gif|avif|svg)$/i.test(pathname)) file = join(app, 'dist', 'assets', 'optimized', 'flower_find.png.webp');
         else { res.writeHead(404); res.end('Файл отсутствует в локальной копии.'); return; }
       }
       res.setHeader('Content-Type', types[extname(file).toLowerCase()] || 'application/octet-stream');

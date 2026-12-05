@@ -234,7 +234,7 @@ function renderSearch() {
     message.className = 'search-no-results';
     const flower = document.createElement('img');
     flower.className = 'search-no-results-flower';
-    flower.src = 'assets/flower_find.png';
+    flower.src = 'assets/optimized/flower_find.png.webp';
     flower.alt = '';
     flower.setAttribute('aria-hidden', 'true');
     const title = document.createElement('h2');

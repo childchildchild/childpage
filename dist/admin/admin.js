@@ -6,6 +6,7 @@ import { textPalette } from '../text-palette.js?v=20261202-expanded-palette1';
 import { initEmojiPicker } from './emoji-picker.js?v=20261202-expanded-emoji1';
 import { initPhotoCarousel } from '../article-carousel.js?v=20261127-2';
 import { cropImage } from './crop.js?v=20261203-zoom-control1';
+import {prepareImageUpload} from './image-upload.js?v=20261205-webp1';
 import { createCarouselSelection } from './carousel-selection.js?v=20261203-carousel-drag1';
 import { normalizeTags } from '../content-tags.js?v=20261127-1';
 import { slugify } from '../content-slugs.js?v=20261129-1';
@@ -1539,6 +1540,7 @@ async function deletePermanently(id) {
 async function uploadImageFile(file, previewUrl = '') {
   const supportedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
   if (!supportedTypes.includes(file.type)) throw new Error('Поддерживаются JPG, PNG, WebP, AVIF и GIF.');
+  file = await prepareImageUpload(file);
   if (file.size > (file.type==='image/gif'?7_000_000:2_500_000)) throw new Error(file.type==='image/gif'?'GIF должен быть до 7 МБ.':'Фото должно быть до 2,5 МБ.');
   const localUrl = previewUrl || URL.createObjectURL(file);
   try {

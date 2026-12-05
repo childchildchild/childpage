@@ -40,8 +40,8 @@ test('local preview serves pages, authenticates, saves locally and isolates data
     assert.ok(Object.values(Object.values(statistics.days)[0]).some(counts => counts.views > 0));
     const missingImage = await fetch(base + '/assets/uploads/not-copied.png');
     assert.equal(missingImage.status, 200);
-    assert.equal(missingImage.headers.get('content-type'), 'image/png');
-    const range = await fetch(base + '/assets/flower_find.png', {headers:{Range:'bytes=0-7'}});
+    assert.equal(missingImage.headers.get('content-type'), 'image/webp');
+    const range = await fetch(base + '/assets/optimized/flower_find.png.webp', {headers:{Range:'bytes=0-7'}});
     assert.equal(range.status, 206);
     assert.equal((await range.arrayBuffer()).byteLength, 8);
     assert.equal((await fetch(base + '/sw.js')).status, 404);
