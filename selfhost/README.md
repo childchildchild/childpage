@@ -1,5 +1,37 @@
 # Self-hosted kidspage.ru
 
+## Local preview on Windows
+
+Requires the existing Node.js installation only. From the project directory run
+`node local-preview.mjs`. Open `http://127.0.0.1:4174/` and
+`http://127.0.0.1:4174/admin/`. Local test login: `localadmin`, password:
+`LocalPreview2026!`. Stop with Ctrl+C. Port 4173 remains available for the old
+static-only preview; use 4174 for the full site and admin API.
+
+The downloaded snapshot is in ignored `local-data/`. Copy only `content.json`,
+`revisions.json`, `activity.jsonl`, and `assets/uploads/` there. Never copy
+`admin.env`, `users.json`, keys, sessions, or production analytics. A separate
+working copy, generated site, and local accounts live in `local-data/runtime/`.
+Normal restarts retain local edits and refresh the application code. Statistics
+are artificial and reseeded on each start. The browser blocks external resources
+and workers; the API worker and its build processes cannot make outgoing network
+connections, including email or production requests. External image import is
+disabled. Missing images use the existing flower image; absent video/audio stays
+unavailable. The file lists are `local-data/missing-media.json` and
+`local-data/external-resources.json`.
+
+To update the snapshot:
+
+1. Stop the local preview with Ctrl+C.
+2. In PowerShell, run `Set-Location D:\1_site`.
+3. Set `$key="$env:USERPROFILE\.ssh\kidspage_yc_ed25519"` and `$remote="kidspage@81.26.188.206"`.
+4. Run `foreach ($file in @('content.json','revisions.json','activity.jsonl')) { scp -i $key "${remote}:/home/kidspage/site-data/$file" "local-data/$file"; if ($LASTEXITCODE -ne 0) { throw "Copy failed: $file" } }`.
+5. Run `scp -r -i $key "${remote}:/home/kidspage/site-data/assets/uploads" "local-data/assets/"`; check the exit code is zero.
+6. Run `node local-preview.mjs --refresh` to replace local material edits with the new snapshot; ordinary starts use `node local-preview.mjs`.
+
+Test the isolated preview with `node --test selfhost/local-preview.test.mjs`
+while the preview is stopped.
+
 The production VM runs Ubuntu, Caddy, and the Node admin API. Caddy serves
 `dist/` and proxies `/api/admin` to the local Node service. Content and uploads
 are kept outside the Git checkout so code updates cannot overwrite them.
