@@ -13,6 +13,7 @@ import {materialActions} from '../content/activity-log.mjs';
 import {findReferences} from '../dist/admin/material-references.js';
 import {createUserStore,publicAccount} from './users.mjs';
 import {allowed,canEdit} from '../dist/admin/access.js';
+import {releasedUploads,removeUploads} from './upload-cleanup.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = resolve(process.env.KIDSPAGE_DATA_DIR || join(root, 'site-data'));
@@ -145,6 +146,12 @@ async function persist(updated, previous, actor = 'Система', options = {}
   }
   const entries = materialActions(previous.content, updated, actor, new Date().toISOString(), options);
   if (entries.length) await appendFile(activityFile, entries.map(entry => JSON.stringify(entry) + '\n').join(''), {mode:0o600});
+  // Content, revisions and the public build must succeed before deleting bytes.
+  // This executes under saveQueue, so another save cannot interleave with cleanup.
+  try {
+    const cleanup = await removeUploads(uploadDir, releasedUploads(previous.content, history, updated, revisions));
+    if (cleanup.failed.length) console.error('upload-cleanup', cleanup.failed);
+  } catch (error) { console.error('upload-cleanup', error.message); }
   return {sha:createHash('sha1').update(bytes).digest('hex'), content:updated};
 }
 async function runSchedule() {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {copyFile, mkdir, mkdtemp, readFile, rm} from 'node:fs/promises';
+import {copyFile, lstat, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
@@ -58,6 +58,41 @@ test('local preview serves pages, authenticates, saves locally and isolates data
     assert.ok(stored.items.some(item => item.title.endsWith(' LOCAL TEST')));
     assert.equal(await readFile(join(dataRoot, 'content.json'), 'utf8'), snapshot);
     assert.equal(await readFile('dist/index.html', 'utf8'), originalIndex);
+    // Exercise physical cleanup through real authenticated saves and builds.
+    async function uploadImage() {
+      const response = await fetch(base + '/api/admin?action=upload', {
+        method:'POST', headers:{...headers, 'Content-Type':'application/json', Origin:base},
+        body:JSON.stringify({mime:'image/png', base64:Buffer.from([137,80,78,71,13,10,26,10]).toString('base64')}),
+      });
+      assert.equal(response.status, 200);
+      return (await response.json()).path;
+    }
+    async function saveItems(change, expectedStatus = 200) {
+      const state = await (await fetch(base + '/api/admin?action=content', {headers})).json();
+      state.content.items = change(state.content.items);
+      const response = await fetch(base + '/api/admin?action=save', {
+        method:'POST', headers:{...headers, 'Content-Type':'application/json', Origin:base},
+        body:JSON.stringify({content:state.content, sha:state.sha}),
+      });
+      assert.equal(response.status, expectedStatus, await response.text());
+    }
+    const photo = await uploadImage(), unattached = await uploadImage();
+    const target = {...article, id:'cleanup-target', slug:'cleanup-target', status:'draft', image:photo};
+    await saveItems(items => [...items, target]);
+    await saveItems(items => items.map(item => item.id === target.id ? {...item, image:article.image} : item));
+    assert.ok((await lstat(join(preview.data, photo))).isFile(), 'history retains replaced cover');
+    await saveItems(items => items.map(item => item.id === target.id ? {...item, status:'trashed', previousStatus:'draft', deletedAt:new Date().toISOString()} : item));
+    assert.ok((await lstat(join(preview.data, photo))).isFile(), 'trash retains history media');
+    const buildFile = join(preview.app, 'build.mjs'), buildSource = await readFile(buildFile);
+    try {
+      await writeFile(buildFile, 'throw new Error("forced local build failure");');
+      await saveItems(items => items.filter(item => item.id !== target.id), 500);
+      assert.ok((await lstat(join(preview.data, photo))).isFile(), 'failed build never deletes uploads');
+    } finally { await writeFile(buildFile, buildSource); }
+    await saveItems(items => items.filter(item => item.id !== target.id));
+    await assert.rejects(lstat(join(preview.data, photo)), {code:'ENOENT'});
+    assert.ok((await lstat(join(preview.data, unattached))).isFile(), 'unsaved editor upload survives');
+    assert.equal(await readFile(join(dataRoot, 'content.json'), 'utf8'), snapshot);
     const guard = pathToFileURL(resolve('selfhost/local-network-guard.mjs')).href;
     await promisify(execFile)(process.execPath, ['--import', guard, '--input-type=module', '-e', `
       import assert from 'node:assert/strict';

@@ -32,6 +32,29 @@ To update the snapshot:
 Test the isolated preview with `node --test selfhost/local-preview.test.mjs`
 while the preview is stopped.
 
+## Uploaded file lifecycle
+
+Successful saves delete uploads that lost their last reference in materials and
+the three retained previous versions. This covers permanently deleted articles,
+stories, covers, rich blocks, video and audio. Drafts, scheduled materials, trash,
+shared files and retained revisions protect their media. Removing an image from
+an article therefore keeps it until its last recoverable version expires. Cleanup
+runs only after the content, revisions and public build have committed; a failed
+save does not delete media. Uploads not yet attached to a saved material are not
+automatically swept, to protect editors working in another tab.
+
+The update script no longer copies old uploads from `dist/assets/uploads` on
+every deployment, which would resurrect deleted files. For a fresh installation,
+copy those legacy files to the data directory once, before starting the service.
+Local preview likewise imports uploads only on first start or explicit `--refresh`.
+
+For files orphaned before this change, generate a read-only inventory:
+`node selfhost/audit-uploads.mjs local-data`. It checks both the copied content
+and revisions and prints filenames, sizes and total bytes, without reading
+credentials or deleting files. A separate production cleanup needs review of a
+fresh inventory; the local snapshot can be outdated. The copied source snapshot
+and old files already tracked in Git are not modified by automatic cleanup.
+
 The production VM runs Ubuntu, Caddy, and the Node admin API. Caddy serves
 `dist/` and proxies `/api/admin` to the local Node service. Content and uploads
 are kept outside the Git checkout so code updates cannot overwrite them.

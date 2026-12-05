@@ -33,6 +33,7 @@ export async function preparePreview({projectRoot = root, dataRoot = join(root, 
   if (incoming.version !== 1 || !Array.isArray(incoming.items)) throw new Error('Некорректный local-data/content.json.');
   const app = join(dataRoot, 'runtime', 'app'), data = join(dataRoot, 'runtime', 'data');
   await mkdir(data, {recursive: true});
+  const importUploads = refresh || !await exists(join(data, 'content.json'));
   // Use fresh code on every start, but retain local edits unless --refresh is supplied.
   for (const directory of ['dist', 'content', 'api', 'selfhost']) {
     await cp(join(projectRoot, directory), join(app, directory), {recursive: true, dereference: true,
@@ -48,7 +49,7 @@ export async function preparePreview({projectRoot = root, dataRoot = join(root, 
       else if (name === 'revisions.json') await json(join(data, name), {});
     }
   }
-  if (await exists(join(dataRoot, 'assets', 'uploads'))) {
+  if (importUploads && await exists(join(dataRoot, 'assets', 'uploads'))) {
     await cp(join(dataRoot, 'assets', 'uploads'), join(data, 'assets', 'uploads'), {recursive: true});
   }
   const content = JSON.parse(await readFile(join(data, 'content.json'), 'utf8'));

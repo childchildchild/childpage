@@ -3,7 +3,7 @@ set -euo pipefail
 cd /home/kidspage/app
 sudo -u kidspage git fetch -q origin main
 install -d -o kidspage -g kidspage -m 755 /home/kidspage/site-data/assets/uploads
-sudo -u kidspage cp -n /home/kidspage/app/dist/assets/uploads/* /home/kidspage/site-data/assets/uploads/
+# Uploads are runtime data. Do not resurrect deleted files from the Git checkout.
 app_updated=0
 if [ "$(sudo -u kidspage git rev-parse HEAD)" != "$(sudo -u kidspage git rev-parse origin/main)" ]; then
   # Production content regenerates these tracked pages, so their local output
