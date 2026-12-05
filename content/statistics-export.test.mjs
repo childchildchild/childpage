@@ -18,9 +18,12 @@ function unzip(bytes){
 }
 async function palette(){const css=await readFile(new URL('../dist/tokens.css',import.meta.url),'utf8'),result={font:'Arial'};for(const [name,token]of Object.entries({accent:'accent',text:'text',muted:'text-muted',white:'white',surface:'surface',danger:'danger'})){let color=css.match(new RegExp(`--color-${token}:\\s*(#[a-f\\d]+)`,'i'))[1];if(color.length===4)color='#'+[...color.slice(1)].map(char=>char+char).join('');result[name]=color;}return result;}
 
-test('four complete worksheets reconcile the inclusive period without search',()=>{
-  const book=build(),[overview,materials,devices,answers]=book.sheets;
-  assert.deepEqual(book.sheets.map(sheet=>sheet.name),['Обзор','Материалы','Устройства','Ответы']);
+test('a summary and four detailed worksheets reconcile the inclusive period without search',()=>{
+  const book=build(),[summary,overview,materials,devices,answers]=book.sheets;
+  assert.deepEqual(book.sheets.map(sheet=>sheet.name),['Сводка','Динамика','Материалы','Устройства','Ответы']);
+  assert.equal(summary.rows.get(6)[0].value,12);assert.equal(summary.rows.get(6)[3].value,23);assert.equal(summary.rows.get(6)[6].value,4);
+  assert.equal(summary.rows.get(11)[0].value,2);assert.equal(summary.rows.get(11)[3].value,7);assert.equal(summary.rows.get(11)[6].value,2);
+  assert.equal(summary.hyperlinks.length,4);assert.equal(summary.freezeRows,3);
   assert.equal(overview.rows.get(6)[1].value,23);assert.equal(overview.rows.get(6)[2].value,10);assert.equal(overview.rows.get(6)[3].value,1.3);
   assert.equal(overview.rows.get(9)[1].value,7);assert.equal(overview.rows.get(10)[1].value,12);
   assert.equal(materials.rows.get(6)[0],items[0].title);assert.equal(materials.rows.get(7)[3],'Удалён');
@@ -31,19 +34,36 @@ test('four complete worksheets reconcile the inclusive period without search',()
 });
 test('empty data and unavailable comparisons stay distinct from zero',()=>{
   const empty=build({data:{},items:[]});for(const sheet of empty.sheets){assert.equal(sheet.charts.length,0);assert.equal(sheet.tables.length,0);}
-  assert.equal(empty.sheets[0].rows.get(6)[2],'Нет истории');assert.equal(empty.sheets[0].rows.get(6)[1].value,0);
-  const limited=build({data:{days:{'2026-11-03':{one:{views:10}}}}});assert.equal(limited.sheets[0].charts[0].series.length,1);
+  assert.equal(empty.sheets[1].rows.get(6)[2],'Нет истории');assert.equal(empty.sheets[1].rows.get(6)[1].value,0);
+  const limited=build({data:{days:{'2026-11-03':{one:{views:10}}}}});assert.equal(limited.sheets[1].charts[0].series.length,1);
   assert.throws(()=>build({range:{start:'2026-11-04',end:'2026-11-02'}}));assert.throws(()=>build({range:{start:'2026-02-30',end:'2026-11-02'}}));
 });
+
+test('answer details include unchosen options and a correct-option label',()=>{
+  const withZero=items.map(item=>({...item,bodyBlocks:item.bodyBlocks.map(block=>block.id==='quiz'?{...block,correctOptionId:'a',options:[...block.options,{id:'zero',text:'Вариант без ответов'}]}:block)}));
+  const answers=build({items:withZero}).sheets.find(sheet=>sheet.name==='Ответы');
+  const zero=[...answers.rows.values()].find(cells=>value(cells[0])==='Вариант без ответов');
+  assert.ok(zero);assert.equal(zero[3].value,0);assert.equal(zero[4].value,0);assert.equal(value(zero[5]),'Нет');
+});
+
+test('a zero current period still charts the available previous period',()=>{
+  const zero=build({data:{days:{'2026-10-31':{one:{views:5}},'2026-11-01':{one:{views:5}},'2026-11-02':{},'2026-11-03':{}}}});
+  const chart=zero.sheets.find(sheet=>sheet.name==='Динамика').charts[0];assert.equal(chart.series.length,2);assert.deepEqual(chart.series[0].values,[0,0]);assert.deepEqual(chart.series[1].values,[5,5]);
+});
 test('all material rows are exported, with no 50-row pagination limit',()=>{
-  const rows=Object.fromEntries(Array.from({length:2000},(_,i)=>[`id${i}`,{views:i+1}])),book=build({data:{days:{'2026-11-02':rows}},items:[],settings:{group:'month'}}),sheet=book.sheets[1];
-  assert.equal(sheet.tables[0].endRow,2005);assert.equal(sheet.rows.get(2006)[4].value,2001000);assert.equal(book.sheets[0].charts[0].categories.length,1);
+  const rows=Object.fromEntries(Array.from({length:2000},(_,i)=>[`id${i}`,{views:i+1}])),book=build({data:{days:{'2026-11-02':rows}},items:[],settings:{group:'month'}}),sheet=book.sheets[2];
+  assert.equal(sheet.tables[0].endRow,2005);assert.equal(sheet.rows.get(2006)[4].value,2001000);assert.equal(book.sheets[1].charts[0].categories.length,1);
 });
 test('native XLSX parts, numeric dates, formulas, charts and safe text',async()=>{
   const book=build(),bytes=await createXlsx(book.sheets,{palette:await palette(),createdAt}),files=unzip(bytes),all=[...files.values()].join('\n');
-  assert.equal(files.get('xl/workbook.xml').match(/<sheet /g).length,4);assert.equal([...files.keys()].filter(name=>/^xl\/charts\/chart\d+\.xml$/.test(name)).length,8);
-  assert.match(files.get('xl/worksheets/sheet2.xml'),/t="inlineStr"><is><t xml:space="preserve">=HYPERLINK/);
-  assert.match(files.get('xl/worksheets/sheet1.xml'),/<c r="A14" s="6"><v>\d+<\/v>/);
+  assert.equal(files.get('xl/workbook.xml').match(/<sheet /g).length,5);assert.equal([...files.keys()].filter(name=>/^xl\/charts\/chart\d+\.xml$/.test(name)).length,9);
+  assert.match(files.get('xl/worksheets/sheet3.xml'),/t="inlineStr"><is><t xml:space="preserve">=HYPERLINK/);
+  assert.match(files.get('xl/worksheets/sheet2.xml'),/<c r="A14" s="6"><v>\d+<\/v>/);
+  assert.match(files.get('xl/worksheets/sheet1.xml'),/orientation="portrait" fitToWidth="1" fitToHeight="1"/);
+  assert.match(files.get('xl/worksheets/sheet1.xml'),/location="&apos;Материалы&apos;!A1"/);
+  assert.match(files.get('xl/worksheets/sheet3.xml'),/xSplit="1" ySplit="5"/);
+  assert.match(files.get('xl/worksheets/sheet3.xml'),/min="9" max="9"[^>]+hidden="1"/);
+  for(const sheet of book.sheets)for(const chart of sheet.charts)assert.ok(chart.anchor.col+chart.anchor.cols<=sheet.widths.length);
   assert.doesNotMatch(all,/SEARCH_MUST_NEVER_APPEAR|TargetMode="External"|NaN|undefined|#DIV\/0!|#REF!/);
   assert.match(files.get('xl/charts/chart1.xml'),/prstDash val="dash"/);
   const dir=join(tmpdir(),'kidspage-statistics-export-qa');await mkdir(dir,{recursive:true});await writeFile(join(dir,'statistics.xlsx'),bytes);await writeFile(join(dir,'empty.xlsx'),await createXlsx(build({data:{},items:[]}).sheets,{palette:await palette(),createdAt}));console.log(`XLSX QA: ${dir}`);

@@ -37,6 +37,8 @@ test('local preview serves pages, authenticates, saves locally and isolates data
     assert.ok(live.content.items.length);
     const statistics = await (await fetch(base + '/api/admin?action=analytics', {headers})).json();
     assert.equal(Object.keys(statistics.days).length, 30);
+    assert.equal(statistics.demonstration,true);
+    assert.equal(Object.keys(Object.values(statistics.devices)[0]).length, 4);
     assert.ok(Object.values(Object.values(statistics.days)[0]).some(counts => counts.views > 0));
     const missingImage = await fetch(base + '/assets/uploads/not-copied.png');
     assert.equal(missingImage.status, 200);

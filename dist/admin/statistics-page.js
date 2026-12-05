@@ -1,11 +1,12 @@
 import {createAnalyticsChart} from './analytics-chart.js?v=20261205-performance1';
-import {createSiteReports} from './site-analytics-reports.js?v=20261205-performance1';
+import {createSiteReports} from './site-analytics-reports.js?v=20261205-report2';
 import {analyticsMetrics,summarizeMaterials} from './analytics-summary.js?v=20261204-common-period1';
 import {comparisonText,readChartSettings} from './analytics-chart-details.js?v=20261205-space1';
 import {collectAnswers} from './statistics-answers.js?v=20261204-review1';
-import {element as el,formatCount,makeTable,appendRow,listFooter,pageSize} from './statistics-utils.js?v=20261204-review2';
+import {element as el,formatCount,makeTable,appendRow,listFooter,pageSize,titleButton} from './statistics-utils.js?v=20261204-review2';
 import {readStatisticsState,saveStatisticsState,cleanStatisticsState} from './statistics-state.js?v=20261204-review9';
 import {mountSelects} from './ui.js?v=20261205-performance1';
+import {answerPieData,createStatisticsPie} from './statistics-pie.js?v=20261205-pies1';
 const labels={views:'Просмотры',videoStarts:'Запуски видео',storyClicks:'Переходы из сторис'};
 const descriptions={views:'Сколько раз открывали страницы материалов. Повторные открытия тоже учитываются.',videoStarts:'Сколько раз начинали смотреть видео. Это не число досмотров.',storyClicks:'Сколько раз переходили по ссылке из сторис к связанному материалу.'};
 const typeNames={article:'Статья',story:'Сторис',video:'Видео',cartoon:'Мультфильм',playlist:'Плейлист',audio:'Аудио',game:'Игра'};
@@ -14,6 +15,7 @@ const shift=(value,offset)=>{const date=new Date(`${value}T00:00:00Z`);date.setU
 const button=(text,action,cls='secondary action-button')=>{const node=el('button',cls,text);node.type='button';node.addEventListener('click',action);return node;};
 let serial=0;
 export function createStatisticsPage({request,getContent,openEditor}){
+  const openAnswerCharts=new Set();
   const root=el('div','statistics-page'),header=el('div','statistics-header'),filters=el('div','statistics-controls-host'),refreshButton=button('Обновить',()=>refresh()),exportButton=button('Скачать статистику',()=>exportStatistics()),actions=el('div','statistics-actions');exportButton.disabled=true;
   const status=el('p','sr-only'),error=el('div','statistics-error');status.setAttribute('role','status');error.setAttribute('role','alert');error.hidden=true;
   const retry=button('Повторить',()=>refresh()),errorText=el('p');error.append(errorText,retry);actions.append(exportButton,refreshButton);header.append(filters,actions);
@@ -35,7 +37,7 @@ export function createStatisticsPage({request,getContent,openEditor}){
     try{
       // Take one consistent snapshot; search data is deliberately excluded.
       const snapshot=structuredClone({data:{days:data.days||{},devices:data.devices||{}},items,range:exportRange,settings:chart.getSettings(),demonstration,createdAt:new Date().toISOString()});
-      await new Promise(resolve=>setTimeout(resolve,0));const {downloadStatistics}=await import('./statistics-export.js?v=20261205-space1');if(disposed)return;await downloadStatistics(snapshot);
+      await new Promise(resolve=>setTimeout(resolve,0));const {downloadStatistics}=await import('./statistics-export.js?v=20261205-report2');if(disposed)return;await downloadStatistics(snapshot);
     }catch(failure){if(!disposed){errorText.textContent='Не удалось сформировать Excel. Попробуйте скачать статистику ещё раз.';error.hidden=false;}}
     finally{exporting=false;if(!disposed){exportButton.textContent='Скачать статистику';exportButton.removeAttribute('aria-busy');updateExport();}}
   }
@@ -98,6 +100,14 @@ export function createStatisticsPage({request,getContent,openEditor}){
       const body=el('div','interaction-stat-body');if(!entry.block)body.append(el('p','analytics-note','Вопрос удалён. Число ответов сохранилось, но восстановить прежние названия вариантов нельзя.'));
       else {const options=[...entry.block.options],known=new Set(options.map(option=>option.id)),deletedVotes=Object.entries(entry.options).filter(([id])=>!known.has(id)).reduce((sum,[,value])=>sum+value,0);if(deletedVotes)options.push({text:'Удалённые варианты ответа',votes:deletedVotes});for(const option of options){const votes=option.votes??entry.options[option.id]??0,percent=entry.total?Math.min(100,votes/entry.total*100):0,row=el('div','interaction-stat-option'),track=el('span','interaction-stat-track'),fill=el('span');fill.style.width=`${percent}%`;track.append(fill);track.setAttribute('role','progressbar');track.setAttribute('aria-label',option.text);track.setAttribute('aria-valuenow',String(Math.round(percent)));track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');row.append(titleButton(option.text),el('strong','',`${formatCount(votes)} · ${percent.toLocaleString('ru-RU',{maximumFractionDigits:1})} %`),track);body.append(row);}}
       if(entry.block?.type==='quiz')body.append(el('p','interaction-stat-accuracy',`Правильных ответов: ${Math.min(100,entry.correct/entry.total*100).toLocaleString('ru-RU',{maximumFractionDigits:1})} %`));
+      const diagram=el('div','statistics-answer-diagram');diagram.id=`statistics-answer-pie-${++serial}`;diagram.hidden=!openAnswerCharts.has(entry.key);
+      const diagramButton=button(diagram.hidden?'Показать диаграмму':'Скрыть диаграмму',()=>{
+        diagram.hidden=!diagram.hidden;diagramButton.lastChild.textContent=diagram.hidden?'Показать диаграмму':'Скрыть диаграмму';diagramButton.setAttribute('aria-expanded',String(!diagram.hidden));
+        if(diagram.hidden)openAnswerCharts.delete(entry.key);else{openAnswerCharts.add(entry.key);if(!diagram.childElementCount)renderDiagram();}
+      });
+      diagramButton.prepend(el('i','ph-bold ph-chart-pie-slice'));diagramButton.firstChild.setAttribute('aria-hidden','true');diagramButton.setAttribute('aria-expanded',String(!diagram.hidden));diagramButton.setAttribute('aria-controls',diagram.id);
+      function renderDiagram(){diagram.replaceChildren(createStatisticsPie({title:'Распределение ответов',rows:answerPieData(entry),note:'Доля каждого варианта за выбранный период.',totalLabel:'Ответов'}));}
+      if(!diagram.hidden)renderDiagram();body.append(diagramButton,diagram);
       if(entry.item)body.append(button('Открыть материал',()=>openEditor(entry.materialId)));card.append(head,body);answerList.append(card);
     }
     if(rows.length)answerList.append(listFooter(state.answerPage,rows.length,page=>{answerLimit=page*pageSize;renderAnswers();remember();}));answerEmpty.hidden=rows.length>0;answerEmpty.textContent=!selected.valid?'Выберите корректный период сверху.':query?'Вопросов по этому запросу нет.':'За выбранный период нет доступных опросов и викторин с ответами.';
@@ -121,7 +131,7 @@ export function createStatisticsPage({request,getContent,openEditor}){
       const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
       if(!object(result)||['days','devices'].some(field=>result[field]!==undefined&&(!object(result[field])||Object.values(result[field]).some(rows=>!object(rows)||Object.values(rows).some(value=>!object(value))))))throw new Error('Invalid statistics response');
       const nextSignature=JSON.stringify([today(),result,getContent().items.map(item=>[item.id,item.title,item.status,item.type,item.category,item.ages,item.bodyBlocks?.filter(block=>['poll','quiz'].includes(block.type))])]);
-      demonstration=demo;if(nextSignature!==signature){build(result);signature=nextSignature;}
+      demo=demo||result.demonstration===true;demonstration=demo;if(nextSignature!==signature){build(result);signature=nextSignature;}
       const time=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit'}).format(new Date());status.className=demo?'analytics-note':'sr-only';status.textContent=demo?'Демонстрационный режим: показаны вымышленные значения для проверки интерфейса.':`Обновлено в ${time} · Москва`;
     }catch(failure){if(disposed)return;status.className='analytics-note';status.textContent=data?'Показан предыдущий результат.':'Статистика пока не загружена.';if(!data)for(const note of Object.values(loadingNotes))note.textContent='Данные недоступны. Нажмите «Повторить».';errorText.textContent=failure.status===401?'Сеанс закончился. Войдите в админку снова.':'Не удалось обновить статистику. Проверьте соединение и попробуйте ещё раз.';error.hidden=false;
     }finally{loading=null;if(!disposed){refreshButton.disabled=false;refreshButton.textContent='Обновить';retry.disabled=false;root.setAttribute('aria-busy','false');updateExport();}}})();return loading;

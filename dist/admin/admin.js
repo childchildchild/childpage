@@ -2098,7 +2098,7 @@ for (const id of ['media-dialog', 'carousel-dialog']) {
 }
 
 const publicationWorkspace=lazyWorkspace({root:$('#publication-view'),views:['calendar','analytics'],onError:()=>notice('Не удалось загрузить раздел. Повторите открытие.',true),load:async()=>{
-  const {initPublicationWorkspace}=await import('./publication-workspace.js?v=20261205-performance1');
+  const {initPublicationWorkspace}=await import('./publication-workspace.js?v=20261205-report2');
   return initPublicationWorkspace({getContent:()=>content,openEditor,request,persist:persistContent,begin:beginMutation,end:endMutation,notice,canManage:item=>may('publishMaterials')&&editable(item)});
 }});
 const activityView=lazyWorkspace({root:$('#activity-view'),views:['activity'],onError:()=>notice('Не удалось загрузить журнал. Повторите открытие.',true),load:async()=>{

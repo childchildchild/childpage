@@ -89,7 +89,7 @@ export async function preparePreview({projectRoot = root, dataRoot = join(root, 
   await json(join(data, 'content.json'), localize(content));
   await json(join(data, 'revisions.json'), localize(JSON.parse(await readFile(join(data, 'revisions.json'), 'utf8'))));
   // Always seed artificial data; production analytics is never read or imported.
-  const demo = {days: {}, devices: {}, startedAt: new Date(Date.now() - 29 * 86400000).toISOString(), siteAnalyticsStartedAt: new Date(Date.now() - 29 * 86400000).toISOString()};
+  const demo = {demonstration:true, days: {}, devices: {}, startedAt: new Date(Date.now() - 29 * 86400000).toISOString(), siteAnalyticsStartedAt: new Date(Date.now() - 29 * 86400000).toISOString()};
   for (let offset = 0; offset < 30; offset++) {
     const day = new Date(Date.now() + 10800000 - offset * 86400000).toISOString().slice(0, 10);
     demo.days[day] = Object.fromEntries(content.items.filter(item => item.status === 'published').map((item, index) => [item.id, {
@@ -97,7 +97,23 @@ export async function preparePreview({projectRoot = root, dataRoot = join(root, 
       videoStarts: ['video', 'cartoon', 'playlist', 'story'].includes(item.type) ? 3 + (index + offset) % 12 : 0,
       storyClicks: item.type === 'story' && item.linkedId ? 2 + offset % 5 : 0,
     }]));
-    demo.devices[day] = {'desktop:Windows:Chrome': {type: 'desktop', os: 'Windows', browser: 'Chrome', count: 40 + offset % 11}};
+    for (const [index,item] of content.items.entries()) {
+      const counts=demo.days[day][item.id];if(!counts)continue;
+      for (const block of item.bodyBlocks||[]) {
+        if(!['poll','quiz'].includes(block.type)||!block.options?.length)continue;
+        const total=Math.max(1,Math.floor(counts.views/3)),weights=block.options.map((option,optionIndex)=>1+(index+offset+optionIndex)%5),weightTotal=weights.reduce((sum,value)=>sum+value,0);
+        const votes=weights.map(value=>Math.floor(total*value/weightTotal));votes[0]+=total-votes.reduce((sum,value)=>sum+value,0);
+        const options=Object.fromEntries(block.options.map((option,optionIndex)=>[option.id,votes[optionIndex]]));
+        counts.interactions||={};counts.interactions[block.id]={total,correct:block.type==='quiz'?options[block.correctOptionId]||0:0,options};
+      }
+    }
+    const pageTotal=Object.values(demo.days[day]).reduce((sum,counts)=>sum+counts.views,20),mobile=Math.floor(pageTotal*.6),desktop=Math.floor(pageTotal*.3),tablet=Math.floor(pageTotal*.09);
+    demo.devices[day] = {
+      'mobile:Android:Chrome':{type:'mobile',os:'Android',browser:'Chrome',count:mobile},
+      'desktop:Windows:Chrome':{type:'desktop',os:'Windows',browser:'Chrome',count:desktop},
+      'tablet:iPadOS:Safari':{type:'tablet',os:'iPadOS',browser:'Safari',count:tablet},
+      'other:Other:Other':{type:'other',os:'Other',browser:'Other',count:pageTotal-mobile-desktop-tablet},
+    };
   }
   await json(join(data, 'analytics.json'), demo);
   await json(replacementFile, [...replacements]);

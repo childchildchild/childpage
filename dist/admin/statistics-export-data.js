@@ -1,7 +1,7 @@
 import {analyticsMetrics,summarizeMaterials} from './analytics-summary.js?v=20261204-common-period1';
 import {collectAnswers} from './statistics-answers.js?v=20261204-review1';
 import {safeCount} from './statistics-utils.js?v=20261204-review2';
-import {column} from './statistics-xlsx.js?v=20261204-excel1';
+import {column} from './statistics-xlsx.js?v=20261205-report2';
 const metricNames={views:'Просмотры',videoStarts:'Запуски видео',storyClicks:'Переходы из сторис'};
 const typeNames={article:'Статья',story:'Сторис',video:'Видео',cartoon:'Мультфильм',playlist:'Плейлист',audio:'Аудио',game:'Игра'};
 const categoryNames={for_all:'Интересно всем',cartoons:'Мультики',games:'Игры',tales:'Сказки на ночь',creativity:'Творчество',help_ideas:'Полезные советы',techno:'Технологии',space:'Космос',history_russia:'История России',music:'Музыка',animals:'Животные',logic:'Логика',medicine:'Медицина'};
@@ -48,7 +48,8 @@ export function buildStatisticsWorkbook({data,items,range,settings={},createdAt=
   const materialHeaders=['Материал','Тип','Раздел','Статус','Просмотры','Запуски видео','Переходы из сторис','Возраст','Идентификатор',...(compare?['Просмотры ранее','Запуски видео ранее','Переходы из сторис ранее']:[])];
   const materialTable=table(materials,5,materialHeaders,materialRows.map(({id,item,counts})=>[item?.title||'Материал удалён',typeNames[item?.type]||'Неизвестен',categoryNames[item?.category]||item?.category||'Не указан',item?stateNames[item.status]||'Неизвестен':'Удалён',...analyticsMetrics.map(metric=>n(counts[metric])),item?.ages?.map(age=>({'0-3':'0–3 года','4-12':'4–12 лет','13+':'От 13 лет'}[age]||age)).join(', ')||'Не указан',id,...(compare?analyticsMetrics.map(metric=>previous?n(previous.counts.get(id)?.[metric]||0):'Нет истории'):[])]));
   const materialTotals=['Всего','','','',...analyticsMetrics.map((metric,index)=>formula(materialRows.length?`SUM(${column(index+4)}${materialTable.first}:${column(index+4)}${materialTable.last})`:'0',selected.totals[metric],8))];materials.rows.set(materialTable.totalRow,materialTotals);
-  const leadingMaterials=materialRows.slice(0,10);bar(materials,'Топ-10 материалов по просмотрам',leadingMaterials.map(row=>row.item?.title||'Материал удалён'),leadingMaterials.map(row=>row.counts.views),ref('Материалы',4,6,5+leadingMaterials.length),{col:materialHeaders.length+1,row:4});
+  materials.hiddenColumns=[8];materials.freezeColumns=1;
+  const leadingMaterials=materialRows.slice(0,10);bar(materials,'Топ-10 материалов по просмотрам',leadingMaterials.map(row=>row.item?.title||'Материал удалён'),leadingMaterials.map(row=>row.counts.views),ref('Материалы',4,6,5+leadingMaterials.length),{col:0,row:materialTable.totalRow+3,cols:8});
   const devices=base('Устройства',context,[25,24,26,22,18]),deviceMap=new Map();
   for(const [key,rows]of Object.entries(data.devices||{}))if(key>=range.start&&key<=range.end)for(const row of Object.values(rows)){
     const count=safeCount(row.count);if(!count)continue;const key=JSON.stringify([row.type,row.os,row.browser]),current=deviceMap.get(key)||{...row,count:0};current.count+=count;deviceMap.set(key,current);
@@ -57,22 +58,41 @@ export function buildStatisticsWorkbook({data,items,range,settings={},createdAt=
   const deviceTable=table(devices,5,['Тип устройства','Система','Браузер','Открытий страниц','Доля'],deviceRows.map((row,index)=>[deviceNames[row.type]||'Не определено',systemName(row.os),systemName(row.browser),n(row.count),formula(`IF($D$${deviceFooter}=0,0,D${index+6}/$D$${deviceFooter})`,deviceTotal?row.count/deviceTotal:0,5)]));
   devices.rows.set(deviceTable.totalRow,['Всего','','',formula(deviceRows.length?`SUM(D6:D${deviceTable.last})`:'0',deviceTotal,8)]);
   devices.rows.set(deviceTable.totalRow+2,[{value:'Открытия страниц — не число уникальных посетителей. Система определяется по данным браузера.',style:2}]);devices.merges.push(`A${deviceTable.totalRow+2}:E${deviceTable.totalRow+2}`);devices.heights.set(deviceTable.totalRow+2,36);
-  let deviceAggregateRow=5;
+  let deviceAggregateRow=deviceTable.totalRow+5;
   for(const [field,title]of [['os','Системы'],['type','Типы устройств'],['browser','Браузеры']]){
     const groups=new Map();for(const row of deviceRows){const name=field==='type'?(deviceNames[row.type]||'Не определено'):systemName(row[field]);groups.set(name,(groups.get(name)||0)+row.count);}
     const sorted=[...groups].sort((a,b)=>b[1]-a[1]);
-    if(sorted.length){const header=deviceAggregateRow;const rows=[[{value:title,style:3},{value:'Открытий',style:3}],...sorted.map(([name,count])=>[name,n(count)])];for(let i=0;i<rows.length;i++){const existing=devices.rows.get(header+i)||[];while(existing.length<6)existing.push(null);existing[6]=rows[i][0];existing[7]=rows[i][1];devices.rows.set(header+i,existing);}bar(devices,title,sorted.map(row=>row[0]),sorted.map(row=>row[1]),ref('Устройства',7,header+1,header+sorted.length),{col:9,row:header-1});deviceAggregateRow+=21;}
+    if(sorted.length){
+      const header=deviceAggregateRow,sourceColumn={type:'A',os:'B',browser:'C'}[field];
+      devices.rows.set(header,[{value:title,style:3},{value:'Открытий',style:3},{value:'Доля',style:3}]);devices.heights.set(header,34);
+      sorted.forEach(([name,count],index)=>{const row=header+index+1;devices.rows.set(row,[name,formula(`SUMIF(${sourceColumn}$6:${sourceColumn}$${deviceTable.last},A${row},D$6:D$${deviceTable.last})`,count),formula(`IF($D$${deviceTable.totalRow}=0,0,B${row}/$D$${deviceTable.totalRow})`,deviceTotal?count/deviceTotal:0,5)]);});
+      const chartRow=header+sorted.length+2;
+      bar(devices,title,sorted.map(row=>row[0]),sorted.map(row=>row[1]),ref('Устройства',1,header+1,header+sorted.length),{col:0,row:chartRow,cols:5});deviceAggregateRow=chartRow+21;
+    }
   }
   const answers=base('Ответы',context,[42,52,25,22,16,22,18,24,24]),answerEntries=collectAnswers(selected.days,items).sort((a,b)=>b.total-a.total||a.question.localeCompare(b.question,'ru'));
   const answerTable=table(answers,5,['Материал','Вопрос','Тип','Статус','Ответов','Правильных ответов','Точность','ID материала','ID вопроса'],answerEntries.map((entry,index)=>[entry.title,entry.question,entry.block?.type==='quiz'?'Мини-викторина':entry.block?'Опрос':'Вопрос удалён',entry.item?stateNames[entry.item.status]||'Неизвестен':'Материал удалён',n(entry.total),entry.block?.type==='quiz'?n(entry.correct):entry.block?'Не применяется':'Нет данных',entry.block?.type==='quiz'?formula(`IF(E${index+6}=0,0,F${index+6}/E${index+6})`,entry.total?entry.correct/entry.total:0,5):'Не применяется',entry.materialId,entry.block?.id||JSON.parse(entry.key)[1]]));
   const answerTotal=sum(answerEntries.map(entry=>entry.total));answers.rows.set(answerTable.totalRow,['Всего','','','',formula(answerEntries.length?`SUM(E6:E${answerTable.last})`:'0',answerTotal,8)]);
-  const variantRows=[];for(let questionIndex=0;questionIndex<answerEntries.length;questionIndex++){
-    const entry=answerEntries[questionIndex],names=new Map(entry.block?.options?.map(option=>[option.id,option.text])||[]);
-    for(const [id,count]of Object.entries(entry.options))variantRows.push([entry.title,entry.question,names.get(id)||'Удалённый вариант ответа',n(count),formula(`IF($E$${questionIndex+6}=0,0,D${answerTable.totalRow+5+variantRows.length}/$E$${questionIndex+6})`,entry.total?count/entry.total:0,5),id]);
+  let answerDetailRow=answerTable.totalRow+3;
+  function answerBand(row,text,style=7,height=36){answers.rows.set(row,[{value:text,style}]);answers.merges.push(`A${row}:G${row}`);answers.heights.set(row,height);}
+  if(!answerEntries.length)answerBand(answerDetailRow,'Ответов на варианты за выбранный период нет.',2);
+  for(let questionIndex=0;questionIndex<answerEntries.length;questionIndex++){
+    const entry=answerEntries[questionIndex],options=entry.block?.options||[],known=new Set(options.map(option=>option.id));
+    answerBand(answerDetailRow,`${questionIndex+1}. ${entry.question}`,7,40);
+    answerBand(answerDetailRow+1,`${entry.title} · ${entry.block?.type==='quiz'?'Мини-викторина':entry.block?'Опрос':'Вопрос удалён'} · Всего ответов: ${entry.total.toLocaleString('ru-RU')}`,2);
+    const header=answerDetailRow+2;answers.rows.set(header,[{value:'Вариант ответа',style:3},null,null,{value:'Ответов',style:3},{value:'Доля',style:3},{value:'Правильный вариант',style:3},null,{value:'ID варианта',style:3}]);answers.merges.push(`A${header}:C${header}`,`F${header}:G${header}`);answers.heights.set(header,34);
+    const variants=[...options.map(option=>({...option,count:safeCount(entry.options[option.id])})),...Object.entries(entry.options).filter(([id])=>!known.has(id)).map(([id,count])=>({id,text:'Удалённый вариант ответа',count:safeCount(count)}))];
+    const unassigned=Math.max(0,entry.total-sum(variants.map(option=>option.count)));if(unassigned)variants.push({id:'',text:'Без сохранённого варианта',count:unassigned});
+    variants.forEach((option,index)=>{
+      const row=header+index+1,style=index%2?10:0,correct=entry.block?.type==='quiz'?(known.has(option.id)?option.id===entry.block.correctOptionId?'Да':'Нет':'Нет данных'):'Не применяется';
+      answers.rows.set(row,[{value:option.text,style},{value:null,style},{value:null,style},n(option.count),formula(`IF($E$${questionIndex+6}=0,0,D${row}/$E$${questionIndex+6})`,entry.total?option.count/entry.total:0,5),{value:correct,style},null,option.id]);answers.merges.push(`A${row}:C${row}`,`F${row}:G${row}`);answers.heights.set(row,Math.max(28,Math.ceil(option.text.length/80)*18));
+    });
+    answerDetailRow=header+variants.length+3;
   }
-  answers.rows.set(answerTable.totalRow+2,[{value:'Варианты ответов',style:7}]);table(answers,answerTable.totalRow+4,['Материал','Вопрос','Вариант','Ответов','Доля ответов','ID варианта'],variantRows,'Ответов на варианты за выбранный период нет.');
-  const leadingAnswers=answerEntries.slice(0,10);bar(answers,'Топ-10 вопросов по ответам',leadingAnswers.map(entry=>entry.question),leadingAnswers.map(entry=>entry.total),ref('Ответы',4,6,5+leadingAnswers.length),{col:10,row:4});
-  const overview=base('Обзор',context,[37,20,21,24,57,...(compare?[20,21,23]:[])]);
+  answerBand(answerDetailRow,'Правильный вариант указан по текущей версии вопроса. Удалённые варианты и ответы без сохранённого варианта учитываются отдельно.',2,40);
+  answers.hiddenColumns=[7,8];answers.freezeColumns=1;
+  const leadingAnswers=answerEntries.slice(0,10);bar(answers,'Топ-10 вопросов по ответам',leadingAnswers.map(entry=>entry.question),leadingAnswers.map(entry=>entry.total),ref('Ответы',4,6,5+leadingAnswers.length),{col:0,row:answerDetailRow+3,cols:7});
+  const overview=base('Динамика',context,[28,20,21,24,37,...(compare?[20,21,23]:[])]);
   overview.rows.set(5,['Показатель','За выбранный период','Предыдущий период','Изменение','Что означает'].map(value=>({value,style:3})));overview.heights.set(5,34);
   const meanings={views:'Открытия страниц материалов, включая повторные.',videoStarts:'Начало просмотра видео, а не число досмотров.',storyClicks:'Переходы по ссылке из сторис к материалу.'};
   analyticsMetrics.forEach((metric,index)=>{const previousValue=previous?.totals[metric],row=index+6;overview.rows.set(row,[metricNames[metric],formula(`'Материалы'!${column(index+4)}${materialTable.totalRow}`,selected.totals[metric],8),compare?(previous?n(previousValue):'Нет истории'):'Не включено',compare&&previous?previousValue?formula(`(B${row}-C${row})/C${row}`,(selected.totals[metric]-previousValue)/previousValue,5):selected.totals[metric]?'Ранее — 0':'Без изменений':compare?'Нет истории':'Не включено',meanings[metric]]);});
@@ -82,11 +102,50 @@ export function buildStatisticsWorkbook({data,items,range,settings={},createdAt=
   const pointPrevious=points.map(point=>{const start=shift(point.start,-duration),end=shift(point.end,-duration);return first&&start>=first?summarizeMaterials(data,{start,end}).totals:null;});
   const pointTable=table(overview,13,timelineHeaders,points.map((point,index)=>[n(serial(point.start),6),n(serial(point.end),6),...analyticsMetrics.map(metric=>n(point[metric])),...(compare?analyticsMetrics.map(metric=>pointPrevious[index]?n(pointPrevious[index][metric]):'Нет истории'):[])]),'За выбранный период нет сохранённой истории графика.');
   for(let index=0;index<analyticsMetrics.length;index++){
-    const metric=analyticsMetrics[index];if(!points.length||!points.some(point=>point[metric]>0))continue;
-    const series=[{name:metricNames[metric],values:points.map(point=>point[metric]),ref:ref('Обзор',index+2,pointTable.first,pointTable.last)}];
-    if(compare&&pointPrevious.some(point=>point!==null))series.push({name:'Предыдущий период',values:pointPrevious.map(point=>point?point[metric]:null),ref:ref('Обзор',index+5,pointTable.first,pointTable.last),previous:true});
-    overview.charts.push({type:'line',title:metricNames[metric],categories:points.map(point=>serial(point.start)),dateRef:ref('Обзор',0,pointTable.first,pointTable.last),series,anchor:{col:timelineHeaders.length+1,row:4+index*21}});
+    const metric=analyticsMetrics[index];if(!points.length||!points.some(point=>point[metric]>0)&&!(compare&&pointPrevious.some(point=>point?.[metric]>0)))continue;
+    const series=[{name:metricNames[metric],values:points.map(point=>point[metric]),ref:ref('Динамика',index+2,pointTable.first,pointTable.last)}];
+    if(compare&&pointPrevious.some(point=>point!==null))series.push({name:'Предыдущий период',values:pointPrevious.map(point=>point?point[metric]:null),ref:ref('Динамика',index+5,pointTable.first,pointTable.last),previous:true});
+    overview.charts.push({type:'line',title:metricNames[metric],categories:points.map(point=>serial(point.start)),dateRef:ref('Динамика',0,pointTable.first,pointTable.last),series,anchor:{col:0,row:pointTable.totalRow+5+index*21,cols:timelineHeaders.length}});
   }
   if(compare){overview.rows.set(pointTable.totalRow+2,[{value:`Предыдущий период: ${dateText(previousRange.start)} — ${dateText(previousRange.end)}. «Нет истории» означает, что данные не сохранились; это не ноль.`,style:2}]);overview.merges.push(`A${pointTable.totalRow+2}:E${pointTable.totalRow+2}`);overview.heights.set(pointTable.totalRow+2,36);}
-  return {sheets:[overview,materials,devices,answers],totals:selected.totals,filename:`Детская страница — статистика ${range.start} — ${range.end}.xlsx`,createdAt};
+  const summary=base('Сводка',context,Array(9).fill(12));summary.freezeRows=3;summary.orientation='portrait';summary.fitToHeight=1;summary.hyperlinks=[];
+  summary.heights.set(1,32);summary.heights.set(2,22);summary.heights.set(3,28);for(const row of [4,8,9,13,14,18,25])summary.heights.set(row,8);
+  summary.rows.set(1,[{value:'Статистика сайта «Детская страница»',style:1}]);
+  function merged(row,from,to,value,style,height=28){
+    const cells=summary.rows.get(row)||[];for(let index=from;index<=to;index++)cells[index]={value:index===from?value:null,style};summary.rows.set(row,cells);summary.merges.push(`${column(from)}${row}:${column(to)}${row}`);summary.heights.set(row,height);
+  }
+  const cards=[
+    ['Открытия страниц',formula(`'Устройства'!D${deviceTable.totalRow}`,deviceTotal,12),'По данным раздела «Устройства».'],
+    ['Просмотры материалов',formula(`'Материалы'!E${materialTable.totalRow}`,selected.totals.views,12),'Статьи, видео, игры и другие материалы.'],
+    ['Запуски видео',formula(`'Материалы'!F${materialTable.totalRow}`,selected.totals.videoStarts,12),'Начало просмотра, а не досмотры.'],
+    ['Переходы из сторис',formula(`'Материалы'!G${materialTable.totalRow}`,selected.totals.storyClicks,12),'Переходы по ссылке из сторис.'],
+    ['Ответы',formula(`'Ответы'!E${answerTable.totalRow}`,answerTotal,12),'Опросы и мини-викторины.'],
+    ['Материалов в отчёте',formula(materialRows.length?`COUNTA('Материалы'!A6:A${materialTable.last})`:'0',materialRows.length,12),'Строки листа «Материалы», включая удалённые.'],
+  ];
+  cards.forEach(([label,value,note],index)=>{
+    const row=index<3?5:10,from=index%3*3,to=from+2;
+    merged(row,from,to,label,11,24);merged(row+1,from,to,value.value,12,36);
+    summary.rows.get(row+1)[from]=value;merged(row+2,from,to,note,13,28);
+  });
+  merged(15,0,8,'Подробности отчёта',7,22);
+  for(const [index,name]of ['Материалы','Устройства','Ответы'].entries()){
+    const col=index*3;merged(16,col,col+2,`${name} →`,14,24);summary.hyperlinks.push({ref:`${column(col)}16`,location:`'${name}'!A1`});
+  }
+  merged(17,0,8,'Динамика и сравнение периодов →',14,24);summary.hyperlinks.push({ref:'A17',location:"'Динамика'!A1"});
+  if(compare){
+    merged(19,0,8,'Сравнение с предыдущим периодом',7,22);
+    merged(20,0,2,'Показатель',3);merged(20,3,4,'Сейчас',3);merged(20,5,6,'Ранее',3);merged(20,7,8,'Изменение',3);
+    analyticsMetrics.forEach((metric,index)=>{const row=21+index,sourceRow=6+index;merged(row,0,2,metricNames[metric],0);merged(row,3,4,selected.totals[metric],4);summary.rows.get(row)[3]=formula(`'Динамика'!B${sourceRow}`,selected.totals[metric]);merged(row,5,6,previous?previous.totals[metric]:'Нет истории',previous?4:2);if(previous)summary.rows.get(row)[5]=formula(`'Динамика'!C${sourceRow}`,previous.totals[metric]);const change=overview.rows.get(sourceRow)[3];merged(row,7,8,change?.value??change,typeof change==='object'?5:2);if(change?.formula)summary.rows.get(row)[7]=formula(`'Динамика'!D${sourceRow}`,change.value,5);});
+    for(const row of [20,21,22,23])summary.heights.set(row,row===20?24:22);
+    merged(24,0,8,`${dateText(previousRange.start)} — ${dateText(previousRange.end)}. «Нет истории» означает, что сравнение пока недоступно.`,2,26);
+  }
+  const metric=analyticsMetrics.includes(settings.metric)?settings.metric:'views',chart=overview.charts.find(chart=>chart.title===metricNames[metric]);
+  if(chart)summary.charts.push({...chart,title:`Динамика: ${metricNames[metric].toLocaleLowerCase('ru')}`,anchor:{col:0,row:compare?25:18,cols:9,rows:12}});
+  else merged(compare?27:20,0,8,'За выбранный период нет сохранённых данных для графика.',2,36);
+  const ending=compare?39:32;summary.heights.set(ending-1,8);
+  merged(ending,0,8,'Все показатели относятся к выбранному периоду. Открытия страниц и просмотры не являются числом уникальных посетителей.',2,28);
+  for(const sheet of [overview,materials,devices,answers]){
+    sheet.hyperlinks=[{ref:'A4',location:"'Сводка'!A1"}];sheet.rows.set(4,[{value:'← К сводке',style:14}]);
+  }
+  return {sheets:[summary,overview,materials,devices,answers],totals:selected.totals,filename:`Детская страница — статистика ${range.start} — ${range.end}.xlsx`,createdAt};
 }

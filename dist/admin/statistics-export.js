@@ -1,5 +1,5 @@
-import {buildStatisticsWorkbook} from './statistics-export-data.js?v=20261205-space1';
-import {createXlsx,xlsxMime} from './statistics-xlsx.js?v=20261204-excel1';
+import {buildStatisticsWorkbook} from './statistics-export-data.js?v=20261205-report2';
+import {createXlsx,xlsxMime} from './statistics-xlsx.js?v=20261205-report2';
 
 export async function downloadStatistics(snapshot){
   const styles=getComputedStyle(document.documentElement);
