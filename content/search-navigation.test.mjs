@@ -56,7 +56,7 @@ for (const fromHistory of [false, true]) {
       }
       button.listeners.click();
       assert.deepEqual(destinations, ['http://localhost:4173/read/space']);
-      assert.equal(query('#search-screen').open, false);
+      assert.equal(query('#search-screen').open, true, 'search stays visible while navigation is pending');
       if (!storageBlocked) assert.deepEqual(JSON.parse(stored.get('childpage-search-history-v2')), ['content:sample']);
     });
   }

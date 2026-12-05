@@ -22,9 +22,15 @@
 .account-row:hover,.account-row:focus-visible { background:var(--color-surface); }
 .account-row .account-copy { flex:1; }
 .account-row .account-copy strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.sidebar-bottom .account-profile { display:flex; align-items:center; gap:var(--space-3); min-width:0; padding:0; color:var(--color-text); }
+.sidebar-bottom .account-profile { display:flex; align-items:center; justify-content:flex-start; flex:1; gap:var(--space-3); min-width:0; padding:0; color:var(--color-text); text-align:left; }
+.sidebar-bottom #profile-avatar { display:flex; flex:none; max-width:none; overflow:visible; }
 .account-profile .account-avatar { width:var(--control-height-compact); height:var(--control-height-compact); }
-.sidebar-bottom .account-profile #signed-user { min-width:0; max-width:var(--control-height-large); }
+.sidebar-bottom .account-profile #signed-user { min-width:0; max-width:none; white-space:normal; overflow:visible; overflow-wrap:anywhere; }
+.sidebar-bottom #logout { justify-content:center; flex:none; width:var(--tap-target-min); min-width:var(--tap-target-min); padding:0; }
+@media(min-width:681px) {
+  .sidebar .side-nav { grid-template-columns:minmax(0,1fr); }
+  .sidebar-bottom #logout { margin-inline-end:calc(-1 * var(--space-5)); }
+}
 .account-message { color:var(--color-text-muted); }
 .account-message.danger-text { color:var(--color-danger); }
 .account-readonly { padding:var(--space-5) var(--space-7); border-radius:var(--radius-control); background:var(--color-surface); color:var(--color-text-muted); }

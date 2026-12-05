@@ -114,7 +114,8 @@ function persistSearchHistory() {
 function openSearchResult(item) {
   searchHistory = [item.id, ...searchHistory.filter(id => id !== item.id)].slice(0, searchHistoryLimit);
   persistSearchHistory();
-  closeSearch();
+  // Keep the search overlay visible until the destination replaces this page.
+  // Closing it here exposes the underlying home/catalog while navigation loads.
   window.childpageArticleNavigation.go(item.url);
 }
 function createSearchEntry(item, className) {
