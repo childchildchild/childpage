@@ -1,5 +1,5 @@
 import {shuffledPieces, nearSlot, puzzleProgress, puzzleShape} from './puzzles-world.mjs?v=20261206-jigsaw1';
-import {showGameTutorial} from './game-tutorial.mjs?v=20261206-jigsaw1';
+import {showGameTutorial} from './game-tutorial.mjs?v=20261206-book1';
 
 const root = document.querySelector('#puzzles-content');
 const back = document.querySelector('#puzzles-back');
@@ -8,7 +8,7 @@ const announcement = document.querySelector('#puzzles-announcement');
 let storage;
 try { storage = window.localStorage; } catch {}
 const progress = puzzleProgress(storage);
-let themes = [], theme, picture, screen = 'themes', loadId = 0, drag, game;
+let themes = [], theme, picture, screen = 'themes', loadId = 0, drag, game, pageIndex = 0;
 const levels = [
   {id:'easy', title:'Легко', cols:2, rows:2},
   {id:'medium', title:'Средне', cols:4, rows:3},
@@ -86,14 +86,14 @@ function completeCount(item) {
   const ids = progress.completed(item.id);
   return item.pictures.filter(entry => ids.has(entry.id)).length;
 }
-function begin(next) {
+function begin(next, keepScroll = false) {
   cancelDrag(); loadId++; game = null; screen = next;
   clearTimeout(hintTimer);
-  root.classList.remove('puzzles-choice', 'puzzles-win');
+  root.classList.remove('puzzles-choice', 'puzzles-win', 'puzzles-book-mode', 'puzzles-playing');
   root.replaceChildren(); root.removeAttribute('aria-busy');
-  back.setAttribute('aria-label', next === 'themes' ? 'Назад к играм' : next === 'pictures' ? 'Назад к темам' : 'Назад к картинкам темы');
+  back.setAttribute('aria-label', next === 'themes' ? 'Назад к играм' : next === 'pictures' ? 'Назад к историям' : 'Назад к книге');
   announcement.textContent = '';
-  window.scrollTo({top:0, behavior:'instant'});
+  if (!keepScroll) window.scrollTo({top:0, behavior:'instant'});
 }
 function heading(text) {
   const title = node('h2', '', text); title.tabIndex = -1; root.append(title);
@@ -103,56 +103,94 @@ function actions(...items) {
   const row = node('div', 'puzzles-actions'); row.append(...items); root.append(row);
 }
 function showThemes() {
-  begin('themes'); heading('Выбери историю');
-  const grid = node('div', 'puzzles-themes');
+  begin('themes'); root.classList.add('puzzles-book-mode'); heading('Выбери историю');
+  root.append(node('p', 'puzzles-copy puzzles-center', 'Открой книжку и выбери картинку для пазла.'));
+  const grid = node('div', 'puzzles-bookshelf');
   for (const item of themes) {
-    const card = node('button', 'puzzles-card'); card.type = 'button';
-    card.append(image(item.cover, ''), node('strong', '', item.title), node('small', '', countLabel(item.pictures.length)));
+    const card = node('button', 'puzzles-book-cover'); card.type = 'button';
+    const art = node('span', 'puzzles-cover-art');
+    const cover = image(item.pictures[0].file, ''); cover.loading = 'eager'; art.append(cover);
+    const details = node('span', 'puzzles-cover-details');
+    details.append(node('span', 'puzzles-cover-eyebrow', 'Книжка с пазлами'),
+      node('strong', '', item.title), node('span', 'puzzles-cover-count', countLabel(item.pictures.length)));
     const count = completeCount(item);
-    if (count) card.append(node('small', '', `Собрано ${count} из ${item.pictures.length}`));
-    card.addEventListener('click', () => { theme = item; showPictures(); });
+    if (count) details.append(node('span', 'puzzles-cover-progress', `Собрано ${count} из ${item.pictures.length}`));
+    details.append(node('span', 'puzzles-cover-open', 'Открыть книгу →'));
+    card.append(art, details);
+    card.addEventListener('click', () => { theme = item; showPictures(0, 'open'); });
     grid.append(card);
   }
   root.append(grid);
 }
-function showPictures() {
-  begin('pictures'); heading(theme.title);
-  if (theme.description) root.append(node('p', 'puzzles-copy', theme.description));
-  const counter = node('p', 'puzzles-progress');
-  counter.append(icon('puzzle-piece'), node('span', '', `Собрано ${completeCount(theme)} из ${theme.pictures.length}`));
-  root.append(counter);
-  const grid = node('div', 'puzzles-grid'), ids = progress.completed(theme.id);
-  for (const item of theme.pictures) {
-    const done = ids.has(item.id), card = node('button', `puzzles-card puzzles-picture${done ? ' is-complete' : ''}`);
-    card.type = 'button'; card.dataset.pictureId = item.id;
-    const label = node('span', 'puzzles-picture-label');
-    label.append(node('span', '', pictureName(item)));
-    if (done) label.append(icon('check-circle'));
-    card.setAttribute('aria-label', `${pictureName(item)}${done ? ' — собрано' : ''}`);
-    card.append(image(item.preview, ''), label);
-    card.addEventListener('click', () => { picture = item; showChoice(); });
-    grid.append(card);
+function showPictures(index = pageIndex, direction = 'next') {
+  pageIndex = Math.max(0, Math.min(theme.pictures.length - 1, index));
+  picture = theme.pictures[pageIndex];
+  begin('pictures', direction !== 'open'); root.classList.add('puzzles-book-mode');
+  const intro = node('div', 'puzzles-book-intro');
+  intro.append(node('span', 'puzzles-book-kicker', theme.title), node('h2', '', 'Листай историю'));
+  root.append(intro);
+  const spread = node('section', `puzzles-book-spread turn-${direction}`);
+  spread.setAttribute('aria-label', `Страница ${pageIndex + 1} из ${theme.pictures.length}`);
+  const left = node('div', 'puzzles-book-page puzzles-book-page-info');
+  const right = node('div', 'puzzles-book-page puzzles-book-page-picture');
+  left.append(node('span', 'puzzles-book-number', `Страница ${pageIndex + 1} / ${theme.pictures.length}`),
+    node('h3', '', pictureName(picture)));
+  if (pictureCaption(picture)) left.append(node('p', 'puzzles-book-caption', pictureCaption(picture)));
+  const done = progress.completed(theme.id).has(picture.id);
+  left.append(node('span', 'puzzles-book-status', done ? '✓ Пазл собран' : 'Собери картинку по деталям'));
+  const pageImage = image(picture.file, pictureName(picture)); pageImage.loading = 'eager';
+  right.append(pageImage);
+  for (const neighbor of [theme.pictures[pageIndex - 1], theme.pictures[pageIndex + 1]]) {
+    if (neighbor) { const preload = new Image(); preload.src = neighbor.file; }
   }
-  root.append(grid);
-  if (completeCount(theme) === theme.pictures.length) actions(button('Посмотреть всю историю', () => showStory(0), true));
-  if (!progress.persistent) root.append(node('p', 'puzzles-copy', 'Браузер не сохраняет прогресс. Собранные картинки будут отмечены до закрытия страницы.'));
-}
-function showChoice() {
-  begin('choice'); root.classList.add('puzzles-choice');
-  heading(pictureName(picture));
-  root.append(image(picture.preview, pictureName(picture), 'puzzles-preview'), node('p', 'puzzles-copy', 'Выбери сложность'));
-  const choices = levels.map(entry => {
-    const choice = button('', () => startPuzzle(entry.id), true); choice.classList.add('puzzles-level');
-    choice.dataset.level = entry.id;
-    choice.append(node('strong', '', entry.title), node('span', '', `${entry.rows} × ${entry.cols} — ${entry.rows * entry.cols} ${entry.id === 'easy' ? 'детали' : 'деталей'}`));
-    return choice;
-  });
-  actions(...choices);
-  actions(button('К теме', showPictures));
+  spread.append(left, right); root.append(spread);
+  const navigation = node('div', 'puzzles-book-navigation');
+  const previous = button('', () => showPictures(pageIndex - 1, 'previous'));
+  previous.classList.add('puzzles-page-arrow'); previous.setAttribute('aria-label', 'Предыдущая страница');
+  previous.append(icon('arrow-left')); previous.disabled = pageIndex === 0;
+  const next = button('', () => showPictures(pageIndex + 1, 'next'));
+  next.classList.add('puzzles-page-arrow'); next.setAttribute('aria-label', 'Следующая страница');
+  next.append(icon('arrow-right')); next.disabled = pageIndex === theme.pictures.length - 1;
+  navigation.append(previous, node('span', 'puzzles-page-count', `${pageIndex + 1} из ${theme.pictures.length}`), next);
+  root.append(navigation);
+  const setup = node('div', 'puzzles-book-setup');
+  setup.append(node('span', 'puzzles-setup-label', 'Сложность'));
+  const choices = node('div', 'puzzles-levels');
+  for (const entry of levels) {
+    const choice = button('', () => {
+      level = entry;
+      for (const item of choices.children) { item.classList.toggle('is-selected', item === choice); item.setAttribute('aria-pressed', String(item === choice)); }
+    });
+    choice.classList.add('puzzles-level'); choice.dataset.level = entry.id;
+    choice.setAttribute('aria-pressed', String(level.id === entry.id));
+    choice.classList.toggle('is-selected', level.id === entry.id);
+    choice.append(node('strong', '', entry.title), node('span', '', `${entry.rows * entry.cols} дет.`));
+    choices.append(choice);
+  }
+  setup.append(choices, button('Собрать пазл', () => startPuzzle(level.id), true));
+  root.append(setup);
+  intro.querySelector('h2').tabIndex = -1;
+  intro.querySelector('h2').focus({preventScroll:true});
+  announcement.textContent = `Страница ${pageIndex + 1} из ${theme.pictures.length}. ${pictureName(picture)}.`;
+  if (!progress.persistent) root.append(node('p', 'puzzles-copy puzzles-center', 'Прогресс сохранится только до закрытия страницы.'));
+  let touchStart = null;
+  spread.addEventListener('touchstart', event => { touchStart = event.changedTouches[0]?.clientX ?? null; }, {passive:true});
+  spread.addEventListener('touchend', event => {
+    if (touchStart === null) return;
+    const distance = event.changedTouches[0].clientX - touchStart; touchStart = null;
+    if (Math.abs(distance) < 70) return;
+    if (distance < 0 && pageIndex < theme.pictures.length - 1) showPictures(pageIndex + 1, 'next');
+    if (distance > 0 && pageIndex > 0) showPictures(pageIndex - 1, 'previous');
+  }, {passive:true});
+  root.onkeydown = event => {
+    if (screen !== 'pictures' || event.target.closest('button,a')) return;
+    if (event.key === 'ArrowLeft' && pageIndex > 0) { event.preventDefault(); showPictures(pageIndex - 1, 'previous'); }
+    if (event.key === 'ArrowRight' && pageIndex < theme.pictures.length - 1) { event.preventDefault(); showPictures(pageIndex + 1, 'next'); }
+  };
 }
 async function startPuzzle(levelId) {
   if (typeof levelId === 'string') level = levels.find(entry => entry.id === levelId) || levels[0];
-  begin('loading'); root.classList.remove('puzzles-choice'); heading(pictureName(picture));
+  begin('loading'); heading(pictureName(picture));
   root.setAttribute('aria-busy', 'true'); root.append(node('p', 'puzzles-copy', 'Готовим картинку…'));
   const request = loadId, selected = picture, asset = new Image();
   try {
@@ -164,12 +202,12 @@ async function startPuzzle(levelId) {
     if (request !== loadId) return;
     root.removeAttribute('aria-busy');
     root.lastElementChild.textContent = 'Картинка не загрузилась. Попробуем ещё раз?';
-    actions(button('Попробовать ещё раз', startPuzzle, true), button('К теме', showPictures));
+    actions(button('Попробовать ещё раз', startPuzzle, true), button('К книге', () => showPictures(pageIndex, 'open')));
   }
 }
 function renderPuzzle(asset) {
-  begin('playing'); heading(pictureName(picture));
-  root.append(node('p', 'puzzles-copy', 'Перетащи детали на поле. Можно нажать на деталь, а потом — на её место.'));
+  begin('playing'); root.classList.add('puzzles-playing'); heading(pictureName(picture));
+  root.append(node('p', 'puzzles-copy', 'Перетащи деталь на её место или сначала нажми на неё, затем на поле.'));
   const count = level.cols * level.rows;
   const status = node('p', 'puzzles-progress', `На месте 0 из ${count}`); status.setAttribute('role', 'status');
   root.append(status);
@@ -183,7 +221,9 @@ function renderPuzzle(asset) {
   board.setAttribute('role', 'group'); board.setAttribute('aria-label', 'Поле для пазла');
   tray.setAttribute('role', 'group'); tray.setAttribute('aria-label', 'Детали пазла');
   const boardPane = node('div', 'puzzles-board-pane');
-  boardPane.tabIndex = 0; boardPane.setAttribute('aria-label', 'Поле пазла. Если оно не помещается, прокрути в сторону.');
+  boardPane.setAttribute('aria-label', 'Поле пазла');
+  boardPane.append(node('span', 'puzzles-surface-label', 'Поле'));
+  tray.append(node('span', 'puzzles-surface-label', 'Детали'));
   game = {placed:new Set(), selected:null, slots:[], pieces:[], status, count, boardPane};
   for (let index = 0; index < count; index++) {
     const slot = node('button', 'puzzles-slot'); slot.type = 'button'; slot.dataset.slot = index;
@@ -212,7 +252,7 @@ function renderPuzzle(asset) {
     hintTimer = setTimeout(() => { hint.hidden = true; hintButton.disabled = false; }, 2000);
   });
   hintButton.append(icon('lightbulb'), node('span', '', 'Подсказка'));
-  actions(hintButton, button('Ещё раз', startPuzzle), button('К теме', showPictures));
+  actions(hintButton, button('Ещё раз', startPuzzle), button('К книге', () => showPictures(pageIndex, 'open')));
 }
 function selectPiece(index) {
   if (!game || game.placed.has(index)) return;
@@ -302,33 +342,17 @@ function showWin() {
   if (pictureCaption(picture)) root.append(node('p', 'puzzles-caption', pictureCaption(picture)));
   const next = theme.pictures[theme.pictures.indexOf(picture) + 1];
   const controls = [];
-  if (finished) controls.push(button('Посмотреть всю историю', () => showStory(0), true));
-  if (next) controls.push(button('Дальше', () => { picture = next; showChoice(); }, true));
-  controls.push(button('Ещё раз', startPuzzle), button('К теме', showPictures));
+  if (finished) controls.push(button('Листать книгу', () => showPictures(0, 'open'), true));
+  if (next) controls.push(button('Следующая страница', () => showPictures(pageIndex + 1, 'open'), true));
+  controls.push(button('Ещё раз', startPuzzle), button('К книге', () => showPictures(pageIndex, 'open')));
   actions(...controls);
   if (!progress.persistent) root.append(node('p', 'puzzles-copy', 'Прогресс сохранён только до закрытия страницы.'));
 }
-function showStory(index) {
-  begin('story'); root.classList.add('puzzles-win'); heading(theme.title);
-  const entry = theme.pictures[index];
-  root.append(node('p', 'puzzles-progress', `Картинка ${index + 1} из ${theme.pictures.length}`),
-    image(entry.file, pictureName(entry), 'puzzles-result'));
-  if (pictureCaption(entry)) root.append(node('p', 'puzzles-caption', pictureCaption(entry)));
-  const previous = button('Назад', () => showStory(index - 1)); previous.disabled = index === 0;
-  const next = button('Дальше', () => showStory(index + 1), true); next.disabled = index === theme.pictures.length - 1;
-  actions(previous, next, button('К теме', showPictures));
-  root.onkeydown = event => {
-    if (screen !== 'story' || event.target.closest('button,a')) return;
-    if (event.key === 'ArrowLeft' && index > 0) { event.preventDefault(); showStory(index - 1); }
-    if (event.key === 'ArrowRight' && index < theme.pictures.length - 1) { event.preventDefault(); showStory(index + 1); }
-  };
-}
-
 back.addEventListener('click', event => {
   if (screen === 'themes') return;
   event.preventDefault();
   if (screen === 'pictures') showThemes();
-  else showPictures();
+  else showPictures(pageIndex, 'open');
 });
 window.addEventListener('resize', cancelDrag);
 window.addEventListener('blur', cancelDrag);
