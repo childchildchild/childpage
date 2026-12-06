@@ -1,0 +1,140 @@
+{
+  "themes": [
+    {
+      "id": "travel",
+      "title": "Друзья-звери едут на отдых из Питера в Дубай",
+      "description": "",
+      "cover": "puzzles-data/travel/01-preview.webp",
+      "pictures": [
+        {
+          "id": "picture-01",
+          "order": 1,
+          "file": "puzzles-data/travel/01.webp",
+          "preview": "puzzles-data/travel/01-preview.webp",
+          "caption": "[Здесь будет подпись к картинке]",
+          "title": ""
+        },
+        {
+          "id": "picture-02",
+          "order": 2,
+          "file": "puzzles-data/travel/02.webp",
+          "preview": "puzzles-data/travel/02-preview.webp",
+          "caption": "[Здесь будет подпись к картинке]",
+          "title": ""
+        },
+        {
+          "id": "picture-03",
+          "order": 3,
+          "file": "puzzles-data/travel/03.webp",
+          "preview": "puzzles-data/travel/03-preview.webp",
+          "caption": "[Здесь будет подпись к картинке]",
+          "title": ""
+        },
+        {
+          "id": "picture-04",
+          "order": 4,
+          "file": "puzzles-data/travel/04.webp",
+          "preview": "puzzles-data/travel/04-preview.webp",
+          "caption": "[Здесь будет подпись к картинке]",
+          "title": ""
+        },
+        {
+          "id": "picture-05",
+          "order": 5,
+          "file": "puzzles-data/travel/05.webp",
+          "preview": "puzzles-data/travel/05-preview.webp",
+          "caption": "[Здесь будет подпись к картинке]",
+          "title": ""
+        },
+        {
+          "id": "picture-06",
+          "order": 6,
+          "file": "puzzles-data/travel/06.webp",
+          "preview": "puzzles-data/travel/06-preview.webp",
+          "caption": "[Здесь будет подпись к картинке]",
+          "title": ""
+        },
+        {
+          "id": "picture-07",
+          "order": 7,
+          "file": "puzzles-data/travel/07.webp",
+          "preview": "puzzles-data/travel/07-preview.webp",
+          "caption": "[Здесь будет подпись к картинке]",
+          "title": ""
+        },
+        {
+          "id": "picture-08",
+          "order": 8,
+          "file": "puzzles-data/travel/08.webp",
+          "preview": "puzzles-data/travel/08-preview.webp",
+          "caption": "[Здесь будет подпись к картинке]",
+          "title": ""
+        },
+        {
+          "id": "picture-09",
+          "order": 9,
+          "file": "puzzles-data/travel/09.webp",
+          "preview": "puzzles-data/travel/09-preview.webp",
+          "caption": "[Здесь будет подпись к картинке]",
+          "title": ""
+        },
+        {
+          "id": "picture-10",
+          "order": 10,
+          "file": "puzzles-data/travel/10.webp",
+          "preview": "puzzles-data/travel/10-preview.webp",
+          "caption": "[Здесь будет подпись к картинке]",
+          "title": ""
+        },
+        {
+          "id": "picture-11",
+          "order": 11,
+          "file": "puzzles-data/travel/11.webp",
+          "preview": "puzzles-data/travel/11-preview.webp",
+          "caption": "[Здесь будет подпись к картинке]",
+          "title": ""
+        },
+        {
+          "id": "picture-12",
+          "order": 12,
+          "file": "puzzles-data/travel/12.webp",
+          "preview": "puzzles-data/travel/12-preview.webp",
+          "caption": "[Здесь будет подпись к картинке]",
+          "title": ""
+        },
+        {
+          "id": "picture-13",
+          "order": 13,
+          "file": "puzzles-data/travel/13.webp",
+          "preview": "puzzles-data/travel/13-preview.webp",
+          "caption": "[Здесь будет подпись к картинке]",
+          "title": ""
+        },
+        {
+          "id": "picture-14",
+          "order": 14,
+          "file": "puzzles-data/travel/14.webp",
+          "preview": "puzzles-data/travel/14-preview.webp",
+          "caption": "[Здесь будет подпись к картинке]",
+          "title": ""
+        },
+        {
+          "id": "picture-15",
+          "order": 15,
+          "file": "puzzles-data/travel/15.webp",
+          "preview": "puzzles-data/travel/15-preview.webp",
+          "caption": "[Здесь будет подпись к картинке]",
+          "title": ""
+        },
+        {
+          "id": "picture-16",
+          "order": 16,
+          "file": "puzzles-data/travel/16.webp",
+          "preview": "puzzles-data/travel/16-preview.webp",
+          "caption": "[Здесь будет подпись к картинке]",
+          "title": ""
+        }
+      ]
+    }
+  ]
+}

@@ -114,6 +114,28 @@
       "updatedAt": "2026-11-30T02:01:00+03:00"
     },
     {
+      "id": "puzzles",
+      "slug": "pazly",
+      "type": "game",
+      "cardType": "game",
+      "cardStatus": "new",
+      "status": "published",
+      "title": "Пазлы",
+      "description": "Выбери историю и собери картинки из деталей. Можно начать с любой картинки.",
+      "category": "games",
+      "ages": ["0-3", "4-12", "13+"],
+      "tags": ["игры", "пазлы"],
+      "image": "assets/games/puzzles-data/travel/01-preview.webp",
+      "imageAlt": "Обложка игры «Пазлы»",
+      "label": "Игра",
+      "body": "Выбери тему, картинку и сложность. Перетаскивай детали на поле или нажми на деталь, а потом — на её место. Собранные картинки отмечаются в теме, а прогресс сохраняется в браузере.",
+      "mediaUrl": "",
+      "gameUrl": "assets/games/puzzles",
+      "linkedId": "",
+      "publishedAt": "2026-12-06T00:00:00+03:00",
+      "updatedAt": "2026-12-06T00:00:00+03:00"
+    },
+    {
       "id": "find-a-pair",
       "slug": "naydi-paru",
       "type": "game",
