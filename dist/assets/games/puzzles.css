@@ -14,7 +14,7 @@ html:has(.puzzles-page),body:has(.puzzles-page){height:auto;min-height:100%;over
 .puzzles-book-cover::after{content:"";position:absolute;left:var(--space-1);top:0;bottom:0;border-left:var(--space-1) solid var(--color-accent-soft);opacity:.5}
 .puzzles-book-cover:hover,.puzzles-book-cover:focus-visible{transform:perspective(900px) rotateY(0) rotateZ(0) translateY(calc(-1 * var(--space-2)))}
 .puzzles-cover-art{display:block;overflow:hidden;border-radius:0 var(--radius-control) 0 0}
-.puzzles-cover-art img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+.puzzles-cover-art img{display:block;width:100%;height:auto;aspect-ratio:1.18;object-fit:cover}
 .puzzles-cover-details{display:flex;flex-direction:column;gap:var(--space-3);padding:var(--space-7) var(--space-9) var(--space-9)}
 .puzzles-cover-eyebrow,.puzzles-cover-count,.puzzles-cover-progress{font-size:var(--font-size-small)}
 .puzzles-cover-details strong{font-family:var(--font-family-display);font-size:var(--font-size-title-small);font-weight:var(--font-weight-regular);line-height:var(--line-height-button)}

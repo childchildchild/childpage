@@ -47,6 +47,7 @@ test('progress survives reloads, separates themes and tolerates blocked or damag
 test('the first theme has 16 ordered local images and the game uses the existing material schema', async () => {
   const {themes} = JSON.parse(await readFile('dist/assets/games/puzzles-data/themes.json','utf8'));
   assert.equal(themes.length,1);
+  assert.ok((await stat('dist/assets/games/'+themes[0].cover)).size > 0);
   assert.deepEqual(themes[0].pictures.map(p=>p.order), Array.from({length:16},(_,i)=>i+1));
   for (const picture of themes[0].pictures) {
     for (const file of [picture.file,picture.preview]) assert.ok((await stat('dist/assets/games/'+file)).size > 0);
@@ -54,6 +55,7 @@ test('the first theme has 16 ordered local images and the game uses the existing
   }
   const source = JSON.parse(await readFile('content/content.json','utf8'));
   const game = source.items.find(item=>item.id==='puzzles');
+  assert.equal(game.image, `assets/games/${themes[0].cover}`);
   assert.deepEqual(game.ages,['0-3','4-12','13+']);
   assert.equal((await validate({version:1,items:[game]})).items[0].gameUrl,'assets/games/puzzles');
 });

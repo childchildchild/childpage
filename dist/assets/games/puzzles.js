@@ -109,7 +109,7 @@ function showThemes() {
   for (const item of themes) {
     const card = node('button', 'puzzles-book-cover'); card.type = 'button';
     const art = node('span', 'puzzles-cover-art');
-    const cover = image(item.pictures[0].file, ''); cover.loading = 'eager'; art.append(cover);
+    const cover = image(item.cover, ''); cover.loading = 'eager'; art.append(cover);
     const details = node('span', 'puzzles-cover-details');
     details.append(node('span', 'puzzles-cover-eyebrow', 'Книжка с пазлами'),
       node('strong', '', item.title), node('span', 'puzzles-cover-count', countLabel(item.pictures.length)));
@@ -362,10 +362,10 @@ async function loadThemes() {
   begin('themes'); root.setAttribute('aria-busy', 'true');
   root.append(node('p', 'puzzles-copy', 'Загружаем темы…'));
   try {
-    const response = await fetch('./puzzles-data/themes.json');
+    const response = await fetch('./puzzles-data/themes.json?v=20261206-cover1');
     if (!response.ok) throw new Error('Themes unavailable');
     const data = await response.json();
-    const localPath = value => typeof value === 'string' && /^puzzles-data\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/.test(value);
+    const localPath = value => typeof value === 'string' && /^puzzles-data\/[a-z0-9-]+\/[a-z0-9-]+\.(?:webp|png)$/.test(value);
     if (!Array.isArray(data.themes) || !data.themes.length) throw new Error('Empty themes');
     const ids = new Set();
     for (const item of data.themes) {
