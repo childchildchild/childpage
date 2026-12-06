@@ -18,8 +18,10 @@ html[data-reduce-motion="true"] .cartoon-page{animation:none}
 .cartoon-details:has(+.cartoon-related){padding-bottom:0}
 .cartoon-related.article-body{padding-top:0}
 
-.cartoon-heading{text-align:center;margin:0 0 1.75rem}.cartoon-heading h1{margin:0;font:700 2.4375rem/1.03 Roboto,Arial,sans-serif;overflow-wrap:anywhere}.cartoon-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:0.5rem;margin-top:0.75rem}.cartoon-meta-chip{display:inline-flex;align-items:center;min-height:1.875rem;padding:0.3125rem 0.75rem;border-radius:20px;background:var(--tile);color:#686572;font-size:0.875rem;font-weight:500;line-height:1.25rem}.cartoon-description-heading{margin:0 0 0.875rem;font-size:var(--cartoon-section-size);line-height:1.1}.cartoon-description.is-collapsed p,.cartoon-episode-description.is-collapsed{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.cartoon-description-toggle{min-height:2.75rem;margin:0;padding:0.5rem 0;border:0;background:none;color:var(--color-accent);font:600 1rem/1.3 Roboto,Arial,sans-serif;cursor:pointer}.cartoon-description{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.cartoon-heading{text-align:center;margin:0 0 1.75rem}.cartoon-heading h1{margin:0;font:700 2.4375rem/1.03 Roboto,Arial,sans-serif;overflow-wrap:anywhere}.cartoon-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:0.5rem;margin-top:0.75rem}.cartoon-meta-chip{display:inline-flex;align-items:center;min-height:1.875rem;padding:0.3125rem 0.75rem;border-radius:20px;background:var(--tile);color:#686572;font-size:0.875rem;font-weight:500;line-height:1.25rem}.cartoon-description-heading{margin:0 0 var(--space-3);font-size:var(--cartoon-section-size);line-height:1.1}.cartoon-description.is-collapsed p,.cartoon-episode-description.is-collapsed{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.cartoon-description-toggle{min-height:2.75rem;margin:0;padding:0.5rem 0;border:0;background:none;color:var(--color-accent);font:600 1rem/1.3 Roboto,Arial,sans-serif;cursor:pointer}.cartoon-description{margin:0;white-space:pre-line;overflow-wrap:anywhere}
 .cartoon-description p{margin:0}
+.cartoon-description,.cartoon-episode-description-wrap{overflow:hidden;min-width:0}
+.cartoon-description.is-collapsed p,.cartoon-episode-description.is-collapsed{max-height:3lh;clip-path:inset(0)}
 .cartoon-series-heading .cartoon-count{margin:0;text-align:left;font-size:var(--cartoon-section-size);line-height:1.1;font-weight:700}
 .cartoon-series-heading{margin:1.75rem 0 1rem}.cartoon-series-controls{display:none}.cartoon-episodes{display:flex;gap:0.875rem;list-style:none;margin:0 -25px;padding:0 1.5625rem 0.625rem;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:1.5625rem;overscroll-behavior-x:contain;scrollbar-width:none}.cartoon-episodes::-webkit-scrollbar{display:none}.cartoon-episodes>li{flex:0 0 46%;min-width:0;max-width:210px;background:transparent;scroll-snap-align:start}
 .cartoon-episode.playlist-episode{text-decoration:none;display:block;padding:0;border:0;border-radius:0;background:transparent;color:var(--ink);width:100%;text-align:left}
@@ -83,7 +85,7 @@ html[data-reduce-motion="true"] .cartoon-page{animation:none}
   .cartoon-landing:not(.is-watching) .cartoon-heading{grid-column:2;grid-row:2;align-self:end;margin:0;text-align:left;min-width:0}
   .cartoon-landing:not(.is-watching) .cartoon-meta{justify-content:flex-start}
   .cartoon-landing:not(.is-watching) .cartoon-watch{position:static;grid-column:2;grid-row:3;align-self:start;justify-self:start;transform:none;width:100%;max-width:var(--control-width-wide);min-height:var(--control-height-button);margin:var(--space-9) 0 0;border-radius:var(--radius-panel);background:var(--color-surface-tile);font-size:var(--font-size-button)}
-  .cartoon-landing:not(.is-watching) .cartoon-description-heading{grid-column:1/-1;width:100%;margin:2.25rem 0 0.875rem}
+  .cartoon-landing:not(.is-watching) .cartoon-description-heading{grid-column:1/-1;width:100%;margin:var(--space-10) 0 var(--space-3)}
   .cartoon-landing:not(.is-watching) .cartoon-description,.cartoon-landing:not(.is-watching) [data-description-toggle]{grid-column:1/-1;width:100%;min-width:0;margin-inline:0}
   .cartoon-landing:not(.is-watching) .cartoon-series-heading{grid-column:1/-1;width:100%;min-width:0;max-width:none;margin:2rem 0 1.125rem}
   .cartoon-landing:not(.is-watching) .cartoon-episodes{grid-column:1/-1;width:100%;min-width:0;max-width:none;margin:0;padding-inline:0}
@@ -92,15 +94,22 @@ html[data-reduce-motion="true"] .cartoon-page{animation:none}
   .cartoon-landing:not(.is-watching) .related-track{margin-inline:0;padding-inline:0;scroll-padding-inline:0}
 }
 
-.cartoon-episode-description-heading{margin:1.75rem 0 0.875rem;font-size:var(--cartoon-section-size);line-height:1.1}
+.cartoon-episode-description-heading{margin:var(--space-7) 0 var(--space-3);font-size:var(--cartoon-section-size);line-height:1.1}
 @media(min-width:600px){
   .cartoon-page.is-watching{display:grid;grid-template-columns:minmax(0,1fr);width:calc(100% - 40px);max-width:760px;padding-top:0;padding-bottom:4rem}
   .cartoon-page.is-watching .cartoon-viewer,.cartoon-page.is-watching .cartoon-episode-details,.cartoon-page.is-watching .cartoon-details{display:contents}
   .cartoon-page.is-watching .cartoon-viewer-header{grid-column:1;margin:0}
   .cartoon-page.is-watching .site-video{grid-column:1;width:100%;min-width:0;margin:1rem 0 0}
   .cartoon-page.is-watching .cartoon-episode-heading{grid-column:1;min-width:0;margin:1.75rem 0 0}
-  .cartoon-page.is-watching .cartoon-episode-description-heading{grid-column:1;margin:1.75rem 0 0.875rem}
-  .cartoon-page.is-watching .cartoon-episode-description,.cartoon-page.is-watching [data-episode-description-toggle],.cartoon-page.is-watching .cartoon-player-message{grid-column:1;width:100%;min-width:0;max-width:none;margin-inline:0}
+  .cartoon-page.is-watching .cartoon-episode-description-heading{grid-column:1;margin:var(--space-7) 0 var(--space-3)}
+  .cartoon-page.is-watching .cartoon-episode-description-wrap,.cartoon-page.is-watching [data-episode-description-toggle],.cartoon-page.is-watching .cartoon-player-message{grid-column:1;width:100%;min-width:0;max-width:none;margin-inline:0}
   .cartoon-page.is-watching .cartoon-series-heading{grid-column:1;width:100%;min-width:0;max-width:none;margin:2rem 0 1.125rem}
+  .cartoon-page.is-watching .cartoon-related{grid-column:1;width:100%;min-width:0;max-width:100%;padding-inline:0}
   .cartoon-page.is-watching .cartoon-episodes{grid-column:1;width:100%;min-width:0;max-width:none;margin:0;padding-inline:0}
 }
+
+[data-cartoon-watch-page] .cartoon-episode-description-wrap{margin-top:var(--space-3)}
+.cartoon-page .cartoon-description-toggle.action-button{display:inline-flex;align-items:center;justify-content:center;justify-self:start;gap:var(--space-3);width:auto;min-height:var(--tap-target-min);margin:var(--space-3) 0 0;padding:var(--space-3) var(--space-7);border-radius:var(--radius-pill);background:var(--color-surface-control);color:var(--color-accent);font-family:var(--font-family-body);font-size:var(--font-size-small);font-weight:var(--font-weight-semibold);line-height:var(--line-height-button);text-align:center}
+.cartoon-description-toggle i{font-size:var(--font-size-body)}
+.cartoon-description-toggle[aria-expanded="true"] i{transform:rotate(180deg)}
+.cartoon-description .is-expandable,.cartoon-episode-description.is-expandable{cursor:pointer}

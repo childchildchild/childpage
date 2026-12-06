@@ -48,15 +48,36 @@ async function showCartoonDuration(playlist, episodes) {
   badge.hidden = false;
 }
 
+function descriptionToggle(text, button, clamp = text) {
+  const label = button.querySelector('span') || button;
+  const update = () => {
+    button.hidden = button.getAttribute('aria-expanded') !== 'true' && text.scrollHeight <= text.clientHeight + 1;
+    text.classList.toggle('is-expandable', !button.hidden);
+  };
+  const setExpanded = expanded => {
+    clamp.classList.toggle('is-collapsed', !expanded);
+    button.setAttribute('aria-expanded', String(expanded));
+    label.textContent = expanded ? 'Свернуть' : 'Подробнее';
+    update();
+  };
+  button.addEventListener('click', () => setExpanded(button.getAttribute('aria-expanded') !== 'true'));
+  text.addEventListener('click', event => {
+    if (button.hidden || event.target.closest('a,button') || text.ownerDocument.defaultView.getSelection()?.toString()) return;
+    button.click();
+  });
+  new ResizeObserver(update).observe(text);
+  text.ownerDocument.fonts?.ready.then(update);
+  const reset = () => {
+    setExpanded(false);
+    text.ownerDocument.defaultView.requestAnimationFrame(update);
+  };
+  reset();
+  return reset;
+}
+
 function initCartoonDetails(playlist) {
     const description=playlist.querySelector('.cartoon-description'),expand=playlist.querySelector('[data-description-toggle]');
-    if (description && expand) {
-    const updateDescription=()=>{const text=description.querySelector('p');expand.hidden=expand.getAttribute('aria-expanded')!=='true'&&text.scrollHeight<=text.clientHeight+1;};
-    expand.addEventListener('click',()=>{const expanded=expand.getAttribute('aria-expanded')!=='true';expand.setAttribute('aria-expanded',String(expanded));description.classList.toggle('is-collapsed',!expanded);expand.textContent=expanded?'Свернуть':'Подробнее';updateDescription();});
-    new ResizeObserver(updateDescription).observe(description);
-    playlist.ownerDocument.defaultView.requestAnimationFrame(updateDescription);
-    playlist.ownerDocument.fonts?.ready.then(updateDescription);
-    }
+    if (description && expand) descriptionToggle(description.querySelector('p'), expand, description);
     const track=playlist.querySelector('.cartoon-episodes'),railControls=playlist.querySelector('[data-series-controls]'),railPrev=playlist.querySelector('[data-series-prev]'),railNext=playlist.querySelector('[data-series-next]');
     enableMouseDrag(track);
     const updateRail=()=>{const max=track.scrollWidth-track.clientWidth;railControls.hidden=playlist.hasAttribute('data-cartoon-watch-page')||max<2;railPrev.disabled=track.scrollLeft<2;railNext.disabled=track.scrollLeft>=max-2;};
@@ -88,27 +109,7 @@ export function initPlaylistPlayer(playlist, {preview = false} = {}) {
   const hero = playlist.querySelector('[data-cartoon-hero]'), viewer = playlist.querySelector('[data-cartoon-viewer]');
   const episodeText = playlist.querySelector('[data-episode-description]');
   const episodeToggle = playlist.querySelector('[data-episode-description-toggle]');
-  function expandableDescription(text, button) {
-    const update = () => { button.hidden = button.getAttribute('aria-expanded') !== 'true' && text.scrollHeight <= text.clientHeight + 1; };
-    const reset = () => {
-      text.classList.add('is-collapsed');
-      button.setAttribute('aria-expanded', 'false');
-      button.textContent = 'Подробнее';
-      playlist.ownerDocument.defaultView.requestAnimationFrame(update);
-    };
-    button.addEventListener('click', () => {
-      const expanded = button.getAttribute('aria-expanded') !== 'true';
-      text.classList.toggle('is-collapsed', !expanded);
-      button.setAttribute('aria-expanded', String(expanded));
-      button.textContent = expanded ? 'Свернуть' : 'Подробнее';
-      update();
-    });
-    new ResizeObserver(update).observe(text);
-    playlist.ownerDocument.fonts?.ready.then(update);
-    reset();
-    return reset;
-  }
-  const resetEpisodeDescription = episodeToggle ? expandableDescription(episodeText, episodeToggle) : () => {};
+  const resetEpisodeDescription = episodeToggle ? descriptionToggle(episodeText, episodeToggle) : () => {};
   function showViewer() {
     if (!viewer) return;
     if (hero) hero.hidden = true; viewer.hidden = false;
