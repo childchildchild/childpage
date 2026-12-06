@@ -5,7 +5,7 @@ import {join, dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {fetchImage, validImageBytes, validate, assertNoNewGames} from '../api/admin.js';
+import {fetchImage, validImageBytes, validVideoBytes, validate, assertNoNewGames} from '../api/admin.js';
 import {applySchedule, updateRevisions} from '../content/material-lifecycle.mjs';
 import {recordEvent, interactionResults} from '../content/analytics.mjs';
 import {recordSiteEvent} from '../content/site-analytics.mjs';
@@ -170,10 +170,6 @@ async function runSchedule() {
     if (updated !== previous.content) await persist(await validate(updated), previous);
   });
 }
-function validMp4(bytes) {
-  if (bytes.length < 12 || bytes.length > maxVideo || bytes.toString('ascii', 4, 8) !== 'ftyp') return false;
-  return ['isom','iso2','mp41','mp42','avc1','M4V ','MSNV'].includes(bytes.toString('ascii', 8, 12));
-}
 async function upload(bytes, extension) {
   await mkdir(uploadDir, {recursive:true});
   const name = `${Date.now()}-${randomUUID()}.${extension}`;
@@ -293,18 +289,19 @@ async function handler(req, res) {
     }
     if (action === 'upload' && req.method === 'POST') {
       const input = await jsonBody(req, 10_000_000);
-      const formats = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif','image/gif':'gif','video/mp4':'mp4'};
+      const formats = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif','image/gif':'gif','video/mp4':'mp4','video/webm':'webm'};
       const maxBase64=input.mime==='image/gif'?4*Math.ceil(7_000_000/3):3_700_000;
       if (!formats[input.mime] || typeof input.base64 !== 'string' || input.base64.length > maxBase64 || !/^[a-zA-Z0-9+/=]+$/.test(input.base64)) throw Object.assign(new Error('Фото — до 2,5 МБ, GIF — до 7 МБ.'), {status:400});
       const bytes = Buffer.from(input.base64, 'base64');
-      if (bytes.toString('base64') !== input.base64 || !(input.mime === 'video/mp4' ? validMp4(bytes) && bytes.length <= 2_500_000 : validImageBytes(input.mime, bytes))) throw Object.assign(new Error('Неверный формат файла.'), {status:400});
+      if (bytes.toString('base64') !== input.base64 || !(input.mime.startsWith('video/') ? validVideoBytes(input.mime, bytes) && bytes.length <= 2_500_000 : validImageBytes(input.mime, bytes))) throw Object.assign(new Error('Неверный формат файла.'), {status:400});
       return json(res, 200, await upload(bytes, formats[input.mime]));
     }
     if (action === 'video-upload' && req.method === 'POST') {
-      if (req.headers['content-type']?.split(';')[0] !== 'video/mp4') throw Object.assign(new Error('Выберите MP4.'), {status:400});
+      const mime = req.headers['content-type']?.split(';')[0];
+      if (!['video/mp4','video/webm'].includes(mime)) throw Object.assign(new Error('Выберите MP4 или WebM.'), {status:400});
       const bytes = await body(req, maxVideo);
-      if (!validMp4(bytes)) throw Object.assign(new Error('Проверьте формат MP4 (до 100 МБ).'), {status:400});
-      return json(res, 200, await upload(bytes, 'mp4'));
+      if (!validVideoBytes(mime, bytes)) throw Object.assign(new Error('Проверьте формат MP4 или WebM (до 100 МБ).'), {status:400});
+      return json(res, 200, await upload(bytes, mime === 'video/webm' ? 'webm' : 'mp4'));
     }
     if (action === 'audio-upload' && req.method === 'POST') {
       if (req.headers['content-type']?.split(';')[0] !== 'audio/mpeg') throw Object.assign(new Error('Выберите MP3.'), {status:400});

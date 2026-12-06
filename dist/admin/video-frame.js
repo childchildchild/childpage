@@ -1,5 +1,5 @@
 export function checkStoryVideoDuration(duration) {
-  if (!Number.isFinite(duration) || duration <= 0) throw new Error('Не удалось определить длительность видео. Выберите другой MP4.');
+  if (!Number.isFinite(duration) || duration <= 0) throw new Error('Не удалось определить длительность видео. Выберите другой MP4 или WebM.');
   if (duration > 15) throw new Error('Видео для сторис должно быть не длиннее 15 секунд. Укоротите его и загрузите снова.');
 }
 
@@ -9,7 +9,7 @@ export async function validateStoryVideoDuration(source) {
   try {
     await new Promise((resolve,reject)=>{
       video.addEventListener('loadedmetadata',resolve,{once:true});
-      video.addEventListener('error',()=>reject(new Error('Не удалось прочитать видео сторис. Выберите другой MP4.')),{once:true});
+      video.addEventListener('error',()=>reject(new Error('Не удалось прочитать видео сторис. Выберите другой MP4 или WebM.')),{once:true});
       timer=setTimeout(()=>reject(new Error('Не удалось проверить длительность видео. Попробуйте ещё раз.')),15000);
       video.src=source;video.load();
     });
@@ -26,7 +26,7 @@ export async function firstVideoFrame(source, {story=false} = {}) {
   try {
     await new Promise((resolve, reject) => {
       video.addEventListener('loadeddata', resolve, { once: true });
-      video.addEventListener('error', () => reject(new Error('Не удалось прочитать MP4. Выберите видео, которое воспроизводится в браузере.')), { once: true });
+      video.addEventListener('error', () => reject(new Error('Не удалось прочитать MP4 или WebM. Выберите видео, которое воспроизводится в браузере.')), { once: true });
       timer = setTimeout(() => reject(new Error('Не удалось получить первый кадр видео. Попробуйте выбрать файл заново.')), 15000);
       video.src = source;
       video.load();

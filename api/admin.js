@@ -30,11 +30,36 @@ export function validImageBytes(mime, bytes) {
   return false;
 }
 
+export function validVideoBytes(mime, bytes, limit = 100_000_000) {
+  if (!bytes.length || bytes.length > limit) return false;
+  if (mime === 'video/mp4') return bytes.length >= 12 && bytes.toString('ascii', 4, 8) === 'ftyp' && ['isom','iso2','mp41','mp42','avc1','M4V ','MSNV'].includes(bytes.toString('ascii', 8, 12));
+  if (mime !== 'video/webm' || bytes.length < 5 || bytes.readUInt32BE(0) !== 0x1a45dfa3) return false;
+  const vint = (at, id = false) => {
+    if (at >= bytes.length || !bytes[at]) return null;
+    let width = 1, mask = 128;
+    while (!(bytes[at] & mask)) { width++; mask >>= 1; }
+    if (width > 4 || at + width > bytes.length) return null;
+    let value = id ? bytes[at] : bytes[at] & (mask - 1);
+    for (let i = 1; i < width; i++) value = value * 256 + bytes[at + i];
+    return {value, end: at + width};
+  };
+  const header = vint(4);
+  if (!header || header.value > 4096 || header.end + header.value > bytes.length) return false;
+  const end = header.end + header.value;
+  let webm = false;
+  for (let at = header.end; at < end;) {
+    const id = vint(at, true), size = id && vint(id.end);
+    if (!size || size.end + size.value > end) return false;
+    if (id.value === 0x4282) {
+      if (webm || size.value !== 4 || bytes.toString('ascii', size.end, size.end + size.value) !== 'webm') return false;
+      webm = true;
+    }
+    at = size.end + size.value;
+  }
+  return webm;
+}
 export function validStoryVideoBytes(mime, bytes) {
-  if (mime !== 'video/mp4' || bytes.length < 12 || bytes.length > maxImageBytes) return false;
-  if (bytes.toString('ascii', 4, 8) !== 'ftyp') return false;
-  const brand = bytes.toString('ascii', 8, 12);
-  return ['isom', 'iso2', 'mp41', 'mp42', 'avc1', 'M4V ', 'MSNV'].includes(brand);
+  return validVideoBytes(mime, bytes, maxImageBytes);
 }
 
 function publicIPv4(address) {
@@ -92,7 +117,7 @@ function text(value, max = 20000) {
 export function validMaterialUrl(value, mp4 = false) {
   if (/^assets\//.test(value)) {
     const parts = value.slice(7).split('/');
-    return parts.every(part => part && part !== '.' && part !== '..' && /^[a-zA-Z0-9_.-]+$/.test(part)) && (!mp4 || /\.mp4$/i.test(value));
+    return parts.every(part => part && part !== '.' && part !== '..' && /^[a-zA-Z0-9_.-]+$/.test(part)) && (!mp4 || /\.(?:mp4|webm)$/i.test(value));
   }
   try { return new URL(value).protocol === 'https:'; } catch { return false; }
 }
@@ -165,7 +190,7 @@ export async function validate(input) {
     if (item.status === 'published' && !Number.isFinite(Date.parse(item.publishedAt))) throw new Error(`Укажите дату публикации: ${item.id}`);
     if (publicationReady && item.type === 'article' && !(item.bodyBlocks !== undefined ? hasRichText(normalized.bodyBlocks) : normalized.body)) throw new Error(`Добавьте текст статьи: ${item.id}`);
     if (publicationReady && item.type === 'story' && !normalized.image && !normalized.mediaUrl) throw new Error(`Загрузите фото или видео сторис: ${item.id}`);
-    if (publicationReady && item.type === 'story' && normalized.mediaUrl && !validMaterialUrl(normalized.mediaUrl, true)) throw new Error(`Укажите ссылку на MP4 для сторис: ${item.id}`);
+    if (publicationReady && item.type === 'story' && normalized.mediaUrl && !validMaterialUrl(normalized.mediaUrl, true)) throw new Error(`Укажите ссылку на MP4 или WebM для сторис: ${item.id}`);
     if (publicationReady && ['video', 'audio'].includes(item.type) && !validMaterialUrl(normalized.mediaUrl)) throw new Error(`Добавьте ссылку на медиафайл: ${item.id}`);
     if (publicationReady && item.type === 'game' && !validMaterialUrl(normalized.gameUrl)) throw new Error(`Добавьте ссылку на игру: ${item.id}`);
     return normalized;

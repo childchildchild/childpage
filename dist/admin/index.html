@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="publication-workspace.css?v=20261206-report-fill">
   <link rel="stylesheet" href="activity-view.css?v=20261203-rich-changes1">
   <link rel="stylesheet" href="accounts.css?v=20261205-profile-layout3">
-  <script src="login.js?v=20261206-report-fill" type="module"></script>
+  <script src="login.js?v=20261206-webm1" type="module"></script>
 </head>
 <body><!-- page-loader:body --><div class="site-loader" role="status" aria-label="Загрузка страницы"><span class="site-loader-ring" aria-hidden="true"></span></div><!-- /page-loader:body --><div id="admin-loading" class="admin-loading" role="status">Загружаю панель…</div>
   <div id="notice" role="status" aria-live="polite"></div>
@@ -135,7 +135,7 @@
             <section class="playlist-editor" data-for="playlist" aria-labelledby="playlist-editor-title"><h3 id="playlist-editor-title">Серии плейлиста</h3><p>Сначала загрузите и опубликуйте каждую серию как видео. Затем добавьте их сюда и расставьте по порядку.</p><input name="episodeIds" type="hidden" value="[]"><label>Добавить серию<select id="playlist-video-select"><option value="">Выберите видео</option></select></label><button id="playlist-add-video" type="button" class="secondary action-button">Добавить в плейлист</button><ol id="playlist-episode-list" class="playlist-editor-list"></ol><p id="playlist-no-episodes">Серии пока не добавлены.</p></section>
             <div class="story-video-field" data-for="story"><span id="story-video-status">Фото сторис</span><video id="story-video-preview" controls playsinline muted preload="metadata" hidden></video></div>
             <label data-for="story">Куда ведёт сторис<select name="linkedId" id="linked-item"><option value="">Без кнопки перехода</option></select></label>
-            <div class="story-video-field" data-for="video"><span class="field-label">Файл видео</span><label class="upload-label">Загрузить MP4 до 100 МБ<input id="material-video-upload" type="file" accept="video/mp4,.mp4"></label></div>
+            <div class="story-video-field" data-for="video"><span class="field-label">Файл видео</span><label class="upload-label">Загрузить MP4 или WebM до 100 МБ<input id="material-video-upload" type="file" accept="video/mp4,video/webm,.mp4,.webm"></label></div>
             <input name="mediaUrl" type="hidden"><div class="story-video-field" data-for="audio"><span class="field-label">Файл аудио</span><label class="upload-label">Загрузить MP3 до 100 МБ<input id="material-audio-upload" type="file" accept="audio/mpeg,.mp3"></label></div><small id="material-media-status" data-for="video audio"></small>
             <label data-for="game">Ссылка на игру<input name="gameUrl" type="url" placeholder="https://.../game"><small>Игра запускается сразу по этому адресу.</small></label>
             </section>

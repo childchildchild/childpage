@@ -48,9 +48,9 @@ function ensureEditorRuntime() {
     import('./story-preview.js?v=20261202-no-focus-kicker1'),
     import('./emoji-picker.js?v=20261202-expanded-emoji1'),
     import('../article-carousel.js?v=20261127-2'),
-    import('./video-frame.js?v=20261203-story15s1'),
+    import('./video-frame.js?v=20261206-webm1'),
     import('../video-player.js?v=20261130-clean-seek1'),
-    import('./cartoon-editor.js?v=20261202-admin-ux1'),
+    import('./cartoon-editor.js?v=20261206-webm1'),
     import('../cartoon-page.js?v=20261201-cartoon-back1'),
     import('../playlist-player.js?v=20261201-cartoon-current-hidden1'),
     initEditorToolbar(),
@@ -196,7 +196,7 @@ function setupCartoonEditor(initCartoonEditor) { return initCartoonEditor($('#ca
     const local=URL.createObjectURL(file);
     try {
       const frames=await videoCoverFrames(local);
-      const response=await fetch(`${apiUrl}?action=video-upload`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'video/mp4'},body:file});
+      const response=await fetch(`${apiUrl}?action=video-upload`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':file.type},body:file});
       const result=await response.json().catch(()=>null);
       if(!response.ok||!result?.path)throw new Error(result?.error||'Не удалось загрузить серию.');
       result.image=await uploadImageFile(frames[1].file);
@@ -1072,7 +1072,7 @@ function updateTypeFields() {
   if(type === 'cartoon') contentForm.elements.category.value = 'cartoons';
   $('#cover-section-title').textContent = story ? 'Фото или видео' : 'Обложка';
   $('#image-upload-label').textContent = story ? 'Загрузить фото или видео' : 'Загрузить фото';
-  $('#image-upload').accept = `image/jpeg,image/png,image/webp,image/avif,image/gif${story ? ',video/mp4,.mp4' : ''}`;
+  $('#image-upload').accept = `image/jpeg,image/png,image/webp,image/avif,image/gif${story ? ',video/mp4,video/webm,.mp4,.webm' : ''}`;
   $('#image-upload-hint').textContent = story ? 'Фото — до 2,5 МБ, GIF — до 7 МБ. Видео — до 15 секунд и 25 МБ.' : 'Фото — до 2,5 МБ, GIF — до 7 МБ.';
   $('#image-preview').setAttribute('aria-label', story ? 'Загрузить фото или видео сторис' : 'Выбрать обложку');
   $('#editor-title').textContent = currentId ? labels[type] : {article:'Новая статья',story:'Новая сторис',video:'Новое видео',cartoon:'Новый мультфильм',playlist:'Новый плейлист',audio:'Новое аудио'}[type];
@@ -1435,7 +1435,7 @@ function readForm(status) {
 function validMaterialUrl(value, mp4 = false) {
   if (/^assets\//.test(value)) {
     const parts = value.slice(7).split('/');
-    return parts.every(part => part && part !== '.' && part !== '..' && /^[a-zA-Z0-9_.-]+$/.test(part)) && (!mp4 || /\.mp4$/i.test(value));
+    return parts.every(part => part && part !== '.' && part !== '..' && /^[a-zA-Z0-9_.-]+$/.test(part)) && (!mp4 || /\.(?:mp4|webm)$/i.test(value));
   }
   try { return new URL(value).protocol === 'https:'; } catch { return false; }
 }
@@ -1456,7 +1456,7 @@ function validateItem(item) {
     return runs.some(run => run.text.trim());
   })) return { message: 'Добавьте текст статьи.', field: 'body' };
   if (item.type === 'story' && !item.image && !item.mediaUrl) return { message: 'Загрузите фото или видео сторис.', field: 'image' };
-  if (item.type === 'story' && item.mediaUrl && !validMaterialUrl(item.mediaUrl, true)) return { message: 'Загрузите видео сторис в формате MP4.', field: 'storyVideoUrl' };
+  if (item.type === 'story' && item.mediaUrl && !validMaterialUrl(item.mediaUrl, true)) return { message: 'Загрузите видео сторис в формате MP4 или WebM.', field: 'storyVideoUrl' };
   if (['video', 'audio'].includes(item.type) && !validMaterialUrl(item.mediaUrl)) return { message: 'Загрузите файл видео или аудио.', field: 'mediaUrl' };
   if (item.type === 'game' && !validMaterialUrl(item.gameUrl)) return { message: 'Добавьте корректную HTTPS-ссылку на игру или путь assets/.', field: 'gameUrl' };
   return null;
@@ -1577,7 +1577,7 @@ async function uploadStoryVideo(file, fieldName = 'storyVideoUrl') {
   if (!file || mutationBusy) return;
   const audio=fieldName==='mediaUrl'&&contentForm.elements.type.value==='audio';
   const maxVideoSize = fieldName === 'storyVideoUrl' ? 25_000_000 : 100_000_000;
-  if ((audio?!['audio/mpeg','audio/mp3'].includes(file.type):file.type!=='video/mp4') || file.size > maxVideoSize || !file.size) { notice(`Выберите ${audio?'MP3':'MP4'} до ${maxVideoSize / 1_000_000} МБ.`, true); return; }
+  if ((audio?!['audio/mpeg','audio/mp3'].includes(file.type):!['video/mp4','video/webm'].includes(file.type)) || file.size > maxVideoSize || !file.size) { notice(`Выберите ${audio?'MP3':'MP4 или WebM'} до ${maxVideoSize / 1_000_000} МБ.`, true); return; }
   const uploadId = ++storyVideoUploadId;
   const localUrl = URL.createObjectURL(file);
   const field = contentForm.elements[fieldName];
@@ -1593,7 +1593,7 @@ async function uploadStoryVideo(file, fieldName = 'storyVideoUrl') {
     let result;
     if (audio || file.size > 2_500_000) {
       const response = await fetch(`${apiUrl}?action=${audio?'audio-upload':'video-upload'}`, {
-        method:'POST', credentials:'same-origin', headers:{'Content-Type':audio?'audio/mpeg':'video/mp4'}, body:file,
+        method:'POST', credentials:'same-origin', headers:{'Content-Type':audio?'audio/mpeg':file.type}, body:file,
       });
       result = await response.json().catch(() => null);
       if (!response.ok || !result?.path) throw new Error(result?.error || 'Не удалось загрузить видео.');
@@ -1683,7 +1683,7 @@ function coverCropFormats(type) {
 async function chooseStoryMedia(file) {
   if (!file || mutationBusy) return;
   if (storyVideoUploadPromise || coverUploadPromise) { notice('Дождитесь завершения загрузки.', true); return; }
-  if (contentForm.elements.type.value === 'story' && file.type === 'video/mp4') return uploadStoryVideo(file);
+  if (contentForm.elements.type.value === 'story' && ['video/mp4','video/webm'].includes(file.type)) return uploadStoryVideo(file);
   return chooseCover(file);
 }
 async function cropCurrentCover() {

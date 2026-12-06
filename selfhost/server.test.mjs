@@ -97,6 +97,16 @@ try {
   const video = await fetch(`${base}?action=video-upload`,{method:'POST',headers:{Cookie:cookie,'Content-Type':'video/mp4','Origin':`http://127.0.0.1:${port}`},body:tinyMp4});
   assert.equal(video.status,200);
   assert.match((await video.json()).path,/^assets\/uploads\/.+\.mp4$/);
+  const webm=Buffer.from('1a45dfa3874282847765626d1853806700','hex');
+  for(const action of ['upload','video-upload']) {
+    const response=await fetch(`${base}?action=${action}`,{method:'POST',headers:{Cookie:cookie,'Content-Type':action==='upload'?'application/json':'video/webm','Origin':`http://127.0.0.1:${port}`},body:action==='upload'?JSON.stringify({mime:'video/webm',base64:webm.toString('base64')}):webm});
+    assert.equal(response.status,200);
+    const {path}=await response.json();
+    assert.match(path,/^assets\/uploads\/.+\.webm$/);
+    assert.deepEqual(await readFile(`${dataDir}/${path}`),webm);
+  }
+  const falseWebm=await fetch(`${base}?action=video-upload`,{method:'POST',headers:{Cookie:cookie,'Content-Type':'video/webm','Origin':`http://127.0.0.1:${port}`},body:tinyMp4});
+  assert.equal(falseWebm.status,400);
   const largeMp4 = Buffer.alloc(75_000_000);
   tinyMp4.copy(largeMp4);
   const largeVideo = await fetch(`${base}?action=video-upload`,{method:'POST',headers:{Cookie:cookie,'Content-Type':'video/mp4','Origin':`http://127.0.0.1:${port}`},body:largeMp4});

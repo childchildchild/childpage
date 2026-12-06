@@ -140,6 +140,15 @@ test('accepts small MP4 uploads with an MP4 file signature', () => {
   assert.equal(validStoryVideoBytes('video/mp4', Buffer.alloc(2_500_001)), false);
 });
 
+test('accepts WebM headers and rejects renamed MP4, Matroska and truncated headers', () => {
+  const webm=Buffer.from('1a45dfa3874282847765626d1853806700','hex');
+  assert.equal(validStoryVideoBytes('video/webm',webm),true);
+  assert.equal(validStoryVideoBytes('video/mp4',webm),false);
+  assert.equal(validStoryVideoBytes('video/webm',Buffer.from('1a45dfa38b4282886d6174726f736b61','hex')),false);
+  for(let size=0;size<12;size++)assert.equal(validStoryVideoBytes('video/webm',webm.subarray(0,size)),false);
+  assert.equal(validMaterialUrl('assets/uploads/story.webm',true),true);
+});
+
 test('published stories accept photo or video without a manual cover', async () => {
   const story = { id: 'story-media', type: 'story', status: 'published', title: 'Story', description: 'Description', publishedAt: '2026-11-29T00:00:00Z' };
   const video = await validate({ version: 1, items: [{ ...story, mediaUrl: 'assets/uploads/story.mp4' }] });
