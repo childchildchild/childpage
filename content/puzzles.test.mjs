@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile, stat} from 'node:fs/promises';
-import {shuffledPieces, nearSlot, puzzleProgress} from '../dist/assets/games/puzzles-world.mjs';
+import {shuffledPieces, nearSlot, puzzleProgress, puzzleShape} from '../dist/assets/games/puzzles-world.mjs';
 import {validate} from '../api/admin.js';
 
 test('pieces are a permutation and never start already assembled', () => {
@@ -19,6 +19,16 @@ test('snap tolerance accepts a near miss but does not reach a distant slot', () 
   assert.equal(nearSlot({x:90, y:240}, slot), true);
   assert.equal(nearSlot({x:150, y:290}, slot), true);
   assert.equal(nearSlot({x:40, y:240}, slot), false);
+});
+
+test('puzzle pieces have curved tabs and sockets while outside edges remain flat', () => {
+  assert.equal(puzzleShape(0, 1, 1), 'M 0 0 L 100 0 L 100 100 L 0 100 L 0 0 Z');
+  const topLeft = puzzleShape(0, 2, 2);
+  const topRight = puzzleShape(1, 2, 2);
+  assert.match(topLeft, / C /);
+  assert.match(topLeft, /^M 0 0 L 100 0/);
+  assert.match(topRight, /^M 0 0 L 100 0 L 100 100/);
+  assert.notEqual(topLeft, topRight);
 });
 
 test('progress survives reloads, separates themes and tolerates blocked or damaged storage', () => {

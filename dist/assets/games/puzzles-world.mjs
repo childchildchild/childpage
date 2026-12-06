@@ -13,6 +13,32 @@ export function nearSlot(piece, slot) {
     && Math.abs(piece.y - (slot.y + slot.height / 2)) <= slot.height * .65;
 }
 
+// Every shared edge uses one direction, so neighbouring tabs and sockets fit.
+export function puzzleShape(index, cols, rows) {
+  const col = index % cols, row = Math.floor(index / cols);
+  const edge = (x, y, axis) => ((x * 17 + y * 31 + axis * 13) % 2 ? 1 : -1);
+  const sides = [
+    row ? -edge(col, row - 1, 0) : 0,
+    col < cols - 1 ? edge(col, row, 1) : 0,
+    row < rows - 1 ? edge(col, row, 0) : 0,
+    col ? -edge(col - 1, row, 1) : 0,
+  ];
+  const point = (side, u, v) => {
+    const [x, y] = side === 0 ? [u, -v] : side === 1 ? [100 + v, u]
+      : side === 2 ? [100 - u, 100 + v] : [-v, 100 - u];
+    return `${x} ${y}`;
+  };
+  let path = 'M 0 0';
+  sides.forEach((sign, side) => {
+    if (!sign) { path += ` L ${point(side, 100, 0)}`; return; }
+    const p = (u, v) => point(side, u, v * sign);
+    path += ` L ${p(33, 0)} C ${p(39, 0)} ${p(39, 9)} ${p(37, 12)}`;
+    path += ` C ${p(28, 29)} ${p(72, 29)} ${p(63, 12)}`;
+    path += ` C ${p(61, 9)} ${p(61, 0)} ${p(67, 0)} L ${p(100, 0)}`;
+  });
+  return `${path} Z`;
+}
+
 const progressKey = 'childpage-puzzles-progress-v1';
 export function puzzleProgress(storage) {
   let saved = {}, persistent = true;

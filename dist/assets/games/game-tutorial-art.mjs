@@ -1,6 +1,7 @@
 import {drawTowerObject} from './tower-art.mjs?v=20261130-art1';
 import {towerObjects,rotateTowerPoint} from './tower-world.mjs';
 import {palette,bird,birdUp,cloud,star} from './pixel-art.mjs';
+import {puzzleShape} from './puzzles-world.mjs?v=20261206-jigsaw1';
 
 function canvasIn(container){
   const canvas=document.createElement('canvas');canvas.width=720;canvas.height=300;
@@ -54,6 +55,26 @@ function copy(selector){
 
 export function renderTutorialArt(container,game,step,word='КОТ'){
   container.innerHTML='';
+  if(game==='puzzles'){
+    const preview='puzzles-data/travel/01.webp', ns='http://www.w3.org/2000/svg';
+    const indices=step===2?[0,1,2,3]:[0,1];
+    const scene=document.createElement('div');scene.className=`lesson-puzzle-scene lesson-puzzle-step-${step}`;
+    for(const index of indices){
+      const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','-30 -30 160 160');svg.setAttribute('preserveAspectRatio','none');
+      svg.classList.add('lesson-puzzle-piece');
+      const id=`lesson-puzzle-${step}-${index}`;
+      const clip=document.createElementNS(ns,'clipPath');clip.id=id;
+      const path=document.createElementNS(ns,'path');path.setAttribute('d',puzzleShape(index,2,2));clip.append(path);
+      const defs=document.createElementNS(ns,'defs');defs.append(clip);
+      const image=document.createElementNS(ns,'image');image.setAttribute('href',preview);
+      image.setAttribute('x',String(-100*(index%2)));image.setAttribute('y',String(-100*Math.floor(index/2)));
+      image.setAttribute('width','200');image.setAttribute('height','200');image.setAttribute('preserveAspectRatio','none');
+      image.setAttribute('clip-path',`url(#${id})`);
+      const line=document.createElementNS(ns,'path');line.setAttribute('d',puzzleShape(index,2,2));line.setAttribute('class','puzzles-cutline');
+      svg.append(defs,image,line);scene.append(svg);
+    }
+    container.append(scene);return;
+  }
   if(game==='tower'){drawTowerLesson(canvasIn(container),step);return;}
   if(game==='bird'){drawBirdLesson(canvasIn(container),step);return;}
   if(game==='memory'){

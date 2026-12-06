@@ -1,4 +1,4 @@
-import {renderTutorialArt} from './game-tutorial-art.mjs?v=20261130-mobile-fit1';
+import {renderTutorialArt} from './game-tutorial-art.mjs?v=20261206-jigsaw1';
 
 export const tutorials = {
   bird: {title:'Птичка-летунья',steps:[
@@ -30,11 +30,16 @@ export const tutorials = {
     ['Поймай момент','Предмет движется над башней. Нажми на экран, чтобы опустить его на предмет внизу.'],
     ['Удерживай равновесие','Башня наклонилась вправо? Поставь следующий предмет левее. Наклонилась влево — поставь правее.'],
     ['Построй повыше','У предметов разный вес. Уравновешивай башню и побей свой рекорд! Если она упадёт, можно построить новую.']
+  ]},
+  puzzles: {title:'Зверо-пазлы',steps:[
+    ['Выбери картинку','Открой историю, выбери картинку и сложность. Начни с четырёх деталей.'],
+    ['Собери настоящие пазлы','Перетащи деталь на её место. Выступы и выемки помогут найти соседей. Можно также нажать на деталь, затем на место.'],
+    ['Загляни в подсказку','Если забыл, как выглядит картинка, нажми лампочку. Собери все детали и открой следующую картинку истории.']
   ]}
 };
 
 function demo(game,step){
-  const icons={bird:['hand-tap','star','pause'],memory:['hand-tap','check','trophy'],balloons:['hand-tap','arrow-up','pause'],words:['question','hand-tap','lightbulb'],blocks:['hand-tap','sparkle','puzzle-piece'],tower:['arrow-down','arrows-left-right','trophy']};
+  const icons={bird:['hand-tap','star','pause'],memory:['hand-tap','check','trophy'],balloons:['hand-tap','arrow-up','pause'],words:['question','hand-tap','lightbulb'],blocks:['hand-tap','sparkle','puzzle-piece'],tower:['arrow-down','arrows-left-right','trophy'],puzzles:['image','hand-tap','lightbulb']};
   return `<div class="lesson-real-art art-${game} art-step-${step}"></div><span class="lesson-real-cue"><i class="ph-bold ph-${icons[game][step]}" aria-hidden="true"></i></span>`;
 }
 
@@ -45,7 +50,9 @@ export function showGameTutorial(game,onStart=()=>{},word){
   dialog.className='game-tutorial';
   dialog.setAttribute('aria-labelledby','lesson-title');
   dialog.setAttribute('aria-describedby','lesson-text');
-  dialog.innerHTML=`<div class="lesson-top"><a class="game-back" href="../../#latest-title" aria-label="Назад к последним материалам"><i class="ph-bold ph-arrow-left" aria-hidden="true"></i></a><button class="lesson-skip" type="button">Пропустить <i class="ph-bold ph-skip-forward" aria-hidden="true"></i></button></div><p class="lesson-name">${lesson.title}</p><div class="lesson-demo" aria-hidden="true"></div><p class="lesson-step"></p><h2 id="lesson-title"></h2><p id="lesson-text"></p><div class="lesson-actions"><button class="lesson-prev" type="button"><i class="ph-bold ph-arrow-left" aria-hidden="true"></i> Назад</button><button class="game-primary lesson-next" type="button">Дальше</button></div>`;
+  const backHref=game==='puzzles'?'../../catalog?category=games':'../../#latest-title';
+  const backLabel=game==='puzzles'?'Назад к играм':'Назад к последним материалам';
+  dialog.innerHTML=`<div class="lesson-top"><a class="game-back" href="${backHref}" aria-label="${backLabel}"><i class="ph-bold ph-arrow-left" aria-hidden="true"></i></a><button class="lesson-skip" type="button">Пропустить <i class="ph-bold ph-skip-forward" aria-hidden="true"></i></button></div><p class="lesson-name">${lesson.title}</p><div class="lesson-demo" aria-hidden="true"></div><p class="lesson-step"></p><h2 id="lesson-title"></h2><p id="lesson-text"></p><div class="lesson-actions"><button class="lesson-prev" type="button"><i class="ph-bold ph-arrow-left" aria-hidden="true"></i> Назад</button><button class="game-primary lesson-next" type="button">Дальше</button></div>`;
   document.body.append(dialog);
   const theme=document.querySelector('meta[name="theme-color"]');
   const previousTheme=theme?.getAttribute('content');

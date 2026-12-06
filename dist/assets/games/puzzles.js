@@ -1,4 +1,5 @@
-import {shuffledPieces, nearSlot, puzzleProgress} from './puzzles-world.mjs';
+import {shuffledPieces, nearSlot, puzzleProgress, puzzleShape} from './puzzles-world.mjs?v=20261206-jigsaw1';
+import {showGameTutorial} from './game-tutorial.mjs?v=20261206-jigsaw1';
 
 const root = document.querySelector('#puzzles-content');
 const back = document.querySelector('#puzzles-back');
@@ -14,6 +15,44 @@ const levels = [
   {id:'hard', title:'Сложно', cols:6, rows:5},
 ];
 let level = levels[0], hintTimer, scrollFrame = 0;
+const svgNS = 'http://www.w3.org/2000/svg';
+let shapeId = 0;
+
+function pieceArt(index, cols, rows, source, empty = false) {
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.classList.add('puzzles-art');
+  svg.setAttribute('viewBox', '-30 -30 160 160');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = puzzleShape(index, cols, rows);
+  if (empty) {
+    const silhouette = document.createElementNS(svgNS, 'path');
+    silhouette.setAttribute('d', path);
+    silhouette.setAttribute('class', 'puzzles-silhouette');
+    svg.append(silhouette);
+  } else {
+    const id = `puzzles-cut-${++shapeId}`;
+    const defs = document.createElementNS(svgNS, 'defs');
+    const clip = document.createElementNS(svgNS, 'clipPath');
+    clip.id = id;
+    const cut = document.createElementNS(svgNS, 'path');
+    cut.setAttribute('d', path);
+    clip.append(cut); defs.append(clip);
+    const art = document.createElementNS(svgNS, 'image');
+    art.setAttribute('href', source);
+    art.setAttribute('x', String(-100 * (index % cols)));
+    art.setAttribute('y', String(-100 * Math.floor(index / cols)));
+    art.setAttribute('width', String(100 * cols));
+    art.setAttribute('height', String(100 * rows));
+    art.setAttribute('preserveAspectRatio', 'none');
+    art.setAttribute('clip-path', `url(#${id})`);
+    const outline = document.createElementNS(svgNS, 'path');
+    outline.setAttribute('d', path);
+    outline.setAttribute('class', 'puzzles-cutline');
+    svg.append(defs, art, outline);
+  }
+  return svg;
+}
 
 function node(tag, className = '', text) {
   const element = document.createElement(tag);
@@ -37,6 +76,7 @@ function image(source, alt, className = '') {
   return element;
 }
 function pictureName(item) { return item.title || `Картинка ${item.order}`; }
+function pictureCaption(item) { return /^\[.+\]$/.test(item.caption?.trim() || '') ? '' : item.caption?.trim() || ''; }
 function countLabel(count) {
   const word = count % 10 === 1 && count % 100 !== 11 ? 'картинка'
     : count % 10 >= 2 && count % 10 <= 4 && !(count % 100 >= 12 && count % 100 <= 14) ? 'картинки' : 'картинок';
@@ -110,7 +150,6 @@ function showChoice() {
   actions(...choices);
   actions(button('К теме', showPictures));
 }
-function position(index) { return `${index % level.cols / (level.cols - 1) * 100}% ${Math.floor(index / level.cols) / (level.rows - 1) * 100}%`; }
 async function startPuzzle(levelId) {
   if (typeof levelId === 'string') level = levels.find(entry => entry.id === levelId) || levels[0];
   begin('loading'); root.classList.remove('puzzles-choice'); heading(pictureName(picture));
@@ -140,8 +179,6 @@ function renderPuzzle(asset) {
   layout.style.setProperty('--puzzles-cols', level.cols);
   layout.style.setProperty('--puzzles-rows', level.rows);
   layout.style.setProperty('--puzzles-tray-cols', Math.min(4, level.cols));
-  layout.style.setProperty('--puzzles-background-size', `${level.cols * 100}% ${level.rows * 100}%`);
-  layout.style.setProperty('--puzzles-image', `url("${asset.src}")`);
   const board = node('div', 'puzzles-board'), tray = node('div', 'puzzles-tray');
   board.setAttribute('role', 'group'); board.setAttribute('aria-label', 'Поле для пазла');
   tray.setAttribute('role', 'group'); tray.setAttribute('aria-label', 'Детали пазла');
@@ -150,14 +187,14 @@ function renderPuzzle(asset) {
   game = {placed:new Set(), selected:null, slots:[], pieces:[], status, count, boardPane};
   for (let index = 0; index < count; index++) {
     const slot = node('button', 'puzzles-slot'); slot.type = 'button'; slot.dataset.slot = index;
-    slot.style.setProperty('--puzzles-position', position(index));
+    slot.append(pieceArt(index, level.cols, level.rows, asset.src, true));
     slot.setAttribute('aria-label', `Место ${index + 1}`);
     slot.addEventListener('click', () => { if (game?.selected === index) place(index); });
     game.slots[index] = slot; board.append(slot);
   }
   for (const index of shuffledPieces(count)) {
     const piece = node('button', 'puzzles-piece'); piece.type = 'button'; piece.dataset.piece = index;
-    piece.style.setProperty('--puzzles-position', position(index));
+    piece.append(pieceArt(index, level.cols, level.rows, asset.src));
     piece.setAttribute('aria-label', `Деталь ${index + 1}`); piece.setAttribute('aria-pressed', 'false');
     piece.addEventListener('pointerdown', event => startDrag(event, index));
     piece.addEventListener('pointermove', moveDrag);
@@ -176,7 +213,6 @@ function renderPuzzle(asset) {
   });
   hintButton.append(icon('lightbulb'), node('span', '', 'Подсказка'));
   actions(hintButton, button('Ещё раз', startPuzzle), button('К теме', showPictures));
-  root.append(layout);
 }
 function selectPiece(index) {
   if (!game || game.placed.has(index)) return;
@@ -216,12 +252,9 @@ function moveDrag(event) {
   drag.x = event.clientX; drag.y = event.clientY;
   if (!drag.moved && Math.hypot(drag.x - drag.startX, drag.y - drag.startY) < 5) return;
   if (!drag.ghost) {
-    const ghost = drag.piece.cloneNode(false), style = getComputedStyle(drag.piece);
+    const ghost = drag.piece.cloneNode(true);
     ghost.className = 'puzzles-piece is-floating'; ghost.removeAttribute('data-piece');
     ghost.removeAttribute('aria-pressed'); ghost.setAttribute('aria-hidden', 'true'); ghost.tabIndex = -1;
-    ghost.style.backgroundImage = style.backgroundImage;
-    ghost.style.backgroundPosition = style.backgroundPosition;
-    ghost.style.backgroundSize = style.backgroundSize;
     ghost.style.width = `${drag.rect.width}px`; ghost.style.height = `${drag.rect.height}px`;
     document.body.append(ghost); drag.ghost = ghost;
     drag.piece.classList.add('is-dragging');
@@ -254,6 +287,7 @@ function place(index) {
   piece.style.visibility = 'hidden'; piece.disabled = true;
   piece.classList.remove('is-selected'); piece.setAttribute('aria-pressed', 'false');
   slot.classList.add('is-placed'); slot.setAttribute('aria-label', `Деталь ${index + 1} на месте`);
+  slot.replaceChildren(pieceArt(index, level.cols, level.rows, picture.file));
   game.status.textContent = `На месте ${game.placed.size} из ${game.count}`;
   if (game.placed.size === game.count) {
     progress.finish(theme.id, picture.id);
@@ -264,7 +298,8 @@ function showWin() {
   begin('win'); root.classList.add('puzzles-win');
   const finished = completeCount(theme) === theme.pictures.length;
   heading(finished ? 'Вся история собрана!' : 'Ура! Картинка собрана!');
-  root.append(image(picture.file, pictureName(picture), 'puzzles-result'), node('p', 'puzzles-caption', picture.caption));
+  root.append(image(picture.file, pictureName(picture), 'puzzles-result'));
+  if (pictureCaption(picture)) root.append(node('p', 'puzzles-caption', pictureCaption(picture)));
   const next = theme.pictures[theme.pictures.indexOf(picture) + 1];
   const controls = [];
   if (finished) controls.push(button('Посмотреть всю историю', () => showStory(0), true));
@@ -277,7 +312,8 @@ function showStory(index) {
   begin('story'); root.classList.add('puzzles-win'); heading(theme.title);
   const entry = theme.pictures[index];
   root.append(node('p', 'puzzles-progress', `Картинка ${index + 1} из ${theme.pictures.length}`),
-    image(entry.file, pictureName(entry), 'puzzles-result'), node('p', 'puzzles-caption', entry.caption));
+    image(entry.file, pictureName(entry), 'puzzles-result'));
+  if (pictureCaption(entry)) root.append(node('p', 'puzzles-caption', pictureCaption(entry)));
   const previous = button('Назад', () => showStory(index - 1)); previous.disabled = index === 0;
   const next = button('Дальше', () => showStory(index + 1), true); next.disabled = index === theme.pictures.length - 1;
   actions(previous, next, button('К теме', showPictures));
@@ -327,3 +363,4 @@ async function loadThemes() {
 }
 
 loadThemes();
+showGameTutorial('puzzles');
