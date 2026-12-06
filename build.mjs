@@ -196,6 +196,7 @@ const catalogHtml = withAnalytics(await readFile(catalogFile, 'utf8'));
 const homeHtml = withAnalytics(await readFile(join(dist, 'index.html'), 'utf8'));
 await writeFile(join(dist, 'index.html'), homeHtml);
 const catalogWithCurrentMenuStyles = catalogHtml
+  .replace(/menu-pages\.css\?v=[^"\s]+/g, 'menu-pages.css?v=20261206-about-rights1')
   .replace('menu-pages.css?v=20261202-blue-controls1', 'menu-pages.css?v=20261202-blue-controls1')
   .replace('menu-pages.css?v=20261202-blue-controls1', 'menu-pages.css?v=20261202-blue-controls1')
   .replace('menu-pages.css?v=20261202-blue-controls1', 'menu-pages.css?v=20261202-blue-controls1')
@@ -214,7 +215,7 @@ const catalogWithCurrentMenuStyles = catalogHtml
   .replace('styles.css?v=20261202-panel-layout2', 'styles.css?v=20261202-panel-layout3')
   .replace('styles.css?v=20261202-panel-layout3', 'styles.css?v=20261202-search-back1')
   .replace('article-navigation.js?v=20261201-page-entry1', 'article-navigation.js?v=20261202-history-content3');
-if (!catalogWithCurrentMenuStyles.includes('menu-pages.css?v=20261202-blue-controls1')) {
+if (!catalogWithCurrentMenuStyles.includes('menu-pages.css?v=20261206-about-rights1')) {
   throw new Error('Catalog menu stylesheet link not found');
 }
 const catalogWithCurrentMenuScript = catalogWithCurrentMenuStyles.replace(

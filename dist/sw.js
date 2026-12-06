@@ -1,4 +1,4 @@
-const CACHE_NAME = 'childpage-shell-20261205-performance1';
+const CACHE_NAME = 'childpage-shell-20261206-about-rights1';
 const SHELL = [
   './',
   'catalog',

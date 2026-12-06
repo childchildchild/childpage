@@ -64,6 +64,8 @@ body.info-open{overflow:hidden}
 .info-footnote{margin:1.5rem 0.25rem 0;color:#686868;font-size:0.875rem;line-height:1.35}
 .settings-feedback{margin:0.75rem 0.25rem 0;color:#a12727;font-size:0.875rem;line-height:1.3}
 .about-section{margin-top:2rem}
+#about-screen .about-notice{padding:var(--space-7);border-radius:var(--radius-card-small);background:var(--color-surface)}
+#about-screen .about-notice .info-copy{color:var(--color-text-muted);font-size:var(--font-size-small);font-weight:var(--font-weight-regular);font-variation-settings:'wght' 400}
 #about-screen .about-section h3{display:flex;align-items:center;gap:.625rem}
 #about-screen .about-section h3 i{display:grid;place-items:center;flex:none;width:1.5rem;height:1.5rem;font-size:1.5rem;line-height:1}
 #about-screen .info-copy{color:#454454}
