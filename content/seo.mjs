@@ -39,7 +39,7 @@ export function withImageDescriptions(html) {
 export function withMetadata(html, {title, description, path, image = '/assets/icon-512.png', type = 'website', noindex = false}) {
   const imageUrl = new URL(image, origin + '/').href;
   const canonical = new URL(path, origin).href;
-  html = html.replace(/\b(catalog|article-navigation|script|latest)\.js\?v=[^"'\s]+/g, (_,name) => `${name}.js?v=${name === 'article-navigation' ? '20261207-seo1' : '20261207-catalog-recovery1'}`);
+  html = html.replace(/\b(catalog|article-navigation|script|latest)\.js\?v=[^"'\s]+/g, (_,name) => `${name}.js?v=20261207-fixes3`);
   html = html.replace(/<title\b[^>]*>[\s\S]*?<\/title>\s*/gi, '')
     .replace(/<meta\b(?=[^>]*(?:name|property)\s*=\s*["'](?:description|robots|og:[^"']+|twitter:[^"']+)["'])[^>]*>\s*/gi, '')
     .replace(/<link\b(?=[^>]*rel\s*=\s*["'](?:canonical|icon|shortcut icon)["'])[^>]*>\s*/gi, '');

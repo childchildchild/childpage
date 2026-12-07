@@ -14,5 +14,7 @@ test('Размеры берутся из файла, первый экран н�
     assert.match(result,/<dialog><img[^>]+loading="lazy"/);
     assert.equal(await withImageHints(result,dir,join(dir,'index.html')),result);
     assert.ok(!result.includes('https://example.test/a.png" width'));
+    const category=await withImageHints('<head><base href="/"></head><img src="image.png">',dir,join(dir,'sections/space.html'));
+    assert.ok(category.includes('width="320" height="240"'));
   }finally{await rm(dir,{recursive:true,force:true});}
 });

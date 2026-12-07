@@ -5,7 +5,7 @@ export function withAccessibilityHints(html) {
     if(/\baria-label(?:ledby)?=/.test(opening))return button;
     const title=opening.match(/\btitle=(["'])(.*?)\1/i);
     if(!title||button.replace(/<[^>]*>/g,'').trim())return button;
-    return button.replace(/>$/, '>').replace(opening,opening.replace(/>$/,` aria-label=${title[1]}${title[2]}${title[1]}>`));
+    return button.replace(opening,opening.replace(/>$/,` aria-label=${title[1]}${title[2]}${title[1]}>`));
   });
   return html;
 }

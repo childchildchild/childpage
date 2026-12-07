@@ -4,7 +4,7 @@ import {imageSize} from './image-size.mjs';
 
 const dimensions=new Map();
 export async function withImageHints(html,dist,page) {
-  const root=resolve(dist),directory=dirname(resolve(page));
+  const root=resolve(dist),directory=/<base\b[^>]*href=["']\/["']/i.test(html)?root:dirname(resolve(page));
   let output='',end=0;
   for(const match of html.matchAll(/<img\b[^>]*>/gi)){
     let tag=match[0];
