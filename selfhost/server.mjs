@@ -299,7 +299,7 @@ async function handler(req, res) {
       const input = await jsonBody(req, 10_000_000);
       const formats = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif','image/gif':'gif','video/mp4':'mp4','video/webm':'webm'};
       const maxBase64=input.mime==='image/gif'?4*Math.ceil(7_000_000/3):3_700_000;
-      if (!formats[input.mime] || typeof input.base64 !== 'string' || input.base64.length > maxBase64 || !/^[a-zA-Z0-9+/=]+$/.test(input.base64)) throw Object.assign(new Error('Фото — до 2,5 МБ, GIF — до 7 МБ.'), {status:400});
+      if (!formats[input.mime] || typeof input.base64 !== 'string' || input.base64.length > maxBase64 || !/^[a-zA-Z0-9+/=]+$/.test(input.base64)) throw Object.assign(new Error('Фото — до 2,5 МБ, GIF — до 7 МБ.'), {status:400});
       const bytes = Buffer.from(input.base64, 'base64');
       if (bytes.toString('base64') !== input.base64 || !(input.mime.startsWith('video/') ? validVideoBytes(input.mime, bytes) && bytes.length <= 2_500_000 : validImageBytes(input.mime, bytes))) throw Object.assign(new Error('Неверный формат файла.'), {status:400});
       if(input.mime.startsWith('image/'))checkImageSize(input.mime,bytes);

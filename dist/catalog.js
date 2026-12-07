@@ -11,7 +11,7 @@ if (!Object.hasOwn(names, category)) category = 'all';
 const isCategoryPage = category !== 'all' && category !== 'more';
 
 document.querySelector('#catalog-empty').classList.toggle('is-category-empty', isCategoryPage);
-const ageNames = { '0-3': 'Для малышей 0–3 лет', '4-12': 'Для детей 4–12 лет', '13+': 'Для подростков 13+' };
+const ageNames = { '0-3': 'Для малышей 0–3 лет', '4-12': 'Для детей 4–12 лет', '13+': 'Для подростков 13+' };
 const ageLanding = {
   '0-3': {title:'Первые шаги',label:'0–3 ГОДА',theme:'orange',portrait:'age-baby.webp'},
   '4-12': {title:'Учебная пора',label:'4–12 ЛЕТ',theme:'blue',portrait:'age-girl.webp'},

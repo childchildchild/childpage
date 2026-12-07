@@ -39,7 +39,7 @@ export function createCarouselSelection(dialog, {imageSource, notice}) {
   function release(item){if(item.preview)URL.revokeObjectURL(item.preview);}
   function fromFile(file){
     if(!['image/jpeg','image/png','image/webp','image/avif','image/gif'].includes(file.type))throw new Error('Выберите фото или GIF.');
-    if(file.size>(file.type==='image/gif'?7_000_000:2_500_000))throw new Error(file.type==='image/gif'?'GIF должен быть до 7 МБ.':'Фото должно быть до 2,5 МБ.');
+    if(file.size>(file.type==='image/gif'?7_000_000:2_500_000))throw new Error(file.type==='image/gif'?'GIF должен быть до 7 МБ.':'Фото должно быть до 2,5 МБ.');
     return {file,alt:file.name.replace(/\.[^.]+$/,''),preview:URL.createObjectURL(file)};
   }
   function render(){

@@ -1,6 +1,6 @@
 export function checkStoryVideoDuration(duration) {
   if (!Number.isFinite(duration) || duration <= 0) throw new Error('Не удалось определить длительность видео. Выберите другой MP4 или WebM.');
-  if (duration > 15) throw new Error('Видео для сторис должно быть не длиннее 15 секунд. Укоротите его и загрузите снова.');
+  if (duration > 15) throw new Error('Видео для сторис должно быть не длиннее 15 секунд. Укоротите его и загрузите снова.');
 }
 
 export async function validateStoryVideoDuration(source) {

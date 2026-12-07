@@ -93,7 +93,7 @@ export async function fetchImage(rawUrl, redirects = 0) {
       }
       const mime = String(response.headers['content-type'] || '').split(';')[0].toLowerCase();
       if (response.statusCode !== 200 || !imageTypes.has(mime)) { response.resume(); reject(new Error('Ссылка не ведёт на поддерживаемое изображение.')); return; }
-      const maxBytes=imageByteLimit(mime), sizeError=mime==='image/gif'?'GIF по ссылке больше 7 МБ.':'Фото по ссылке больше 2,5 МБ.';
+      const maxBytes=imageByteLimit(mime), sizeError=mime==='image/gif'?'GIF по ссылке больше 7 МБ.':'Фото по ссылке больше 2,5 МБ.';
       if (Number(response.headers['content-length']) > maxBytes) { response.destroy(); reject(new Error(sizeError)); return; }
       const chunks = [];
       let size = 0;

@@ -38,9 +38,9 @@ export function initCartoonEditor(container, {onChange, upload, uploadCover, tra
       card.innerHTML=`
         <summary><h4></h4><i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary>
         <div class="cartoon-episode-fields"><div class="episode-actions"><button type="button" data-cartoon-action="up" aria-label="Переместить серию выше"><i class="ph-bold ph-arrow-up" aria-hidden="true"></i></button><button type="button" data-cartoon-action="down" aria-label="Переместить серию ниже"><i class="ph-bold ph-arrow-down" aria-hidden="true"></i></button><button type="button" data-cartoon-action="remove" aria-label="Удалить серию"><i class="ph-bold ph-trash" aria-hidden="true"></i></button></div>
-        <label>Название серии<input data-cartoon-field="title" maxlength="160" placeholder="Например, Знакомство с героями"></label>
+        <label>Название серии<input data-cartoon-field="title" maxlength="160" placeholder="Например: знакомство с героями"></label>
         <label>Описание серии<textarea data-cartoon-field="description" maxlength="1000" rows="3" placeholder="Что произойдёт в этой серии"></textarea></label>
-        <label>Видео серии · MP4 или WebM до 100 МБ<span class="admin-file-picker"><input type="file" data-cartoon-upload accept="video/mp4,video/webm,.mp4,.webm"><span class="admin-file-picker-button"><i class="ph-bold ph-upload-simple" aria-hidden="true"></i>Выбрать видео</span><span class="admin-file-name" data-cartoon-file-name>Файл не выбран</span></span></label>
+        <label>Видео серии · MP4 или WebM до 100 МБ<span class="admin-file-picker"><input type="file" data-cartoon-upload accept="video/mp4,video/webm,.mp4,.webm"><span class="admin-file-picker-button"><i class="ph-bold ph-upload-simple" aria-hidden="true"></i>Выбрать видео</span><span class="admin-file-name" data-cartoon-file-name>Файл не выбран</span></span></label>
         <input type="hidden" data-cartoon-field="mediaUrl">
         <img data-cartoon-poster alt="Обложка серии" hidden>
         <p class="cartoon-episode-status" role="status">${pending.has(episode.id)?'Загружаю видео…':episode.mediaUrl?'Видео добавлено':'Видео ещё не добавлено'}</p></div>`;
@@ -83,7 +83,7 @@ export function initCartoonEditor(container, {onChange, upload, uploadCover, tra
     const file=input.files[0];if(!file)return;
     input.closest('.admin-file-picker').querySelector('[data-cartoon-file-name]').textContent=file.name;input.value='';
     const card=input.closest('[data-cartoon-episode]'),id=card.dataset.cartoonEpisode,status=card.querySelector('[role=status]');
-    if(!['video/mp4','video/webm'].includes(file.type)||!file.size||file.size>100_000_000){status.textContent='Выберите MP4 или WebM до 100 МБ.';status.classList.add('is-error');return;}
+    if(!['video/mp4','video/webm'].includes(file.type)||!file.size||file.size>100_000_000){status.textContent='Выберите MP4 или WebM до 100 МБ.';status.classList.add('is-error');return;}
     const epoch=generation,token=Symbol();pending.set(id,token);input.disabled=true;card.querySelector('[data-cartoon-field=mediaUrl]').disabled=true;status.textContent='Загружаю видео…';status.classList.remove('is-error');
     syncBusy(id);
     const task=(async()=>{

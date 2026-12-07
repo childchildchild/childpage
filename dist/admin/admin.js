@@ -962,7 +962,7 @@ async function runBulk(action) {
   const ids = [...selectedItems];
   const publish=action==='publish';
   const pinning=action==='pin'||action==='unpin';
-  if (!pinning && !(await ask({title:publish?'Выложить выбранные черновики?':action === 'trash' ? 'Переместить выбранные материалы в корзину?' : 'Снять выбранные материалы с публикации?', message:publish?`Выбрано: ${ids.length}. Они сразу появятся на сайте. Если что-то не заполнено, публикация не выполнится.`:action === 'trash' ? `Выбрано: ${ids.length}. Материалы можно будет восстановить в течение 7 дней.` : 'Опубликованные и запланированные материалы станут черновиками. Остальные останутся без изменений.', action:publish?'Выложить':action === 'trash' ? 'В корзину' : 'Снять с публикации', danger:action==='trash', ...(action==='trash'?deletionReferences(ids):{})}))) return false;
+  if (!pinning && !(await ask({title:publish?'Выложить выбранные черновики?':action === 'trash' ? 'Переместить выбранные материалы в корзину?' : 'Снять выбранные материалы с публикации?', message:publish?`Выбрано: ${ids.length}. Они сразу появятся на сайте. Если что-то не заполнено, публикация не выполнится.`:action === 'trash' ? `Выбрано: ${ids.length}. Материалы можно будет восстановить в течение 7 дней.` : 'Опубликованные и запланированные материалы станут черновиками. Остальные останутся без изменений.', action:publish?'Выложить':action === 'trash' ? 'В корзину' : 'Снять с публикации', danger:action==='trash', ...(action==='trash'?deletionReferences(ids):{})}))) return false;
   if (!beginMutation('Сохраняю выбранные материалы…')) return false;
   try {
     if(publish)for(const item of content.items.filter(item=>selectedItems.has(item.id)&&item.type==='story'&&item.mediaUrl))await validateStoryVideoDuration(localVideoUrls.get(item.mediaUrl)||imageSource(item.mediaUrl));
@@ -1073,7 +1073,7 @@ function updateTypeFields() {
   $('#cover-section-title').textContent = story ? 'Фото или видео' : 'Обложка';
   $('#image-upload-label').textContent = story ? 'Загрузить фото или видео' : 'Загрузить фото';
   $('#image-upload').accept = `image/jpeg,image/png,image/webp,image/avif,image/gif${story ? ',video/mp4,video/webm,.mp4,.webm' : ''}`;
-  $('#image-upload-hint').textContent = story ? 'Фото — до 2,5 МБ, GIF — до 7 МБ. Видео — до 15 секунд и 25 МБ.' : 'Фото — до 2,5 МБ, GIF — до 7 МБ.';
+  $('#image-upload-hint').textContent = story ? 'Фото — до 2,5 МБ, GIF — до 7 МБ. Видео — до 15 секунд и 25 МБ.' : 'Фото — до 2,5 МБ, GIF — до 7 МБ.';
   $('#image-preview').setAttribute('aria-label', story ? 'Загрузить фото или видео сторис' : 'Выбрать обложку');
   $('#editor-title').textContent = currentId ? labels[type] : {article:'Новая статья',story:'Новая сторис',video:'Новое видео',cartoon:'Новый мультфильм',playlist:'Новый плейлист',audio:'Новое аудио'}[type];
   const richField=articleEditor.closest('.rich-editor-field');
@@ -1518,7 +1518,7 @@ function deletionReferences(ids) {
 async function removeItem() {
   if (mutationBusy) return;
   const item = content.items.find(record => record.id === currentId);
-  if (!item || item.status === 'trashed' || !(await ask({title:'Переместить в корзину?', message:`«${item.title || 'Без названия'}» можно будет восстановить в течение 7 дней.`, action:'В корзину', danger:true, ...deletionReferences([item.id])}))) return;
+  if (!item || item.status === 'trashed' || !(await ask({title:'Переместить в корзину?', message:`«${item.title || 'Без названия'}» можно будет восстановить в течение 7 дней.`, action:'В корзину', danger:true, ...deletionReferences([item.id])}))) return;
   const trashedItem = { ...item, status: 'trashed', previousStatus: item.status, deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
   const updated = { version: 1, items: content.items.map(record => record.id === item.id ? trashedItem : record) };
   if (!beginMutation('Перемещаю в корзину…')) return;
@@ -1526,7 +1526,7 @@ async function removeItem() {
   try {
     await persistContent(updated);
     removed = true;
-    notice('Материал перемещён в корзину. Он будет удалён окончательно через 7 дней.');
+    notice('Материал перемещён в корзину. Он будет удалён окончательно через 7 дней.');
   } catch (error) { notice(error.message, true); }
   finally { endMutation(); if (removed) { showList(true, true); currentId = ''; } }
 }
@@ -1556,7 +1556,7 @@ async function uploadImageFile(file, previewUrl = '') {
   const supportedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
   if (!supportedTypes.includes(file.type)) throw new Error('Поддерживаются JPG, PNG, WebP, AVIF и GIF.');
   file = await prepareImageUpload(file);
-  if (file.size > (file.type==='image/gif'?7_000_000:2_500_000)) throw new Error(file.type==='image/gif'?'GIF должен быть до 7 МБ.':'Фото должно быть до 2,5 МБ.');
+  if (file.size > (file.type==='image/gif'?7_000_000:2_500_000)) throw new Error(file.type==='image/gif'?'GIF должен быть до 7 МБ.':'Фото должно быть до 2,5 МБ.');
   const localUrl = previewUrl || URL.createObjectURL(file);
   try {
     const base64 = await new Promise((resolve, reject) => {
