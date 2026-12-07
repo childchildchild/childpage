@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --test selfhost/security.test.mjs selfhost/backup.test.mjs content/image-hints.test.mjs content/page-loader.test.mjs content/seo.test.mjs && node scripts/check.mjs",
+    "check": "node --test selfhost/security.test.mjs selfhost/backup.test.mjs content/image-hints.test.mjs content/page-loader.test.mjs content/seo.test.mjs content/public-csp.test.mjs && node scripts/check.mjs",
     "test:selfhost": "node selfhost/server.test.mjs"
   }
 }

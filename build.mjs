@@ -14,6 +14,7 @@ import { withPageLoader } from './content/page-loader.mjs';
 import { writeSeo } from './content/seo.mjs';
 import { withImageHints } from './content/image-hints.mjs';
 import { withAccessibilityHints } from './content/accessibility-hints.mjs';
+import { withPublicCsp } from './content/public-csp.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, 'dist');
@@ -266,7 +267,9 @@ async function addImageHints(directory) {
     const file=join(directory,entry.name);
     if(entry.isDirectory()&&entry.name!=='uploads')await addImageHints(file);
     else if(entry.isFile()&&entry.name.endsWith('.html')){
-      const html=await readFile(file,'utf8'),updated=withAccessibilityHints(await withImageHints(html,dist,file));
+      const html=await readFile(file,'utf8');
+      let updated=withAccessibilityHints(await withImageHints(html,dist,file));
+      if(!relative(dist,file).split(sep).includes('admin'))updated=withPublicCsp(updated);
       if(updated!==html)await writeFile(file,updated);
     }
   }

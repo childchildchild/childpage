@@ -22,5 +22,5 @@ export async function checkBrowser(site) {
   ],{timeout:30000,maxBuffer:2_000_000});
   const result=stdout.match(/<p id="browser-result">([^<]+)<\/p>/)?.[1];
   assert.equal(result,'BROWSER_CHECK_PASS','Проверка меню и поиска: '+(result||'браузер не вернул результат'));
-  console.log('Пройдено в браузере: открытие и закрытие меню, открытие поиска, фокус поля и результат поиска.');
+  console.log('Пройдено в браузере: меню, поиск, фокус поля, результат поиска и блокировка постороннего скрипта политикой CSP.');
 }

@@ -52,9 +52,12 @@ export async function createTestSite() {
             d.querySelector('[aria-label="Открыть поиск"]').click();await pause();
             const input=d.querySelector('#search-input');
             if(!d.querySelector('#search-screen').open||d.activeElement!==input)throw new Error('Поиск или его фокус не открылись');
+            if(w.getComputedStyle(input).outlineStyle==='none')throw new Error('Фокус поля поиска невидим');
             input.value='Проверочная';input.dispatchEvent(new w.Event('input',{bubbles:true}));await pause();
             if(!d.querySelector('#search-results .search-result'))throw new Error('Статья не найдена');
             if(d.querySelector('#search-results').innerHTML.includes('<img src="x"'))throw new Error('Небезопасный вывод текста');
+            const injected=d.createElement('script');injected.textContent='window.__untrustedScriptExecuted=true';d.head.append(injected);await pause();
+            if(w.__untrustedScriptExecuted)throw new Error('CSP не заблокировала посторонний скрипт');
             document.body.append(Object.assign(document.createElement('p'),{id:'browser-result',textContent:'BROWSER_CHECK_PASS'}));
           }catch(error){document.body.append(Object.assign(document.createElement('p'),{id:'browser-result',textContent:'BROWSER_CHECK_FAIL: '+error.message}));}
         },{once:true});
