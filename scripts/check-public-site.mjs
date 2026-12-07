@@ -43,6 +43,8 @@ await writeFile(join(work, 'content/optimized-images.json'), '{}');
 const fixture = {version:1, items:[
   {id:'check-article',slug:'proverka-stati',type:'article',status:'published',title:'Проверочная статья',description:'Материал для проверки сборки.',bodyBlocks:[{type:'paragraph',runs:[{text:'Тестовый текст.'}]},{type:'image',src:'assets/optimized/uploads--1795321356032-tuxq3ntz.webp',alt:''}],image:'assets/optimized/space.webp',imageAlt:'Ракета',ages:['4-12'],category:'space',publishedAt:'2026-12-01T10:00:00Z'},
   {id:'check-draft',slug:'skrytyj-material',type:'article',status:'draft',title:'Закрытый тестовый черновик',description:'Не должен попасть в публичную выдачу.',body:'Закрытый тестовый текст.'},
+  {id:'check-scheduled',slug:'budushchij-material',type:'article',status:'scheduled',title:'Запланированный тестовый материал',description:'Не должен попасть в публичную выдачу.',body:'Тестовый текст.',scheduledAt:'2099-12-01T10:00:00Z'},
+  {id:'check-trashed',slug:'udalennyj-material',type:'article',status:'trashed',title:'Тестовый материал в корзине',description:'Не должен попасть в публичную выдачу.',body:'Тестовый текст.',previousStatus:'published',deletedAt:'2026-12-01T10:00:00Z'},
   {id:'check-story',slug:'testovaya-storis',type:'story',status:'published',title:'Тестовая сторис',description:'Проверочная подпись.',image:'assets/optimized/space.webp',publishedAt:'2026-12-01T10:00:00Z'},
   ...games.map(([id,title]) => ({id,slug:id,type:'game',status:'published',title,description:`Проверочная игра «${title}».`,gameUrl:`assets/games/${id}`,image:'assets/optimized/games.webp',ages:['4-12'],category:'games',publishedAt:'2026-12-01T10:00:00Z'})),
 ]};
@@ -57,11 +59,24 @@ assert.ok(sitemap.includes('/assets/games/puzzles'));
 assert.ok(!sitemap.includes('skrytyj-material'));
 const publicData = await readFile(join(work,'dist/content-data.js'),'utf8');
 assert.ok(!publicData.includes('check-draft'));
+assert.ok(!publicData.includes('check-scheduled'));
+assert.ok(!publicData.includes('check-trashed'));
 const puzzle = await readFile(join(work,'dist/assets/games/puzzles.html'),'utf8');
 assert.ok(puzzle.includes('property="og:title"'));
 assert.ok(puzzle.includes('name="description"'));
 assert.ok((await readFile(join(work,'dist/read/proverka-stati.html'),'utf8')).includes('alt="Овчарка стоит'));
-const results = ['Две полные сборки на искусственных материалах прошли; повторная сборка даёт одинаковую страницу.', 'Черновик исключён из публичных данных и карты; метаданные «Пазлов» создаются в изолированной копии.'];
+const unpublished = structuredClone(fixture);
+unpublished.items.find(item=>item.id==='check-article').status='draft';
+await writeFile(join(work,'content/content.json'),JSON.stringify(unpublished));
+await run(process.execPath,['build.mjs'],{cwd:work,env:buildEnv,timeout:30000});
+await assert.rejects(readFile(join(work,'dist/read/proverka-stati.html')), {code:'ENOENT'});
+assert.ok(!(await readFile(join(work,'dist/sitemap.xml'),'utf8')).includes('/read/proverka-stati'));
+assert.ok(!(await readFile(join(work,'dist/sections/space.html'),'utf8')).includes('href="/read/proverka-stati"'));
+assert.ok(!(await readFile(join(work,'dist/content-data.js'),'utf8')).includes('check-article'));
+await writeFile(join(work,'content/content.json'),JSON.stringify(fixture));
+await run(process.execPath,['build.mjs'],{cwd:work,env:buildEnv,timeout:30000});
+assert.ok((await readFile(join(work,'dist/read/proverka-stati.html'),'utf8')).includes('Проверочная статья'));
+const results = ['Четыре полные сборки на искусственных материалах прошли; повторная сборка даёт одинаковую страницу.', 'Черновик, расписание и корзина исключены из публичных данных; метаданные «Пазлов» создаются в изолированной копии.', 'Снятие публикации удаляет статью, ссылку подборки и адрес карты; повторная публикация возвращает страницу.'];
 
 const contentTypes = {'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.ttf':'font/ttf','.woff2':'font/woff2','.ico':'image/x-icon','.webmanifest':'application/manifest+json'};
 const server = createServer(async (req,res) => {

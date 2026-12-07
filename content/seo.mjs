@@ -147,6 +147,6 @@ export async function writeSeo(dist, items, {skipPaths = []} = {}) {
   await markRedirects(dist);
   const locations = [...urls].sort().map(path => `<url><loc>${escape(origin + path)}</loc></url>`).join('\n');
   await writeFile(join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${locations}\n</urlset>\n`);
-  await writeFile(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /404\nDisallow: /error\nDisallow: /sw.js\nSitemap: ${origin}/sitemap.xml\n`);
+  await writeFile(join(dist, 'robots.txt'), `User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /404\nDisallow: /error\nDisallow: /sw.js\nSitemap: ${origin}/sitemap.xml\n`);
   return [...urls];
 }
