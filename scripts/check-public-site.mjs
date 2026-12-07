@@ -11,6 +11,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const options = Object.fromEntries(process.argv.slice(2).map(value => value.replace(/^--/, '').split(/=(.*)/s).slice(0, 2)));
 const run = promisify(execFile);
 const qa = join(root, '.qa');
+const games = [['words','Собери слово'],['puzzles','Зверо-пазлы'],['balloons','Лопай шарики'],['bird','Птичка-летунья'],['blocks','Блок Бласт'],['memory','Найди пару'],['tower','Собирай столб']];
 await mkdir(qa, {recursive:true});
 const work = await mkdtemp(join(qa, 'public-check-'));
 const copied = new Set();
@@ -36,14 +37,14 @@ for (const entry of await readdir(join(root, 'dist'), {withFileTypes:true})) {
     await copyFile(join(root, 'dist', entry.name), join(work, 'dist', entry.name));
   }
 }
-for (const name of ['words.html', 'puzzles.html']) await copyFile(join(root, 'dist/assets/games', name), join(work, 'dist/assets/games', name));
+for (const [id] of games) await copyFile(join(root, 'dist/assets/games', id+'.html'), join(work, 'dist/assets/games', id+'.html'));
 await writeFile(join(work, 'package.json'), '{"type":"module"}');
 await writeFile(join(work, 'content/optimized-images.json'), '{}');
 const fixture = {version:1, items:[
   {id:'check-article',slug:'proverka-stati',type:'article',status:'published',title:'Проверочная статья',description:'Материал для проверки сборки.',bodyBlocks:[{type:'paragraph',runs:[{text:'Тестовый текст.'}]},{type:'image',src:'assets/optimized/uploads--1795321356032-tuxq3ntz.webp',alt:''}],image:'assets/optimized/space.webp',imageAlt:'Ракета',ages:['4-12'],category:'space',publishedAt:'2026-12-01T10:00:00Z'},
   {id:'check-draft',slug:'skrytyj-material',type:'article',status:'draft',title:'Закрытый тестовый черновик',description:'Не должен попасть в публичную выдачу.',body:'Закрытый тестовый текст.'},
   {id:'check-story',slug:'testovaya-storis',type:'story',status:'published',title:'Тестовая сторис',description:'Проверочная подпись.',image:'assets/optimized/space.webp',publishedAt:'2026-12-01T10:00:00Z'},
-  ...['words','puzzles'].map(id => ({id,slug:id,type:'game',status:'published',title:id==='words'?'Собери слово':'Зверо-пазлы',description:id==='words'?'Игра со словами для проверки.':'Игра с пазлами для проверки.',gameUrl:`assets/games/${id}`,image:'assets/optimized/games.webp',ages:['4-12'],category:'games',publishedAt:'2026-12-01T10:00:00Z'})),
+  ...games.map(([id,title]) => ({id,slug:id,type:'game',status:'published',title,description:`Проверочная игра «${title}».`,gameUrl:`assets/games/${id}`,image:'assets/optimized/games.webp',ages:['4-12'],category:'games',publishedAt:'2026-12-01T10:00:00Z'})),
 ]};
 await writeFile(join(work, 'content/content.json'), JSON.stringify(fixture));
 const buildEnv = {PATH:process.env.PATH, SystemRoot:process.env.SystemRoot, CONTENT_FILE:join(work,'content/content.json')};
@@ -117,7 +118,7 @@ try {
   await noJs.route('**/*',route=>new URL(route.request().url()).origin===address ? route.continue() : route.abort());
   const fallback = await noJs.newPage();
   await fallback.goto(address+'/sections/games');
-  assert.equal(await fallback.locator('#catalog-grid .catalog-card').count(),2);
+  assert.equal(await fallback.locator('#catalog-grid .catalog-card').count(),games.length);
   assert.equal(await fallback.locator('#catalog-grid').isVisible(),true);
   await fallback.goto(address+'/sections/space');
   assert.equal(await fallback.locator('#catalog-grid .catalog-card').count(),1);
@@ -127,6 +128,17 @@ try {
   assert.equal(await fallback.locator('#catalog-empty').isVisible(),true);
   await noJs.close();
   results.push('Без JavaScript: карточки разделов видны, статья открывается по ссылке, пустой раздел имеет сообщение.');
+  for (const [id,title] of games) {
+    await page.setViewportSize({width:320,height:568});
+    const response = await page.goto(address+`/assets/games/${id}`,{waitUntil:'networkidle'});
+    assert.equal(response.status(),200,title);
+    assert.equal(await page.locator('h1').count(),1,title);
+    assert.ok((await page.locator('h1').innerText()).trim(),title);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true,title);
+    const back = page.locator('a[href="/"],a[href^="/#"],a[data-game-back],a.game-back').first();
+    assert.equal(await back.count(),1,`Ссылка возврата: ${title}`);
+  }
+  results.push('Семь игр: открытие на ширине 320 px, непустой h1, отсутствие горизонтальной прокрутки и ссылка возврата проверены. Игровые сценарии целиком не проходились.');
   for (const viewport of [{width:320,height:568},{width:390,height:844},{width:1280,height:800}]) {
     await page.setViewportSize(viewport);
     await page.goto(address+'/404.html',{waitUntil:'networkidle'});
