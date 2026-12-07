@@ -43,6 +43,10 @@ test('Карта включает только публикации; катег�
     assert.ok(!sitemap.includes('/read/story'));
     assert.ok(!sitemap.includes('/read/old'));
     assert.equal(await readFile(join(dist,'admin/index.html'),'utf8'),'Не менять');
+    const robots = await readFile(join(dist,'robots.txt'),'utf8');
+    assert.ok(robots.includes('Disallow: /admin'));
+    assert.ok(!robots.includes('Disallow: /catalog'));
+    assert.ok(!robots.includes('Disallow: /content-data.js'));
     const section = await readFile(join(dist,'sections/games.html'),'utf8');
     assert.ok(section.includes('<base href="/">'));
     assert.ok(section.includes('<h1 id="catalog-title">Игры</h1>'));
