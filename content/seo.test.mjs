@@ -29,7 +29,7 @@ test('Описания известных изображений добавля�
 });
 
 test('Метаданные экранируются, заменяются и не накапливаются', () => {
-  const verification = '<meta name="google-site-verification" content="test-owner-verification">';
+  const verification = '<meta name="google-site-verification" content="test-owner-verification"><meta name="yandex-verification" content="test-yandex-verification">';
   const input = `<html><head><title>Старое</title><meta name="description" content="Старое"><meta property="og:title" content="Старое">${verification}</head><body><h1>Текст</h1></body></html>`;
   const values = {title:'Название <script>"', description:'Описание & "', path:'/read/test'};
   const result = withMetadata(input, values);
