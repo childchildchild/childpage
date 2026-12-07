@@ -16,6 +16,22 @@ kidspage.ru {
   }
   @changing path / /catalog /handwashing /read/* /content-data.js /articles-data.js /sw.js
   header @changing Cache-Control "no-cache"
+  @errorPages path /404 /404.html /error /error.html
+  header @errorPages X-Robots-Tag "noindex, nofollow"
+  handle_errors {
+    root * /home/kidspage/app/dist
+    header X-Robots-Tag "noindex, nofollow"
+    header Cache-Control "no-store"
+    @notFound expression {err.status_code} == 404
+    handle @notFound {
+      rewrite * /404.html
+      file_server
+    }
+    handle {
+      rewrite * /error.html
+      file_server
+    }
+  }
   handle /api/admin* {
     reverse_proxy 127.0.0.1:3000 {
       header_up X-Real-IP {remote_host}
