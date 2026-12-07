@@ -1,4 +1,4 @@
-const CACHE_NAME = 'childpage-shell-20261207-catalog-recovery1';
+const CACHE_NAME = 'childpage-shell-20261207-opening1';
 const SHELL = [
   './',
   'catalog',
@@ -106,9 +106,48 @@ const SHELL = [
   'assets/Roboto.ttf'
 ];
 const shellPaths = new Set(SHELL.map(path => new URL(path, self.registration.scope).pathname));
+// Игры и дополнительные картинки сохраняются при открытии, не при первом входе.
+const PRECACHE = SHELL.filter(path => [
+  './', 'catalog', 'page-loader.js', 'page-loader.css', 'styles.css', 'tokens.css',
+  'action-buttons.css', 'preferences.js', 'preferences.css', 'article-navigation.js',
+  'script.js', 'latest.js', 'content-data.js', 'card-badges.js', 'card-badges.css',
+  'catalog.js', 'catalog.css', 'menu-pages.js', 'menu-pages.css', 'stories.js', 'stories.css',
+  'assets/optimized/planet.webp', 'assets/arco.ttf', 'assets/Roboto.ttf',
+  'assets/phosphor/bold/style.css', 'assets/phosphor/bold/Phosphor-Bold.woff2',
+  'assets/phosphor/fill/style.css', 'assets/phosphor/fill/Phosphor-Fill.woff2',
+].includes(path));
+
+async function precache(cache, path) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const request = new Request(new URL(path, self.registration.scope), {cache:'reload'});
+    const response = await fetch(request, {signal:controller.signal});
+    if (!response.ok) throw new Error('Не удалось сохранить страницу');
+    await cache.put(request, response.clone());
+    return response;
+  } finally { clearTimeout(timer); }
+}
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    // Если главная недоступна, оставляем предыдущий рабочий кеш и обработчик.
+    const home = await precache(cache, './');
+    const versions = new Map();
+    for (const match of (await home.text()).matchAll(/(?:src|href)=["']([^"']+)["']/g)) {
+      const url = new URL(match[1], self.registration.scope);
+      if (url.origin === self.location.origin && shellPaths.has(url.pathname)) versions.set(url.pathname, url.href);
+    }
+    const remaining = PRECACHE.filter(path => path !== './').map(path => versions.get(new URL(path, self.registration.scope).pathname) || path);
+    await Promise.all(Array.from({length:4}, async () => {
+      while (remaining.length) {
+        const path = remaining.shift();
+        try { await precache(cache, path); } catch {}
+      }
+    }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
@@ -124,16 +163,39 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
   const path = url.pathname;
   if (!shellPaths.has(path)) return;
-  event.respondWith(
-    fetch(event.request).then(async response => {
-      if (response.ok) {
-        const cache = await caches.open(CACHE_NAME);
-        await cache.put(new Request(new URL(path, self.location.origin)), response.clone());
-      }
-      return response;
-    }).catch(async () => {
-      const cached = await caches.match(new Request(new URL(path, self.location.origin)));
-      return cached || Response.error();
-    })
-  );
+  const key = new Request(url.href);
+  const readCache = async () => {
+    try { return await (await caches.open(CACHE_NAME)).match(key); } catch { return undefined; }
+  };
+  // Запись кеша не задерживает ответ и не превращает ошибку квоты в ошибку сети.
+  const save = async response => {
+    if (!response.ok || response.redirected) return;
+    try { await (await caches.open(CACHE_NAME)).put(key, response); } catch {}
+  };
+  if (event.request.mode === 'navigate' || path.endsWith('/content-data.js')) {
+    event.respondWith((async () => {
+      const cached = await readCache();
+      const controller = new AbortController();
+      let timer;
+      const network = fetch(event.request, {signal:controller.signal}).then(response => {
+        if (cached && response.status >= 500) return cached;
+        return response;
+      }).catch(() => cached || Response.error()).finally(() => clearTimeout(timer));
+      event.waitUntil(network.then(response => save(response.clone())));
+      if (!cached) return network;
+      // Свежая страница предпочтительна, но сохранённая открывается при зависании сети.
+      return Promise.race([network, new Promise(resolve => {
+        timer = setTimeout(() => { controller.abort(); resolve(cached); }, 2500);
+      })]);
+    })());
+  } else {
+    event.respondWith((async () => {
+      const cached = await readCache();
+      if (cached) return cached;
+      // Полный адрес с версией: новый файл не подменяется старой версией из кеша.
+      const network = fetch(event.request);
+      event.waitUntil(network.then(response => save(response.clone())).catch(() => {}));
+      return network.catch(() => Response.error());
+    })());
+  }
 });

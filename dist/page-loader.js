@@ -12,25 +12,17 @@
     signalReady();
   };
   // A failed asset or a stalled page must never leave the site blocked.
-  const limit = setTimeout(finish, 3500);
+  const limit = setTimeout(finish, 800);
   addEventListener('pageshow', event => {
     if (event.persisted) { clearTimeout(limit); finish(); }
   });
-  addEventListener('DOMContentLoaded', () => {
-    const images = [...document.images].filter(image => {
-      const box = image.getBoundingClientRect();
-      // An image may have zero height until its intrinsic size arrives.
-      return !image.closest('dialog') && box.width > 0 && box.top < innerHeight && box.bottom >= 0;
-    }).map(image => {
-      image.loading = 'eager';
-      return image.decode().catch(() => {});
-    });
-    Promise.race([
-      Promise.allSettled([...images, document.fonts?.ready]),
-      new Promise(resolve => setTimeout(resolve, 2200)),
-    ]).then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+  const showPage = () => {
+    // Показываем готовую разметку, не дожидаясь картинок и шрифтов.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
       clearTimeout(limit);
       finish();
-    })));
-  }, {once: true});
+    }));
+  };
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', showPage, {once:true});
+  else showPage();
 })();

@@ -210,7 +210,9 @@ function updateInstallScreen() {
 }
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('/sw.js').catch(() => {});
+  const registerOffline = () => navigator.serviceWorker.register('/sw.js').catch(() => {});
+  if (document.readyState === 'complete') registerOffline();
+  else addEventListener('load', registerOffline, {once:true});
 }
 
 const settingSwitches = [
