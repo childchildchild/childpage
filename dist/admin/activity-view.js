@@ -1,4 +1,5 @@
 import {formatAdminDate} from './material-actions.js';
+import {mountSelects} from './ui.js?v=20261205-performance1';
 
 const richMarks = {bold:'strong',italic:'em',underline:'u',strike:'s'};
 function safeMediaSource(source) {
@@ -164,6 +165,7 @@ export function initActivityView({request}) {
   const dialogMeta=document.createElement('p');dialogMeta.className='activity-diff-meta';
   const changeList=document.createElement('div');changeList.className='activity-change-list';
   dialog.append(dialogHeading,dialogMeta,changeList);root.append(controls,status,list,more,dialog);
+  mountSelects(controls);
   let generation = 0;
   let offset = 0;
   let searchTimer = 0;

@@ -14,10 +14,12 @@ export function initAccounts({request,getAccount,notice}){
   function profile(){
     const account=getAccount(),form=el('form','form-card account-form');form.append(el('h2','','Мой профиль'));field(form,'Имя','name',{value:account.name,maxLength:80,autocomplete:'name'});const login=el('p','muted',`Логин: ${account.login}`);form.append(login);avatarPicker(form,account.avatar);const note=status(form),submit=el('button','primary action-button','Сохранить профиль');submit.type='submit';form.append(submit);actionForm(form,note,async values=>{await request('profile',{name:values.get('name'),avatar:values.get('avatar')});note.textContent='Профиль сохранён.';});
     const password=el('form','form-card account-form');password.append(el('h2','','Сменить пароль'));field(password,'Текущий пароль','currentPassword',{type:'password',maxLength:128,autocomplete:'current-password'});field(password,'Новый пароль','newPassword',{type:'password',minLength:10,maxLength:128,autocomplete:'new-password'});field(password,'Повторите новый пароль','repeatPassword',{type:'password',minLength:10,maxLength:128,autocomplete:'new-password'});password.append(el('p','muted','От 10 до 128 символов. После смены пароля остальные сеансы будут завершены.'));const passwordNote=status(password),save=el('button','primary action-button','Сменить пароль');save.type='submit';password.append(save);actionForm(password,passwordNote,async values=>{if(values.get('newPassword')!==values.get('repeatPassword'))throw new Error('Новые пароли не совпадают.');await request('password',{currentPassword:values.get('currentPassword'),newPassword:values.get('newPassword')});password.reset();passwordNote.textContent='Пароль изменён.';});root.replaceChildren(form,password);
-    if(allowed(account,'manageUsers')){
+    {
+      const canDownload=allowed(account,'manageUsers');
       const card=el('section','form-card account-form');card.append(el('h2','','Резервная копия'),el('p','muted','В архиве — все материалы, включая черновики, и загруженные фото, видео и аудио. Пароли, пользователи, журналы и настройки сервера не входят. Храните копию в безопасном месте.'));
-      const note=el('p','account-message');note.setAttribute('role','status');note.hidden=true;
-      const download=button('Скачать резервную копию',()=>downloadBackup(download,note),'secondary action-button');card.append(download,note);root.append(card);
+      const note=el('p','account-message');note.id='backup-message';note.setAttribute('role','status');note.hidden=canDownload;
+      if(!canDownload)note.textContent='Для скачивания нужно право «Управлять пользователями». Обратитесь к администратору.';
+      const download=button('Скачать резервную копию',()=>downloadBackup(download,note),'secondary action-button');download.disabled=!canDownload;download.setAttribute('aria-describedby',note.id);card.append(download,note);root.prepend(card);
     }
   }
   async function users(){
