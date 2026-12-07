@@ -29,7 +29,8 @@ test('Описания известных изображений добавля�
 });
 
 test('Метаданные экранируются, заменяются и не накапливаются', () => {
-  const input = '<html><head><title>Старое</title><meta name="description" content="Старое"><meta property="og:title" content="Старое"></head><body><h1>Текст</h1></body></html>';
+  const verification = '<meta name="google-site-verification" content="test-owner-verification">';
+  const input = `<html><head><title>Старое</title><meta name="description" content="Старое"><meta property="og:title" content="Старое">${verification}</head><body><h1>Текст</h1></body></html>`;
   const values = {title:'Название <script>"', description:'Описание & "', path:'/read/test'};
   const result = withMetadata(input, values);
   assert.equal(result, withMetadata(result, values));
@@ -38,6 +39,7 @@ test('Метаданные экранируются, заменяются и н�
   assert.ok(result.includes('&lt;script&gt;&quot;'));
   assert.ok(!result.includes('<script>'));
   assert.ok(result.includes('https://kidspage.ru/read/test'));
+  assert.ok(result.includes(verification), 'Подтверждение владения не удаляется при обновлении SEO');
 });
 
 test('Карта включает только публикации; категории имеют готовые метаданные, админка сохраняется', async () => {
