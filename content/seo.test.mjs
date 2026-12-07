@@ -30,7 +30,7 @@ test('Описания известных изображений добавля�
 
 test('Метаданные экранируются, заменяются и не накапливаются', () => {
   const verification = '<meta name="google-site-verification" content="test-owner-verification"><meta name="yandex-verification" content="test-yandex-verification">';
-  const input = `<html><head><title>Старое</title><meta name="description" content="Старое"><meta property="og:title" content="Старое">${verification}</head><body><h1>Текст</h1></body></html>`;
+  const input = `<html><head><title>Старое</title><meta name="description" content="Старое"><meta property="og:title" content="Старое"><link rel="icon" href="assets/icon.svg"><link rel="icon" href="assets/icon-192.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">${verification}</head><body><h1>Текст</h1></body></html>`;
   const values = {title:'Название <script>"', description:'Описание & "', path:'/read/test'};
   const result = withMetadata(input, values);
   assert.equal(result, withMetadata(result, values));
@@ -40,6 +40,10 @@ test('Метаданные экранируются, заменяются и н�
   assert.ok(!result.includes('<script>'));
   assert.ok(result.includes('https://kidspage.ru/read/test'));
   assert.ok(result.includes(verification), 'Подтверждение владения не удаляется при обновлении SEO');
+  assert.equal((result.match(/rel="icon"/g) || []).length, 1);
+  assert.ok(result.includes('href="/favicon.ico" type="image/x-icon"'));
+  assert.ok(!result.includes('assets/icon.svg'));
+  assert.ok(result.includes('rel="apple-touch-icon"'), 'Значок установки на телефон сохраняется');
 });
 
 test('Карта включает только публикации; категории имеют готовые метаданные, админка сохраняется', async () => {
@@ -48,7 +52,7 @@ test('Карта включает только публикации; катег�
     await mkdir(join(dist,'read'));
     await mkdir(join(dist,'admin'));
     const shell = '<html><head><title>Каталог</title></head><body><h1 id="catalog-title">Каталог</h1><div id="catalog-grid" class="catalog-grid"></div><div id="catalog-empty" hidden></div></body></html>';
-    await writeFile(join(dist,'index.html'),shell);
+    await writeFile(join(dist,'index.html'),shell.replace('</body>', '<div class="hero-visual"><span>САМОЕ ИНТЕРЕСНОЕ</span></div><dialog id="install-screen"><div class="info-scroll">Как установить ярлык</div></dialog></body>'));
     await writeFile(join(dist,'catalog.html'),shell);
     await writeFile(join(dist,'admin/index.html'),'Не менять');
     await writeFile(join(dist,'read/one.html'),shell);
@@ -68,6 +72,10 @@ test('Карта включает только публикации; катег�
     assert.ok(!sitemap.includes('/read/story'));
     assert.ok(!sitemap.includes('/read/old'));
     assert.equal(await readFile(join(dist,'admin/index.html'),'utf8'),'Не менять');
+    const home = await readFile(join(dist,'index.html'),'utf8');
+    assert.ok(home.includes('<div class="hero-visual" data-nosnippet>'));
+    assert.ok(home.includes('<div class="info-scroll" data-nosnippet>'));
+    assert.ok(home.includes('Сказки, игры, мультфильмы и познавательные статьи для детей.'));
     const robots = await readFile(join(dist,'robots.txt'),'utf8');
     assert.ok(robots.includes('Disallow: /admin'));
     assert.ok(!robots.includes('Disallow: /catalog'));
@@ -80,6 +88,7 @@ test('Карта включает только публикации; катег�
     const two = await readFile(join(dist,'read/two.html'),'utf8');
     assert.notEqual(one.match(/<title>(.*?)<\/title>/)[1],two.match(/<title>(.*?)<\/title>/)[1]);
     await writeSeo(dist,items);
+    assert.equal(await readFile(join(dist,'index.html'),'utf8'),home);
     assert.equal(await readFile(join(dist,'sections/games.html'),'utf8'),section);
     assert.ok((await readFile(join(dist,'read/old.html'),'utf8')).includes('noindex, follow'));
   } finally { await rm(dist,{recursive:true,force:true}); }

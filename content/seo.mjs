@@ -42,11 +42,12 @@ export function withMetadata(html, {title, description, path, image = '/assets/i
   html = html.replace(/\b(catalog|article-navigation|script|latest)\.js\?v=[^"'\s]+/g, (_,name) => `${name}.js?v=${name === 'article-navigation' ? '20261207-seo1' : '20261207-catalog-recovery1'}`);
   html = html.replace(/<title\b[^>]*>[\s\S]*?<\/title>\s*/gi, '')
     .replace(/<meta\b(?=[^>]*(?:name|property)\s*=\s*["'](?:description|robots|og:[^"']+|twitter:[^"']+)["'])[^>]*>\s*/gi, '')
-    .replace(/<link\b(?=[^>]*rel\s*=\s*["']canonical["'])[^>]*>\s*/gi, '');
+    .replace(/<link\b(?=[^>]*rel\s*=\s*["'](?:canonical|icon|shortcut icon)["'])[^>]*>\s*/gi, '');
   const head = [
     `<title>${escape(title)}</title>`,
     `<meta name="description" content="${escape(description)}">`,
     `<link rel="canonical" href="${escape(canonical)}">`,
+    '<link rel="icon" href="/favicon.ico" type="image/x-icon">',
     ...(noindex ? ['<meta name="robots" content="noindex, nofollow">'] : []),
     ...Object.entries({'og:title':title, 'og:description':description, 'og:url':canonical, 'og:image':imageUrl, 'og:type':type, 'og:locale':'ru_RU', 'og:site_name':'Детская страница'})
       .map(([name,value]) => `<meta property="${name}" content="${escape(value)}">`),
@@ -57,6 +58,12 @@ export function withMetadata(html, {title, description, path, image = '/assets/i
 
 const safeGamePath = value => /^assets\/games\/[a-z0-9-]+(?:\.html)?$/.test(value || '') ? '/' + value.replace(/\.html$/, '') : '';
 const materialPath = item => item.type === 'game' ? safeGamePath(item.gameUrl) : item.id === 'handwashing' ? '/handwashing' : /^[a-z0-9-]+$/.test(item.slug || '') ? `/read/${item.slug}` : '';
+
+export function withHomeMetadata(html) {
+  html = html.replace(/(<div\b[^>]*class="hero-visual")([^>]*>)/i, (_, start, end) => start + (end.includes('data-nosnippet') ? end : ' data-nosnippet' + end));
+  html = html.replace(/(<dialog\b[^>]*id="install-screen"[^>]*>[\s\S]*?<div\b[^>]*class="info-scroll")([^>]*>)/i, (_, start, end) => start + (end.includes('data-nosnippet') ? end : ' data-nosnippet' + end));
+  return withMetadata(html, {title:'Детская страница — сказки, игры и мультфильмы для детей', description:'Сказки, игры, мультфильмы и познавательные статьи для детей. Выбирайте материалы по возрасту и проводите время вместе.', path:'/'});
+}
 
 const coverFor = (item, items) => item.image || (item.type === 'playlist' ? items.find(candidate => candidate.id === item.episodeIds?.[0])?.image : item.type === 'cartoon' ? item.episodes?.[0]?.image : '') || '';
 function safeImage(value) {
@@ -89,7 +96,7 @@ export async function writeSeo(dist, items, {skipPaths = []} = {}) {
   const home = join(dist, 'index.html');
   let homeHtml = await readFile(home, 'utf8');
   homeHtml = homeHtml.replace(/\/catalog\?age=0-3/g, '/ages/0-3').replace(/\/catalog\?age=4-12/g, '/ages/4-12').replace(/\/catalog\?age=13%2B/gi, '/ages/teens');
-  await writeFile(home, withMetadata(homeHtml, {title:'Детская страница — игры, сказки и занятия', description:'Игры, сказки, видео и занятия для детей и родителей. Выбирайте интересные темы и материалы по возрасту.', path:'/'}));
+  await writeFile(home, withHomeMetadata(homeHtml));
   const catalogFile = join(dist, 'catalog.html');
   const catalog = withCatalogRecovery(await readFile(catalogFile, 'utf8'));
   await writeFile(catalogFile, withMetadata(catalog, {title:'Каталог материалов — Детская страница', description:'Разделы, игры, сказки и занятия для детей разных возрастов.', path:'/catalog', noindex:true}));
