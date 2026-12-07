@@ -19,8 +19,6 @@
   max-width: 100%;
   margin: 0;
   padding: var(--space-7);
-  border-radius: var(--radius-dialog);
-  background: var(--color-surface-soft);
 }
 
 .not-found-art img {
