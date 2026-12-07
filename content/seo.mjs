@@ -11,6 +11,24 @@ export const sections = {
 };
 export const ages = {'0-3':'Для малышей от 0 до 3 лет', '4-12':'Для детей от 4 до 12 лет', teens:'Для подростков от 13 лет'};
 
+// Описания составлены после просмотра местных изображений. Исходные материалы не меняются.
+const imageDescriptions = {
+  'assets/optimized/uploads--1795321356032-tuxq3ntz.webp':'Овчарка стоит передними лапами на каменном парапете у воды.',
+  'assets/uploads/1795793723468-3975uv49.webp':'Две морские выдры лежат на спине в воде с закрытыми глазами.',
+  'assets/uploads/1795794304105-o6f1qfto.webp':'Плитки шоколада, шоколадные батончики и конфеты в разноцветных упаковках.',
+  'assets/uploads/1795794779599-xcykiwwz.webp':'Взрослый жираф держит во рту ветку с листьями, рядом стоит детёныш.',
+};
+
+export function withImageDescriptions(html) {
+  return html.replace(/<figure\b[^>]*class=["']article-(?:media|carousel-slide)["'][^>]*>[\s\S]*?<\/figure>/gi, figure =>
+    figure.replace(/<img\b[^>]*>/gi, tag => {
+      const source = tag.match(/\bsrc=["']([^"']+)["']/i)?.[1].replace(/^(?:\.\.\/|\.\/|\/)+/, '');
+      const description = imageDescriptions[source];
+      if (!description || !/\balt=(["'])\s*\1/i.test(tag)) return tag;
+      return tag.replace(/\balt=(["'])\s*\1/i, () => `alt="${escape(description)}"`);
+    }));
+}
+
 export function withMetadata(html, {title, description, path, image = '/assets/icon-512.png', type = 'website', noindex = false}) {
   const imageUrl = new URL(image, origin + '/').href;
   const canonical = new URL(path, origin).href;
@@ -80,6 +98,7 @@ export async function writeSeo(dist, items, {skipPaths = []} = {}) {
         // Для обложки описываем её назначение; смысл неизвестных иллюстраций не придумываем.
         html = html.replace(/<img\b[^>]*>/gi, tag => /\balt\s*=/.test(tag) ? tag : tag.replace(/>$/, ' alt="">'));
         html = html.replace(/(<img\b[^>]*class="article-photo[^>]*\balt=")("[^>]*>)/g, (_, before, after) => before + escape(item.imageAlt || `Обложка: ${item.title}`) + after);
+        html = withImageDescriptions(html);
         await writeFile(file, html);
       }
       urls.add(current);

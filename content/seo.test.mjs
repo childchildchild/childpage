@@ -3,7 +3,18 @@ import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, writeFile, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {writeSeo, withMetadata} from './seo.mjs';
+import {writeSeo, withMetadata, withImageDescriptions} from './seo.mjs';
+
+test('Описания известных изображений добавляются только в пустые поля внутри статьи', () => {
+  const image = '<img src="../assets/uploads/1795794304105-o6f1qfto.webp" alt="">';
+  const figure = `<figure class="article-media">${image}</figure>`;
+  assert.ok(withImageDescriptions(figure).includes('Плитки шоколада'));
+  assert.equal(withImageDescriptions(image), image, 'Декор карточек не меняется');
+  const authored = figure.replace('alt=""', 'alt="Описание редактора"');
+  assert.equal(withImageDescriptions(authored), authored);
+  const unknown = figure.replace('1795794304105-o6f1qfto.webp','unknown.webp');
+  assert.equal(withImageDescriptions(unknown), unknown, 'Неизвестное содержимое не угадывается');
+});
 
 test('Метаданные экранируются, заменяются и не накапливаются', () => {
   const input = '<html><head><title>Старое</title><meta name="description" content="Старое"><meta property="og:title" content="Старое"></head><body><h1>Текст</h1></body></html>';

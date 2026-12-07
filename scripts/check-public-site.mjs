@@ -40,7 +40,7 @@ for (const name of ['words.html', 'puzzles.html']) await copyFile(join(root, 'di
 await writeFile(join(work, 'package.json'), '{"type":"module"}');
 await writeFile(join(work, 'content/optimized-images.json'), '{}');
 const fixture = {version:1, items:[
-  {id:'check-article',slug:'proverka-stati',type:'article',status:'published',title:'Проверочная статья',description:'Материал для проверки сборки.',body:'Тестовый текст.',image:'assets/optimized/space.webp',imageAlt:'Ракета',ages:['4-12'],category:'space',publishedAt:'2026-12-01T10:00:00Z'},
+  {id:'check-article',slug:'proverka-stati',type:'article',status:'published',title:'Проверочная статья',description:'Материал для проверки сборки.',bodyBlocks:[{type:'paragraph',runs:[{text:'Тестовый текст.'}]},{type:'image',src:'assets/optimized/uploads--1795321356032-tuxq3ntz.webp',alt:''}],image:'assets/optimized/space.webp',imageAlt:'Ракета',ages:['4-12'],category:'space',publishedAt:'2026-12-01T10:00:00Z'},
   {id:'check-draft',slug:'skrytyj-material',type:'article',status:'draft',title:'Закрытый тестовый черновик',description:'Не должен попасть в публичную выдачу.',body:'Закрытый тестовый текст.'},
   {id:'check-story',slug:'testovaya-storis',type:'story',status:'published',title:'Тестовая сторис',description:'Проверочная подпись.',image:'assets/optimized/space.webp',publishedAt:'2026-12-01T10:00:00Z'},
   ...['words','puzzles'].map(id => ({id,slug:id,type:'game',status:'published',title:id==='words'?'Собери слово':'Зверо-пазлы',description:id==='words'?'Игра со словами для проверки.':'Игра с пазлами для проверки.',gameUrl:`assets/games/${id}`,image:'assets/optimized/games.webp',ages:['4-12'],category:'games',publishedAt:'2026-12-01T10:00:00Z'})),
@@ -59,6 +59,7 @@ assert.ok(!publicData.includes('check-draft'));
 const puzzle = await readFile(join(work,'dist/assets/games/puzzles.html'),'utf8');
 assert.ok(puzzle.includes('property="og:title"'));
 assert.ok(puzzle.includes('name="description"'));
+assert.ok((await readFile(join(work,'dist/read/proverka-stati.html'),'utf8')).includes('alt="Овчарка стоит'));
 const results = ['Две полные сборки на искусственных материалах прошли; повторная сборка даёт одинаковую страницу.', 'Черновик исключён из публичных данных и карты; метаданные «Пазлов» создаются в изолированной копии.'];
 
 const contentTypes = {'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.ttf':'font/ttf','.woff2':'font/woff2','.ico':'image/x-icon','.webmanifest':'application/manifest+json'};
