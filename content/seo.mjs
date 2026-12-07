@@ -51,6 +51,30 @@ export function withMetadata(html, {title, description, path, image = '/assets/i
 const safeGamePath = value => /^assets\/games\/[a-z0-9-]+(?:\.html)?$/.test(value || '') ? '/' + value.replace(/\.html$/, '') : '';
 const materialPath = item => item.type === 'game' ? safeGamePath(item.gameUrl) : item.id === 'handwashing' ? '/handwashing' : /^[a-z0-9-]+$/.test(item.slug || '') ? `/read/${item.slug}` : '';
 
+const coverFor = (item, items) => item.image || (item.type === 'playlist' ? items.find(candidate => candidate.id === item.episodeIds?.[0])?.image : item.type === 'cartoon' ? item.episodes?.[0]?.image : '') || '';
+function safeImage(value) {
+  if (/^assets\/[a-zA-Z0-9/_.,-]+$/.test(value) && !value.split('/').includes('..')) return '/' + value;
+  try {const url = new URL(value);if (url.protocol === 'https:' && !url.username && !url.password) return url.href;} catch {}
+  return '';
+}
+
+export function withInitialCards(html, items, allItems = items) {
+  const cards = [...items].filter(item => item.status === 'published' && item.type !== 'story' && materialPath(item))
+    .sort((a,b) => Number(Boolean(b.pinOrder))-Number(Boolean(a.pinOrder)) || Date.parse(b.publishedAt)-Date.parse(a.publishedAt))
+    .map(item => {
+      const image = safeImage(coverFor(item,allItems));
+      const visual = image ? `<img src="${escape(image)}" alt="" loading="lazy" decoding="async">` : 'Ожидается изображение';
+      return `<article class="catalog-card"><a href="${escape(materialPath(item))}"><div class="catalog-image">${visual}</div><h2>${escape(item.title)}</h2><p>${escape(item.description || '')}</p></a></article>`;
+    }).join('');
+  const grid = /(<div\b[^>]*id=["']catalog-grid["'][^>]*>)[\s\S]*?(<\/div>\s*<div\b[^>]*id=["']catalog-empty["'])/i;
+  if (!grid.test(html)) throw new Error('В шаблоне каталога не найден список материалов.');
+  return html.replace(grid, (_,start,end) => start + cards + end)
+    .replace(/<div\b[^>]*id=["']catalog-empty["'][^>]*>/i, tag => {
+      const clean = tag.replace(/\s+hidden(?:=["'][^"']*["'])?/i, '');
+      return cards ? clean.replace(/>$/, ' hidden>') : clean;
+    });
+}
+
 export async function writeSeo(dist, items, {skipPaths = []} = {}) {
   const skipped = new Set(skipPaths);
   const published = items.filter(item => item.status === 'published' && item.type !== 'story');
@@ -68,6 +92,8 @@ export async function writeSeo(dist, items, {skipPaths = []} = {}) {
       const path = `/${folder}/${key}`;
       let html = catalog.replace(/<base\b[^>]*>/gi, '').replace(/<head\b[^>]*>/i, '$&<base href="/">');
       html = html.replace(/(<h1\b[^>]*id=["']catalog-title["'][^>]*>)[\s\S]*?(<\/h1>)/i, `$1${escape(label)}$2`);
+      const chosen = published.filter(item => folder === 'sections' ? item.category === key : !item.ages?.length || item.ages.includes(key === 'teens' ? '13+' : key));
+      html = withInitialCards(html, chosen, published);
       html = withMetadata(html, {title:`${label} — Детская страница`, description:`${label}: игры, статьи, видео и занятия для детей и родителей. Выбирайте материалы в этой подборке.`, path});
       await writeFile(join(dist, folder, key + '.html'), html);
       urls.add(path);
@@ -94,7 +120,7 @@ export async function writeSeo(dist, items, {skipPaths = []} = {}) {
         let html;
         try { html = await readFile(file, 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; throw error; }
         const watch = current.startsWith('/watch/');
-        html = withMetadata(html, {title:watch ? `Смотреть: ${title}` : title, description:watch ? `Смотрите мультфильм. ${description}` : description, path:current, image:item.image || '/assets/icon-512.png', type:item.type === 'article' ? 'article' : 'website'});
+        html = withMetadata(html, {title:watch ? `Смотреть: ${title}` : title, description:watch ? `Смотрите мультфильм. ${description}` : description, path:current, image:safeImage(coverFor(item,published)) || '/assets/icon-512.png', type:item.type === 'article' ? 'article' : 'website'});
         // Для обложки описываем её назначение; смысл неизвестных иллюстраций не придумываем.
         html = html.replace(/<img\b[^>]*>/gi, tag => /\balt\s*=/.test(tag) ? tag : tag.replace(/>$/, ' alt="">'));
         html = html.replace(/(<img\b[^>]*class="article-photo[^>]*\balt=")("[^>]*>)/g, (_, before, after) => before + escape(item.imageAlt || `Обложка: ${item.title}`) + after);

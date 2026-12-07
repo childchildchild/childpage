@@ -113,6 +113,20 @@ try {
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true,path);
   }
   results.push('Браузер: главная, новые подборки, прежние адреса каталога, статья и ошибки открываются; один h1, нет горизонтального переполнения.');
+  const noJs = await browser.newContext({javaScriptEnabled:false,serviceWorkers:'block',viewport:{width:390,height:844}});
+  await noJs.route('**/*',route=>new URL(route.request().url()).origin===address ? route.continue() : route.abort());
+  const fallback = await noJs.newPage();
+  await fallback.goto(address+'/sections/games');
+  assert.equal(await fallback.locator('#catalog-grid .catalog-card').count(),2);
+  assert.equal(await fallback.locator('#catalog-grid').isVisible(),true);
+  await fallback.goto(address+'/sections/space');
+  assert.equal(await fallback.locator('#catalog-grid .catalog-card').count(),1);
+  await fallback.locator('#catalog-grid a').click();
+  assert.equal(new URL(fallback.url()).pathname,'/read/proverka-stati');
+  await fallback.goto(address+'/sections/medicine');
+  assert.equal(await fallback.locator('#catalog-empty').isVisible(),true);
+  await noJs.close();
+  results.push('Без JavaScript: карточки разделов видны, статья открывается по ссылке, пустой раздел имеет сообщение.');
   for (const viewport of [{width:320,height:568},{width:390,height:844},{width:1280,height:800}]) {
     await page.setViewportSize(viewport);
     await page.goto(address+'/404.html',{waitUntil:'networkidle'});

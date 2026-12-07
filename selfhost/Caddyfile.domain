@@ -14,7 +14,7 @@ kidspage.ru {
     Referrer-Policy strict-origin-when-cross-origin
     Permissions-Policy "camera=(), microphone=(), geolocation=()"
   }
-  @changing path / /catalog /handwashing /read/* /content-data.js /articles-data.js /sw.js
+  @changing path / /catalog /handwashing /read/* /watch/* /sections/* /ages/* /sitemap.xml /robots.txt /content-data.js /articles-data.js /sw.js
   header @changing Cache-Control "no-cache"
   @errorPages path /404 /404.html /error /error.html
   header @errorPages X-Robots-Tag "noindex, nofollow"

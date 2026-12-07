@@ -3,7 +3,19 @@ import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, writeFile, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {writeSeo, withMetadata, withImageDescriptions} from './seo.mjs';
+import {writeSeo, withMetadata, withImageDescriptions, withInitialCards} from './seo.mjs';
+
+test('Начальные карточки содержат только публикации, безопасные ссылки и экранированный текст', () => {
+  const shell='<div id="catalog-grid" class="catalog-grid"></div><div id="catalog-empty" hidden></div>';
+  const item={id:'one',slug:'one',type:'article',status:'published',title:'Тема <script>',description:'Описание & "',image:'javascript:alert(1)'};
+  const html=withInitialCards(shell,[item,{...item,id:'draft',status:'draft',title:'Секретный черновик'}]);
+  assert.ok(html.includes('href="/read/one"'));
+  assert.ok(html.includes('Тема &lt;script&gt;'));
+  assert.ok(!html.includes('javascript:'));
+  assert.ok(!html.includes('Секретный черновик'));
+  assert.equal(withInitialCards(html,[item]),html);
+  assert.ok(!withInitialCards(shell,[]).includes('hidden'));
+});
 
 test('Описания известных изображений добавляются только в пустые поля внутри статьи', () => {
   const image = '<img src="../assets/uploads/1795794304105-o6f1qfto.webp" alt="">';
@@ -33,7 +45,7 @@ test('Карта включает только публикации; катег�
   try {
     await mkdir(join(dist,'read'));
     await mkdir(join(dist,'admin'));
-    const shell = '<html><head><title>Каталог</title></head><body><h1 id="catalog-title">Каталог</h1></body></html>';
+    const shell = '<html><head><title>Каталог</title></head><body><h1 id="catalog-title">Каталог</h1><div id="catalog-grid" class="catalog-grid"></div><div id="catalog-empty" hidden></div></body></html>';
     await writeFile(join(dist,'index.html'),shell);
     await writeFile(join(dist,'catalog.html'),shell);
     await writeFile(join(dist,'admin/index.html'),'Не менять');
