@@ -38,8 +38,10 @@
 }
 
 .not-found-body h1 {
+  max-width: 100%;
   font-size: var(--font-size-title-large);
   line-height: var(--line-height-button);
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 

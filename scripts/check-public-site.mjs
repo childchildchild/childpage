@@ -1,0 +1,143 @@
+// Изолированная сборка и проверки браузером. Без снимков экрана и рабочих данных.
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {readFile, writeFile, mkdir, readdir, copyFile, mkdtemp} from 'node:fs/promises';
+import {resolve, join, relative, dirname, extname, sep} from 'node:path';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const options = Object.fromEntries(process.argv.slice(2).map(value => value.replace(/^--/, '').split(/=(.*)/s).slice(0, 2)));
+const run = promisify(execFile);
+const qa = join(root, '.qa');
+await mkdir(qa, {recursive:true});
+const work = await mkdtemp(join(qa, 'public-check-'));
+const copied = new Set();
+async function copyCode(name) {
+  if (copied.has(name)) return;
+  assert.ok(/\.(?:mjs|js)$/.test(name));
+  const source = resolve(root, name);
+  assert.ok(source.startsWith(root + sep));
+  copied.add(name);
+  const code = await readFile(source, 'utf8');
+  const target = join(work, name);
+  await mkdir(dirname(target), {recursive:true});
+  await writeFile(target, code);
+  const imports = [...code.matchAll(/\b(?:import|export)\s+(?:[^;'"\n]*?\s+from\s*)?['"](\.[^'"]+)['"]/g), ...code.matchAll(/\bimport\(\s*['"](\.[^'"]+)['"]/g)];
+  for (const match of imports) await copyCode(relative(root, resolve(dirname(source), match[1])));
+}
+await copyCode('build.mjs');
+await copyCode('content/text-palette.mjs');
+await copyCode('content/tag-suggestions.mjs');
+await mkdir(join(work, 'dist/assets/games'), {recursive:true});
+for (const entry of await readdir(join(root, 'dist'), {withFileTypes:true})) {
+  if (entry.isFile() && /\.(?:html|css|js)$/.test(entry.name) && entry.name !== 'content-data.js') {
+    await copyFile(join(root, 'dist', entry.name), join(work, 'dist', entry.name));
+  }
+}
+for (const name of ['words.html', 'puzzles.html']) await copyFile(join(root, 'dist/assets/games', name), join(work, 'dist/assets/games', name));
+await writeFile(join(work, 'package.json'), '{"type":"module"}');
+await writeFile(join(work, 'content/optimized-images.json'), '{}');
+const fixture = {version:1, items:[
+  {id:'check-article',slug:'proverka-stati',type:'article',status:'published',title:'Проверочная статья',description:'Материал для проверки сборки.',body:'Тестовый текст.',image:'assets/optimized/space.webp',imageAlt:'Ракета',ages:['4-12'],category:'space',publishedAt:'2026-12-01T10:00:00Z'},
+  {id:'check-draft',slug:'skrytyj-material',type:'article',status:'draft',title:'Закрытый тестовый черновик',description:'Не должен попасть в публичную выдачу.',body:'Закрытый тестовый текст.'},
+  {id:'check-story',slug:'testovaya-storis',type:'story',status:'published',title:'Тестовая сторис',description:'Проверочная подпись.',image:'assets/optimized/space.webp',publishedAt:'2026-12-01T10:00:00Z'},
+  ...['words','puzzles'].map(id => ({id,slug:id,type:'game',status:'published',title:id==='words'?'Собери слово':'Зверо-пазлы',description:id==='words'?'Игра со словами для проверки.':'Игра с пазлами для проверки.',gameUrl:`assets/games/${id}`,image:'assets/optimized/games.webp',ages:['4-12'],category:'games',publishedAt:'2026-12-01T10:00:00Z'})),
+]};
+await writeFile(join(work, 'content/content.json'), JSON.stringify(fixture));
+const buildEnv = {PATH:process.env.PATH, SystemRoot:process.env.SystemRoot, CONTENT_FILE:join(work,'content/content.json')};
+await run(process.execPath, ['build.mjs'], {cwd:work, env:buildEnv, timeout:30000});
+const snapshot = await readFile(join(work,'dist/sections/games.html'),'utf8');
+await run(process.execPath, ['build.mjs'], {cwd:work, env:buildEnv, timeout:30000});
+assert.equal(await readFile(join(work,'dist/sections/games.html'),'utf8'), snapshot, 'Повторная сборка изменила страницу');
+const sitemap = await readFile(join(work,'dist/sitemap.xml'),'utf8');
+assert.ok(sitemap.includes('/assets/games/puzzles'));
+assert.ok(!sitemap.includes('skrytyj-material'));
+const publicData = await readFile(join(work,'dist/content-data.js'),'utf8');
+assert.ok(!publicData.includes('check-draft'));
+const puzzle = await readFile(join(work,'dist/assets/games/puzzles.html'),'utf8');
+assert.ok(puzzle.includes('property="og:title"'));
+assert.ok(puzzle.includes('name="description"'));
+const results = ['Две полные сборки на искусственных материалах прошли; повторная сборка даёт одинаковую страницу.', 'Черновик исключён из публичных данных и карты; метаданные «Пазлов» создаются в изолированной копии.'];
+
+const contentTypes = {'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.ttf':'font/ttf','.woff2':'font/woff2','.ico':'image/x-icon','.webmanifest':'application/manifest+json'};
+const server = createServer(async (req,res) => {
+  try {
+    const path = decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+    if (path === '/api/admin') {res.writeHead(200, {'Content-Type':'application/json'});res.end('{"ok":true}');return;}
+    const forced = path === '/__check-error';
+    const name = forced ? 'error.html' : path === '/' ? 'index.html' : path.slice(1) + (extname(path) ? '' : '.html');
+    const file = resolve(work,'dist',name);
+    assert.ok(file.startsWith(join(work,'dist') + sep));
+    let bytes, status = forced ? 500 : 200;
+    try {bytes=await readFile(file);} catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      if (path.startsWith('/assets/') && !path.startsWith('/assets/uploads/')) {
+        const asset = resolve(root,'dist','.'+path);
+        assert.ok(asset.startsWith(join(root,'dist/assets') + sep));
+        bytes = await readFile(asset);
+      } else {
+        bytes = await readFile(join(work,'dist/404.html'));
+        status = 404;
+      }
+    }
+    res.writeHead(status, {'Content-Type':contentTypes[extname(name)] || 'application/octet-stream'});
+    res.end(bytes);
+  } catch {res.writeHead(404);res.end();}
+});
+await new Promise(done=>server.listen(0,'127.0.0.1',done));
+const address = `http://127.0.0.1:${server.address().port}`;
+let browser;
+try {
+  const moduleName = options['playwright-module'] || 'playwright';
+  const {chromium} = await import(moduleName.startsWith('file:') || moduleName === 'playwright' ? moduleName : pathToFileURL(resolve(moduleName)).href);
+  browser = await chromium.launch({headless:true, ...(options.browser ? {executablePath:options.browser} : {})});
+  const context = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+  const errors = [], external = [];
+  await context.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin === address || url.protocol === 'data:' || url.protocol === 'blob:') return route.continue();
+    external.push(url.hostname);
+    return route.abort();
+  });
+  const page = await context.newPage();
+  page.on('pageerror',error=>errors.push(error.message));
+  for (const path of ['/', '/sections/games', '/sections/space', '/ages/0-3', '/ages/4-12', '/ages/teens', '/catalog?age=4-12', '/catalog?category=games', '/read/proverka-stati', '/404.html', '/error.html']) {
+    const response = await page.goto(address+path,{waitUntil:'networkidle'});
+    assert.equal(response.status(),200,path);
+    await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-catalog-pending'));
+    assert.equal(await page.locator('h1').count(),1,path);
+    assert.equal(await page.locator('meta[name="robots"][content*="noindex"]').count(),path.includes('404')||path.includes('error')?1:0,path);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true,path);
+  }
+  results.push('Браузер: главная, новые подборки, прежние адреса каталога, статья и ошибки открываются; один h1, нет горизонтального переполнения.');
+  for (const viewport of [{width:320,height:568},{width:390,height:844},{width:1280,height:800}]) {
+    await page.setViewportSize(viewport);
+    await page.goto(address+'/404.html',{waitUntil:'networkidle'});
+    assert.equal(await page.locator('.not-found-art').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+    assert.equal(await page.locator('.not-found-body').evaluate(el=>getComputedStyle(el).textAlign),'center');
+    assert.equal(await page.locator('.not-found-art img').evaluate(el=>el.complete && el.naturalWidth>0),true);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
+    await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+    const overflow = await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth).map(el=>({tag:el.tagName,class:el.className,width:el.getBoundingClientRect().width,right:el.getBoundingClientRect().right})));
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true,'404 при крупном шрифте: '+JSON.stringify(overflow));
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(address+'/404.html',{waitUntil:'networkidle'});
+  assert.equal(await page.locator('.not-found-art img').evaluate(el=>getComputedStyle(el).animationName),'none');
+  await page.locator('.article-home--return').click();
+  await page.waitForURL(address+'/');
+  assert.equal((await page.goto(address+'/nesushchestvuyushchaya-stranitsa')).status(),404);
+  assert.equal((await page.goto(address+'/__check-error')).status(),500);
+  assert.deepEqual(errors,[],'Ошибки JavaScript');
+  assert.deepEqual(external,[],'Попытки внешних запросов');
+  results.push('404: размеры 320, 390 и 1280 px, шрифт 200 %, центрирование, картинка без подложки, возврат на главную и уменьшение анимации проверены.');
+  results.push('Тестовый HTTP-сервер возвращает 404 и 500 с нужной разметкой. Это не проверка конфигурации Caddy. Внешних запросов и снимков экрана не было.');
+} finally {
+  if (browser) await browser.close();
+  await new Promise(done=>server.close(done));
+}
+await writeFile(join(work,'result.json'), JSON.stringify({results},null,2));
+for (const result of results) console.log(result);
+console.log('Папка изолированной проверки:',relative(root,work));
