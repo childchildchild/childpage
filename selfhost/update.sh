@@ -5,12 +5,14 @@ sudo -u kidspage git fetch -q origin main
 install -d -o kidspage -g kidspage -m 755 /home/kidspage/site-data/assets/uploads
 # Uploads are runtime data. Do not resurrect deleted files from the Git checkout.
 app_updated=0
+generated_stash=0
+# Эти файлы пересоздаются сборкой из материалов; рабочие данные сюда не входят.
+generated_paths=('dist/*.html' 'dist/sitemap.xml' 'dist/robots.txt' 'dist/content-slugs.js' 'dist/text-palette.js')
 if [ "$(sudo -u kidspage git rev-parse HEAD)" != "$(sudo -u kidspage git rev-parse origin/main)" ]; then
   # Production content regenerates these tracked pages, so their local output
   # must not block the next code update. Keep a reversible copy until build succeeds.
-  generated_stash=0
-  if ! sudo -u kidspage git diff --quiet -- dist/catalog.html dist/assets/games; then
-    sudo -u kidspage git stash push -q -m 'Generated pages before update' -- dist/catalog.html dist/assets/games
+  if ! sudo -u kidspage git diff --quiet -- "${generated_paths[@]}"; then
+    sudo -u kidspage git stash push -q -m 'Generated pages before update' -- "${generated_paths[@]}"
     generated_stash=1
   fi
   if ! sudo -u kidspage git merge --ff-only -q origin/main; then
@@ -18,7 +20,6 @@ if [ "$(sudo -u kidspage git rev-parse HEAD)" != "$(sudo -u kidspage git rev-par
     exit 1
   fi
   sudo -u kidspage env CONTENT_FILE=/home/kidspage/site-data/content.json node build.mjs
-  if [ "$generated_stash" -eq 1 ]; then sudo -u kidspage git stash drop -q 'stash@{0}'; fi
   app_updated=1
 fi
 
@@ -33,3 +34,4 @@ fi
 if [ "$app_updated" -eq 1 ]; then
   systemctl restart kidspage-admin.service
 fi
+if [ "$generated_stash" -eq 1 ]; then sudo -u kidspage git stash drop -q 'stash@{0}'; fi
