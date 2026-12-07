@@ -81,5 +81,5 @@
 }
 
 a{text-decoration:none}
-*:focus,*:focus-visible,*:focus-within{outline:none!important}
+:focus-visible{outline:var(--space-1) solid var(--color-accent)!important;outline-offset:var(--space-1)}
 *{-webkit-tap-highlight-color:transparent}
