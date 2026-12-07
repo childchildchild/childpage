@@ -15,6 +15,8 @@ import {createUserStore,publicAccount} from './users.mjs';
 import {allowed,canEdit} from '../dist/admin/access.js';
 import {releasedUploads,removeUploads} from './upload-cleanup.mjs';
 import {publicBuildChanged} from '../content/public-build.mjs';
+import {createLoginThrottle} from './login-throttle.mjs';
+import {checkImageSize,checkUploadSpace,streamUpload} from './media-guards.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = resolve(process.env.KIDSPAGE_DATA_DIR || join(root, 'site-data'));
@@ -30,6 +32,8 @@ const maxVideo = 100_000_000;
 const execFileAsync = promisify(execFile);
 let saveQueue = Promise.resolve();
 const loginFailures = new Map();
+const loginThrottle=createLoginThrottle(join(dataDir,'login-limits.json'));
+let activeUploads=0;
 const analyticsFile = join(dirname(contentFile), 'analytics.json');
 let analyticsQueue = Promise.resolve();
 const trackLimits = new Map();
@@ -178,6 +182,7 @@ async function upload(bytes, extension) {
 }
 
 async function handler(req, res) {
+  let uploadSlot=false;
   if (!ready()) return json(res, 503, {error:'Админка на сервере ещё не настроена.'});
   if (!['GET','POST'].includes(req.method)) return json(res, 405, {error:'Метод не поддерживается.'});
   if (req.method === 'POST' && !sameOrigin(req)) return json(res, 403, {error:'Запрос с другого сайта отклонён.'});
@@ -219,11 +224,9 @@ async function handler(req, res) {
     }
     if (action === 'login' && req.method === 'POST') {
       const ip = loginIp(req);
-      if (loginBlocked(ip)) return json(res, 429, {error:'Слишком много попыток входа. Повторите через 15 минут.'});
-      const input = await jsonBody(req);
-      const user = await users.authenticate(String(input.user || ''),input.password);
-      if (!user) { recordFailedLogin(ip); return json(res, 401, {error:'Неверный логин или пароль.'}); }
-      loginFailures.delete(ip);
+      const input = await jsonBody(req,2048);
+      const user = await loginThrottle.run(ip,String(input.user||''),()=>users.authenticate(String(input.user || ''),input.password));
+      if (!user) return json(res, 401, {error:'Неверный логин или пароль.'});
       return json(res, 200, {user:user.login,account:publicAccount(user)},accountCookie(user));
     }
     if (action === 'logout' && req.method === 'POST') return json(res, 200, {ok:true}, setCookie('', 0));
@@ -241,6 +244,11 @@ async function handler(req, res) {
     if(action==='analytics')requirePermission('viewStatistics');
     if(action==='activity')requirePermission('viewActivity');
     if(['upload','video-upload','audio-upload','image-source'].includes(action))requirePermission('uploadMedia');
+    if(['upload','video-upload','audio-upload','image-source'].includes(action)&&req.method==='POST'){
+      if(activeUploads>=2)throw Object.assign(new Error('Уже загружаются два файла. Повторите чуть позже.'),{status:429});
+      activeUploads++;uploadSlot=true;
+      await checkUploadSpace(dataDir);
+    }
     if (action === 'analytics' && req.method === 'GET') {
       await analyticsQueue;
       return json(res, 200, await readAnalytics());
@@ -294,22 +302,21 @@ async function handler(req, res) {
       if (!formats[input.mime] || typeof input.base64 !== 'string' || input.base64.length > maxBase64 || !/^[a-zA-Z0-9+/=]+$/.test(input.base64)) throw Object.assign(new Error('Фото — до 2,5 МБ, GIF — до 7 МБ.'), {status:400});
       const bytes = Buffer.from(input.base64, 'base64');
       if (bytes.toString('base64') !== input.base64 || !(input.mime.startsWith('video/') ? validVideoBytes(input.mime, bytes) && bytes.length <= 2_500_000 : validImageBytes(input.mime, bytes))) throw Object.assign(new Error('Неверный формат файла.'), {status:400});
+      if(input.mime.startsWith('image/'))checkImageSize(input.mime,bytes);
       return json(res, 200, await upload(bytes, formats[input.mime]));
     }
     if (action === 'video-upload' && req.method === 'POST') {
       const mime = req.headers['content-type']?.split(';')[0];
       if (!['video/mp4','video/webm'].includes(mime)) throw Object.assign(new Error('Выберите MP4 или WebM.'), {status:400});
-      const bytes = await body(req, maxVideo);
-      if (!validVideoBytes(mime, bytes)) throw Object.assign(new Error('Проверьте формат MP4 или WebM (до 100 МБ).'), {status:400});
-      return json(res, 200, await upload(bytes, mime === 'video/webm' ? 'webm' : 'mp4'));
+      return json(res, 200, await streamUpload(req,dataDir,mime==='video/webm'?'webm':'mp4',head=>validVideoBytes(mime,head),maxVideo));
     }
     if (action === 'audio-upload' && req.method === 'POST') {
       if (req.headers['content-type']?.split(';')[0] !== 'audio/mpeg') throw Object.assign(new Error('Выберите MP3.'), {status:400});
-      const bytes = await body(req, maxVideo);
+      return json(res,200,await streamUpload(req,dataDir,'mp3',bytes=>{
       const id3=bytes.length>=10&&bytes.toString('ascii',0,3)==='ID3'&&[2,3,4].includes(bytes[3]);
       const frame=bytes.length>=4&&bytes[0]===255&&(bytes[1]&224)===224&&(bytes[1]&24)!==8&&(bytes[1]&6)!==0&&(bytes[2]&240)!==0&&(bytes[2]&240)!==240&&(bytes[2]&12)!==12;
-      if (!id3&&!frame) throw Object.assign(new Error('Проверьте формат MP3 (до 100 МБ).'), {status:400});
-      return json(res, 200, await upload(bytes, 'mp3'));
+        return id3||frame;
+      },maxVideo));
     }
     if (action === 'image-source' && req.method === 'POST') {
       const input = await jsonBody(req);
@@ -319,11 +326,13 @@ async function handler(req, res) {
   } catch (error) {
     console.error(action, error);
     return json(res, error.status || 500, {error:error.status ? error.message : 'Не удалось выполнить действие. Попробуйте ещё раз.'});
+  } finally {
+    if(uploadSlot)activeUploads--;
   }
 }
 
 createServer((req,res) => {
-  if (!req.url?.startsWith('/api/admin')) return json(res, 404, {error:'Не найдено.'});
+  if (req.url?.split('?')[0]!=='/api/admin') return json(res, 404, {error:'Не найдено.'});
   handler(req,res).catch(error => { console.error(error); if (!res.headersSent) json(res,500,{error:'Ошибка сервера.'}); });
 }).listen(port, '127.0.0.1', () => {
   console.log(`Admin API listening on 127.0.0.1:${port}`);

@@ -13,6 +13,8 @@ kidspage.ru {
     X-Frame-Options DENY
     Referrer-Policy strict-origin-when-cross-origin
     Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Content-Security-Policy "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'"
+    Strict-Transport-Security "max-age=15552000"
   }
   @changing path / /catalog /handwashing /read/* /watch/* /sections/* /ages/* /sitemap.xml /robots.txt /content-data.js /articles-data.js /sw.js
   header @changing Cache-Control "no-cache"
@@ -55,6 +57,8 @@ admin.kidspage.ru {
     X-Frame-Options DENY
     Referrer-Policy strict-origin-when-cross-origin
     Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Content-Security-Policy "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'"
+    Strict-Transport-Security "max-age=15552000"
     X-Robots-Tag "noindex, nofollow"
     Cache-Control "no-store"
   }
