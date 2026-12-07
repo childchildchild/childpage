@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import urljoin, urlsplit, unquote
 import json
 import re
+import sys
 
 root = Path(__file__).resolve().parents[1]
 dist = root / 'dist'
@@ -139,5 +140,6 @@ report += '\n'.join(f'- `{domain}`: упоминаний — {count}.' for domai
 report += '\n\n## Повторная проверка\n\nЗапуск: `python scripts/check-public-links.py`. Новые библиотеки и сервер не нужны. Скрипт обновляет только этот отчёт.\n\n## Вопросы ко мне\n\nПроверку внешних ресурсов и реально опубликованной версии нужно отдельно разрешить; в эту смену она запрещена.\n'
 (root / 'reports/public-links.md').write_text(report,encoding='utf-8')
 print('pages',len(documents),'related_files',len(checked),'references',len(queue),'issues',len(issues),'external_domains',len(external))
-for item in sorted(issues):
-    print(json.dumps(item,ensure_ascii=True))
+if '--details' in sys.argv:
+    for item in sorted(issues):
+        print(json.dumps(item,ensure_ascii=True))
