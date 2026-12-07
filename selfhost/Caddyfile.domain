@@ -18,6 +18,14 @@ kidspage.ru {
   }
   @changing path / /catalog /handwashing /read/* /watch/* /sections/* /ages/* /sitemap.xml /robots.txt /content-data.js /articles-data.js /sw.js
   header @changing Cache-Control "no-cache"
+  @versionedStatic {
+    path_regexp versionedStatic \.(css|js|mjs|png|jpg|jpeg|gif|webp|avif|svg|ico|woff2|ttf)$
+    query v=*
+    not path /admin/* /api/* /content-data.js /assets/uploads/*
+  }
+  header @versionedStatic Cache-Control "public, max-age=86400"
+  @fonts path_regexp fonts \.(woff2|ttf)$
+  header @fonts Cache-Control "public, max-age=604800"
   @errorPages path /404 /404.html /error /error.html
   header @errorPages X-Robots-Tag "noindex, nofollow"
   handle_errors {

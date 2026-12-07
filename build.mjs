@@ -12,6 +12,7 @@ import { normalizeCartoonEpisodes } from './content/cartoons.mjs';
 import { renderCartoonPage } from './content/cartoon-page.mjs';
 import { withPageLoader } from './content/page-loader.mjs';
 import { writeSeo } from './content/seo.mjs';
+import { withImageHints } from './content/image-hints.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, 'dist');
@@ -259,4 +260,15 @@ async function addPageLoaders(directory) {
 }
 await addPageLoaders(dist);
 await writeSeo(dist, source.items);
+async function addImageHints(directory) {
+  for(const entry of await readdir(directory,{withFileTypes:true})){
+    const file=join(directory,entry.name);
+    if(entry.isDirectory()&&entry.name!=='uploads')await addImageHints(file);
+    else if(entry.isFile()&&entry.name.endsWith('.html')){
+      const html=await readFile(file,'utf8'),updated=await withImageHints(html,dist,file);
+      if(updated!==html)await writeFile(file,updated);
+    }
+  }
+}
+await addImageHints(dist);
 console.log(`Built ${cards.length} published item(s), ${published.filter(item => item.type === 'story').length} story/stories.`);
