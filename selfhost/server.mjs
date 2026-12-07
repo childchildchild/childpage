@@ -17,6 +17,7 @@ import {releasedUploads,removeUploads} from './upload-cleanup.mjs';
 import {publicBuildChanged} from '../content/public-build.mjs';
 import {createLoginThrottle} from './login-throttle.mjs';
 import {checkImageSize,checkUploadSpace,streamUpload} from './media-guards.mjs';
+import {backupEntries,streamBackup} from './backup.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = resolve(process.env.KIDSPAGE_DATA_DIR || join(root, 'site-data'));
@@ -34,6 +35,7 @@ let saveQueue = Promise.resolve();
 const loginFailures = new Map();
 const loginThrottle=createLoginThrottle(join(dataDir,'login-limits.json'));
 let activeUploads=0;
+let backupActive=false;
 const analyticsFile = join(dirname(contentFile), 'analytics.json');
 let analyticsQueue = Promise.resolve();
 const trackLimits = new Map();
@@ -241,11 +243,25 @@ async function handler(req, res) {
       try{const user=await users.changePassword(session,await jsonBody(req,2048));loginFailures.delete(key);return json(res,200,{account:publicAccount(user)},accountCookie(user));}catch(error){if(error.status===400)recordFailedLogin(key);throw error;}
     }
     if (action === 'session' && req.method === 'GET') return json(res, 200, {user:account.login,account});
+    if(action==='backup'&&req.method==='GET'){
+      requirePermission('manageUsers');
+      if(backupActive)throw Object.assign(new Error('Резервная копия уже скачивается. Повторите позже.'),{status:429});
+      backupActive=true;
+      try{
+        return await locked(async()=>{
+          if(activeUploads)throw Object.assign(new Error('Дождитесь окончания загрузки файлов и повторите скачивание.'),{status:409});
+          const {bytes}=await currentContent();
+          const entries=await backupEntries(bytes,uploadDir);
+          res.writeHead(200,{'Content-Type':'application/gzip','Content-Disposition':`attachment; filename="kidspage-backup-${new Date().toISOString().slice(0,10)}.tar.gz"`,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+          await streamBackup(entries,res);
+        });
+      }finally{backupActive=false;}
+    }
     if(action==='analytics')requirePermission('viewStatistics');
     if(action==='activity')requirePermission('viewActivity');
     if(['upload','video-upload','audio-upload','image-source'].includes(action))requirePermission('uploadMedia');
     if(['upload','video-upload','audio-upload','image-source'].includes(action)&&req.method==='POST'){
-      if(activeUploads>=2)throw Object.assign(new Error('Уже загружаются два файла. Повторите чуть позже.'),{status:429});
+      if(backupActive||activeUploads>=2)throw Object.assign(new Error('Сейчас выполняется копирование или загрузка файлов. Повторите чуть позже.'),{status:429});
       activeUploads++;uploadSlot=true;
       await checkUploadSpace(dataDir);
     }
@@ -325,6 +341,7 @@ async function handler(req, res) {
     return json(res, 404, {error:'Действие не найдено.'});
   } catch (error) {
     console.error(action, error);
+    if(res.headersSent){res.destroy();return;}
     return json(res, error.status || 500, {error:error.status ? error.message : 'Не удалось выполнить действие. Попробуйте ещё раз.'});
   } finally {
     if(uploadSlot)activeUploads--;

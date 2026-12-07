@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import {gunzipSync} from 'node:zlib';
 import {join} from 'node:path';
 import {createTestSite} from './test-site.mjs';
 import {checkBrowser} from './check-browser.mjs';
@@ -35,11 +36,15 @@ try{
   const permissions={createMaterials:true,editOwn:true,editOthers:false,publishMaterials:false,deleteMaterials:false,uploadMedia:false,viewStatistics:false,viewActivity:false,manageUsers:false};
   assert.equal((await api('user-save',{login:'check-editor',name:'Проверочный редактор',password:'test-editor-password',avatar:'user',disabled:false,permissions},sessionCookie)).status,200);
   const editor=await api('login',{user:'check-editor',password:'test-editor-password'});assert.equal(editor.status,200);const editorCookie=editor.headers.get('set-cookie').split(';')[0];
-  for(const action of ['users','analytics','activity'])assert.equal((await api(action,null,editorCookie)).status,403,action);
+  for(const action of ['users','analytics','activity','backup'])assert.equal((await api(action,null,editorCookie)).status,403,action);
   for(const action of ['upload','video-upload','audio-upload','image-source'])assert.equal((await api(action,{},editorCookie)).status,403,action);
   const badFile=await api('upload',{mime:'image/png',base64:Buffer.from('not-an-image').toString('base64')},sessionCookie);assert.equal(badFile.status,400);
   const foreign=await fetch(site.origin+'/api/admin?action=save',{method:'POST',headers:{Cookie:sessionCookie,Origin:'https://other.invalid','Content-Type':'application/json'},body:'{}'});assert.equal(foreign.status,403);
   assert.equal((await get('/api/admin-extra?action=content')).status,404);
+  await mkdir(join(site.data,'assets/uploads'),{recursive:true});await writeFile(join(site.data,'assets/uploads/check.txt'),'SYNTHETIC_MEDIA');
+  const backup=await api('backup',null,sessionCookie);assert.equal(backup.status,200);assert.equal(backup.headers.get('content-type'),'application/gzip');assert.equal(backup.headers.get('cache-control'),'no-store');
+  const archive=gunzipSync(Buffer.from(await backup.arrayBuffer()));const archiveText=archive.toString('utf8');
+  assert.ok(archiveText.includes('content.json')&&archiveText.includes('SYNTHETIC_MEDIA'));assert.ok(!archiveText.includes(site.password)&&!archiveText.includes(site.secret)&&!archiveText.includes('users.json')&&!archiveText.includes('login-limits.json'));
   const after=JSON.parse(await readFile(join(site.data,'content.json'),'utf8'));assert.deepEqual(after,site.fixture,'Изменены тестовые материалы');
   await checkBrowser(site);
   console.log('Пройдено: меню и поиск присутствуют, их скрипты доступны; вход, права и защита вывода проверены.');
