@@ -1,0 +1,106 @@
+// Поисковые метаданные публичных страниц. Админка и исходные данные не изменяются.
+import {readFile, writeFile, mkdir, readdir} from 'node:fs/promises';
+import {join, relative} from 'node:path';
+
+const origin = 'https://kidspage.ru';
+const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+export const sections = {
+  cartoons:'Мультики', games:'Игры', for_all:'Интересно всем', tales:'Сказки на ночь', medicine:'Медицина',
+  creativity:'Творчество', help_ideas:'Полезные советы', techno:'Технологии', space:'Космос',
+  history_russia:'История России', music:'Музыка', logic:'Логика', animals:'Животные',
+};
+export const ages = {'0-3':'Для малышей от 0 до 3 лет', '4-12':'Для детей от 4 до 12 лет', teens:'Для подростков от 13 лет'};
+
+export function withMetadata(html, {title, description, path, image = '/assets/icon-512.png', type = 'website', noindex = false}) {
+  const imageUrl = new URL(image, origin + '/').href;
+  const canonical = new URL(path, origin).href;
+  html = html.replace(/\b(catalog|article-navigation|script)\.js\?v=[^"'\s]+/g, '$1.js?v=20261207-seo1');
+  html = html.replace(/<title\b[^>]*>[\s\S]*?<\/title>\s*/gi, '')
+    .replace(/<meta\b(?=[^>]*(?:name|property)\s*=\s*["'](?:description|robots|og:[^"']+|twitter:[^"']+)["'])[^>]*>\s*/gi, '')
+    .replace(/<link\b(?=[^>]*rel\s*=\s*["']canonical["'])[^>]*>\s*/gi, '');
+  const head = [
+    `<title>${escape(title)}</title>`,
+    `<meta name="description" content="${escape(description)}">`,
+    `<link rel="canonical" href="${escape(canonical)}">`,
+    ...(noindex ? ['<meta name="robots" content="noindex, nofollow">'] : []),
+    ...Object.entries({'og:title':title, 'og:description':description, 'og:url':canonical, 'og:image':imageUrl, 'og:type':type, 'og:locale':'ru_RU', 'og:site_name':'Детская страница'})
+      .map(([name,value]) => `<meta property="${name}" content="${escape(value)}">`),
+  ].join('\n');
+  return html.replace(/\s*<\/head>/i, '\n' + head + '\n</head>');
+}
+
+const safeGamePath = value => /^assets\/games\/[a-z0-9-]+(?:\.html)?$/.test(value || '') ? '/' + value.replace(/\.html$/, '') : '';
+const materialPath = item => item.type === 'game' ? safeGamePath(item.gameUrl) : item.id === 'handwashing' ? '/handwashing' : /^[a-z0-9-]+$/.test(item.slug || '') ? `/read/${item.slug}` : '';
+
+export async function writeSeo(dist, items, {skipPaths = []} = {}) {
+  const skipped = new Set(skipPaths);
+  const published = items.filter(item => item.status === 'published' && item.type !== 'story');
+  const urls = new Set(['/']);
+  const home = join(dist, 'index.html');
+  let homeHtml = await readFile(home, 'utf8');
+  homeHtml = homeHtml.replace(/\/catalog\?age=0-3/g, '/ages/0-3').replace(/\/catalog\?age=4-12/g, '/ages/4-12').replace(/\/catalog\?age=13%2B/gi, '/ages/teens');
+  await writeFile(home, withMetadata(homeHtml, {title:'Детская страница — игры, сказки и занятия', description:'Игры, сказки, видео и занятия для детей и родителей. Выбирайте интересные темы и материалы по возрасту.', path:'/'}));
+  const catalogFile = join(dist, 'catalog.html');
+  const catalog = await readFile(catalogFile, 'utf8');
+  await writeFile(catalogFile, withMetadata(catalog, {title:'Каталог материалов — Детская страница', description:'Разделы, игры, сказки и занятия для детей разных возрастов.', path:'/catalog', noindex:true}));
+  for (const [folder, entries] of [['sections',sections], ['ages',ages]]) {
+    await mkdir(join(dist, folder), {recursive:true});
+    for (const [key,label] of Object.entries(entries)) {
+      const path = `/${folder}/${key}`;
+      let html = catalog.replace(/<base\b[^>]*>/gi, '').replace(/<head\b[^>]*>/i, '$&<base href="/">');
+      html = html.replace(/(<h1\b[^>]*id=["']catalog-title["'][^>]*>)[\s\S]*?(<\/h1>)/i, `$1${escape(label)}$2`);
+      html = withMetadata(html, {title:`${label} — Детская страница`, description:`${label}: игры, статьи, видео и занятия для детей и родителей. Выбирайте материалы в этой подборке.`, path});
+      await writeFile(join(dist, folder, key + '.html'), html);
+      urls.add(path);
+    }
+  }
+  const titleCounts = new Map(), descriptionCounts = new Map();
+  const types = {article:'Статья', video:'Видео', audio:'Аудио', game:'Игра', playlist:'Плейлист', cartoon:'Мультфильм'};
+  for (const item of published) {
+    const path = materialPath(item);
+    if (!path) continue;
+    const baseTitle = `${item.title} — ${types[item.type] || 'Материал'}`;
+    const number = (titleCounts.get(baseTitle) || 0) + 1;
+    titleCounts.set(baseTitle, number);
+    const title = `${baseTitle}${number > 1 ? ` № ${number}` : ''} — Детская страница`;
+    const rawDescription = item.description || `${types[item.type] || 'Материал'} «${item.title}» на Детской странице.`;
+    const descriptionNumber = (descriptionCounts.get(rawDescription) || 0) + 1;
+    descriptionCounts.set(rawDescription, descriptionNumber);
+    const description = rawDescription + (descriptionNumber > 1 ? ` Материал «${item.title}», № ${descriptionNumber}.` : '');
+    const paths = [path, ...(item.type === 'cartoon' ? [`/watch/${item.slug}`] : [])];
+    for (const current of paths) {
+      const filename = current.slice(1) + '.html';
+      if (!skipped.has(filename)) {
+        const file = join(dist, filename);
+        let html;
+        try { html = await readFile(file, 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; throw error; }
+        const watch = current.startsWith('/watch/');
+        html = withMetadata(html, {title:watch ? `Смотреть: ${title}` : title, description:watch ? `Смотрите мультфильм. ${description}` : description, path:current, image:item.image || '/assets/icon-512.png', type:item.type === 'article' ? 'article' : 'website'});
+        // Для обложки описываем её назначение; смысл неизвестных иллюстраций не придумываем.
+        html = html.replace(/<img\b[^>]*>/gi, tag => /\balt\s*=/.test(tag) ? tag : tag.replace(/>$/, ' alt="">'));
+        html = html.replace(/(<img\b[^>]*class="article-photo[^>]*\balt=")("[^>]*>)/g, (_, before, after) => before + escape(item.imageAlt || `Обложка: ${item.title}`) + after);
+        await writeFile(file, html);
+      }
+      urls.add(current);
+    }
+  }
+  // Служебные переходы по прежним адресам остаются доступны, но не индексируются.
+  async function markRedirects(directory) {
+    for (const entry of await readdir(directory, {withFileTypes:true})) {
+      if (entry.name === 'admin') continue;
+      const file = join(directory, entry.name);
+      if (entry.isDirectory()) await markRedirects(file);
+      else if (entry.name.endsWith('.html') && !skipped.has(relative(dist, file).replaceAll('\\', '/'))) {
+        const html = await readFile(file, 'utf8');
+        if (/http-equiv=["']refresh["']/i.test(html) && !/name=["']robots["']/i.test(html)) {
+          await writeFile(file, html.replace(/<\/head>/i, '<meta name="robots" content="noindex, follow"></head>'));
+        }
+      }
+    }
+  }
+  await markRedirects(dist);
+  const locations = [...urls].sort().map(path => `<url><loc>${escape(origin + path)}</loc></url>`).join('\n');
+  await writeFile(join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${locations}\n</urlset>\n`);
+  await writeFile(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /404\nDisallow: /error\nDisallow: /catalog\nDisallow: /content-data.js\nDisallow: /sw.js\nSitemap: ${origin}/sitemap.xml\n`);
+  return [...urls];
+}

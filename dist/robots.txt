@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /404
+Disallow: /error
+Disallow: /catalog
+Disallow: /content-data.js
+Disallow: /sw.js
+Sitemap: https://kidspage.ru/sitemap.xml

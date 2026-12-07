@@ -11,6 +11,7 @@ import { normalizeEpisodeIds, playlistEpisodes } from './content/playlists.mjs';
 import { normalizeCartoonEpisodes } from './content/cartoons.mjs';
 import { renderCartoonPage } from './content/cartoon-page.mjs';
 import { withPageLoader } from './content/page-loader.mjs';
+import { writeSeo } from './content/seo.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, 'dist');
@@ -191,7 +192,7 @@ for (const item of published.filter(item => !['story','game'].includes(item.type
 }
 // Keep the catalog's menu, search, and information dialogs identical to the home page.
 const catalogFile = join(dist, 'catalog.html');
-const withAnalytics = html => html.replace(/script\.js\?v=[^"\s]+/g,'script.js?v=20261205-webp1').replace(/<script src="analytics\.js[^"]*"><\/script>/g, '').replace('</body>', '<script src="analytics.js?v=20261204-site-insights2"></script></body>');
+const withAnalytics = html => html.replace(/script\.js\?v=[^"\s]+/g,'script.js?v=20261207-seo1').replace(/<script src="analytics\.js[^"]*"><\/script>/g, '').replace('</body>', '<script src="analytics.js?v=20261204-site-insights2"></script></body>');
 const catalogHtml = withAnalytics(await readFile(catalogFile, 'utf8'));
 const homeHtml = withAnalytics(await readFile(join(dist, 'index.html'), 'utf8'));
 await writeFile(join(dist, 'index.html'), homeHtml);
@@ -221,7 +222,7 @@ if (!catalogWithCurrentMenuStyles.includes('menu-pages.css?v=20261206-about-righ
 const catalogWithCurrentMenuScript = catalogWithCurrentMenuStyles.replace(
   'menu-pages.js?v=20261202-settings-redesign1',
   'menu-pages.js?v=20261202-motion-toggle1'
-).replace('script.js?v=20261202-menu-motion2', 'script.js?v=20261205-webp1')
+).replace('script.js?v=20261202-menu-motion2', 'script.js?v=20261207-seo1')
   .replace('styles.css?v=20261202-menu-motion3', 'styles.css?v=20261202-menu-motion4')
   .replace('menu-pages.js?v=20261202-motion-toggle1', 'menu-pages.js?v=20261202-info-transitions1')
   .replace('menu-pages.js?v=20261202-history1', 'menu-pages.js?v=20261202-info-transitions1');
@@ -257,4 +258,5 @@ async function addPageLoaders(directory) {
   }
 }
 await addPageLoaders(dist);
+await writeSeo(dist, source.items);
 console.log(`Built ${cards.length} published item(s), ${published.filter(item => item.type === 'story').length} story/stories.`);

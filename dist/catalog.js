@@ -1,4 +1,8 @@
 const params = new URLSearchParams(location.search);
+const sectionPath = location.pathname.match(/^\/sections\/([a-z_]+)(?:\.html)?$/);
+const agePath = location.pathname.match(/^\/ages\/(0-3|4-12|teens)(?:\.html)?$/);
+if (sectionPath) params.set('category', sectionPath[1]);
+if (agePath) params.set('age', agePath[1] === 'teens' ? '13+' : agePath[1]);
 let category = params.get('category') || 'all';
 if (category === 'comics') category = 'creativity';
 const names = { cartoons: 'Мультики', games: 'Игры', for_all: 'Интересно всем', tales: 'Сказки на ночь', medicine: 'Медицина', creativity: 'Творчество', help_ideas: 'Полезные советы', techno: 'Технологии', space: 'Космос', history_russia: 'История России', music: 'Музыка', logic: 'Логика', animals: 'Животные', more: 'Больше' };
@@ -88,7 +92,7 @@ function render() {
   else { document.documentElement.removeAttribute('data-age-page'); closeAgeFormat(); }
   document.querySelector('#search-back').setAttribute('aria-label', landing ? 'Вернуться к материалам по возрасту' : 'Вернуться к материалам');
   if (landing) {
-    hero.querySelector('h1').textContent = landing.title;
+    hero.querySelector('#age-landing-title').textContent = landing.title;
     hero.querySelector('#age-landing-portrait').src = `assets/optimized/${landing.portrait}`;
     hero.querySelector('#age-landing-portrait').alt = age === '0-3' ? 'Малыш' : age === '4-12' ? 'Ребёнок школьного возраста' : 'Подростки';
     hero.querySelector('#age-landing-label').textContent = landing.label;
@@ -97,6 +101,24 @@ function render() {
   const title = (category === 'all' || category === 'more') && ageNames[age] ? ageNames[age] : names[category] || '';
   document.querySelector('#catalog-title').textContent = title;
   document.title = `${title} — Детская страница`;
+  // В документе остаётся один h1, в том числе у скрытой возрастной шапки.
+  for (const [id, tag] of [['age-landing-title', landing ? 'h1' : 'h2'], ['catalog-title', landing ? 'h2' : 'h1']]) {
+    const old = document.getElementById(id);
+    if (old.tagName.toLowerCase() !== tag) {
+      const heading = document.createElement(tag);
+      for (const attribute of old.attributes) heading.setAttribute(attribute.name, attribute.value);
+      heading.replaceChildren(...old.childNodes);
+      old.replaceWith(heading);
+    }
+  }
+  const canonicalPath = isCategoryPage ? `/sections/${category}` : `/ages/${age === '13+' ? 'teens' : age}`;
+  const canonical = new URL(canonicalPath, 'https://kidspage.ru').href;
+  document.querySelector('link[rel="canonical"]')?.setAttribute('href', canonical);
+  document.querySelector('meta[name="robots"]')?.remove();
+  document.querySelector('meta[property="og:url"]')?.setAttribute('content', canonical);
+  document.querySelector('meta[property="og:title"]')?.setAttribute('content', document.title);
+  document.querySelector('meta[name="description"]')?.setAttribute('content', `${title}: игры, статьи, видео и занятия для детей и родителей.`);
+  document.querySelector('meta[property="og:description"]')?.setAttribute('content', document.querySelector('meta[name="description"]')?.content || '');
   const url = new URL(location.href);
   for (const [key, value] of [['age', age], ['type', type]]) {
     if (value === 'all') url.searchParams.delete(key);

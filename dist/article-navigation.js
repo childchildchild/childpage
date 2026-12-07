@@ -67,10 +67,11 @@
       const from = new URL(document.referrer);
       const home = new URL(link.href);
       const catalog = new URL('/catalog', home);
-      if (from.origin !== location.origin || ![home.pathname, new URL('./', home).pathname, new URL('index.html', home).pathname, catalog.pathname].includes(from.pathname)) return;
+      const fromCatalog = from.pathname === catalog.pathname || /^\/(?:sections|ages)\/[a-z0-9_-]+(?:\.html)?$/.test(from.pathname);
+      if (from.origin !== location.origin || (!fromCatalog && ![home.pathname, new URL('./', home).pathname, new URL('index.html', home).pathname].includes(from.pathname))) return;
       backTarget = from;
       link.href = from.href;
-      link.setAttribute('aria-label', from.pathname === catalog.pathname ? 'Вернуться к подборке' : 'Вернуться на главную');
+      link.setAttribute('aria-label', fromCatalog ? 'Вернуться к подборке' : 'Вернуться на главную');
     } catch {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', configureBackLink, { once: true });

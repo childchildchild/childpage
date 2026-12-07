@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp, mkdir, writeFile, readFile, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {writeSeo, withMetadata} from './seo.mjs';
+
+test('Метаданные экранируются, заменяются и не накапливаются', () => {
+  const input = '<html><head><title>Старое</title><meta name="description" content="Старое"><meta property="og:title" content="Старое"></head><body><h1>Текст</h1></body></html>';
+  const values = {title:'Название <script>"', description:'Описание & "', path:'/read/test'};
+  const result = withMetadata(input, values);
+  assert.equal(result, withMetadata(result, values));
+  assert.equal((result.match(/<title>/g) || []).length, 1);
+  assert.equal((result.match(/name="description"/g) || []).length, 1);
+  assert.ok(result.includes('&lt;script&gt;&quot;'));
+  assert.ok(!result.includes('<script>'));
+  assert.ok(result.includes('https://kidspage.ru/read/test'));
+});
+
+test('Карта включает только публикации; категории имеют готовые метаданные, админка сохраняется', async () => {
+  const dist = await mkdtemp(join(tmpdir(), 'kidspage-seo-'));
+  try {
+    await mkdir(join(dist,'read'));
+    await mkdir(join(dist,'admin'));
+    const shell = '<html><head><title>Каталог</title></head><body><h1 id="catalog-title">Каталог</h1></body></html>';
+    await writeFile(join(dist,'index.html'),shell);
+    await writeFile(join(dist,'catalog.html'),shell);
+    await writeFile(join(dist,'admin/index.html'),'Не менять');
+    await writeFile(join(dist,'read/one.html'),shell);
+    await writeFile(join(dist,'read/two.html'),shell);
+    await writeFile(join(dist,'read/old.html'),'<html><head><meta http-equiv="refresh" content="0;url=one"></head></html>');
+    const items = [
+      {id:'one',slug:'one',type:'article',status:'published',title:'Тема',description:'Описание'},
+      {id:'two',slug:'two',type:'article',status:'published',title:'Тема',description:'Описание'},
+      {id:'draft',slug:'draft',type:'article',status:'draft',title:'Скрытый материал'},
+      {id:'story',slug:'story',type:'story',status:'published',title:'Сторис'},
+    ];
+    await writeSeo(dist,items);
+    const sitemap = await readFile(join(dist,'sitemap.xml'),'utf8');
+    assert.ok(sitemap.includes('/read/one'));
+    assert.ok(sitemap.includes('/sections/games'));
+    assert.ok(!sitemap.includes('/read/draft'));
+    assert.ok(!sitemap.includes('/read/story'));
+    assert.ok(!sitemap.includes('/read/old'));
+    assert.equal(await readFile(join(dist,'admin/index.html'),'utf8'),'Не менять');
+    const section = await readFile(join(dist,'sections/games.html'),'utf8');
+    assert.ok(section.includes('<base href="/">'));
+    assert.ok(section.includes('<h1 id="catalog-title">Игры</h1>'));
+    assert.ok(!section.includes('noindex'));
+    const one = await readFile(join(dist,'read/one.html'),'utf8');
+    const two = await readFile(join(dist,'read/two.html'),'utf8');
+    assert.notEqual(one.match(/<title>(.*?)<\/title>/)[1],two.match(/<title>(.*?)<\/title>/)[1]);
+    await writeSeo(dist,items);
+    assert.equal(await readFile(join(dist,'sections/games.html'),'utf8'),section);
+    assert.ok((await readFile(join(dist,'read/old.html'),'utf8')).includes('noindex, follow'));
+  } finally { await rm(dist,{recursive:true,force:true}); }
+});
