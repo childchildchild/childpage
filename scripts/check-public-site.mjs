@@ -143,6 +143,76 @@ try {
   assert.equal(await fallback.locator('#catalog-empty').isVisible(),true);
   await noJs.close();
   results.push('Без JavaScript: карточки разделов видны, статья открывается по ссылке, пустой раздел имеет сообщение.');
+  for (const blocked of ['catalog.js','content-data.js','card-badges.js']) {
+    const degraded=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
+    const degradedErrors=[];
+    await degraded.route('**/*',route=> {
+      const url=new URL(route.request().url());
+      if (url.origin!==address || url.pathname==='/'+blocked) return route.abort();
+      return route.continue();
+    });
+    const degradedPage=await degraded.newPage();
+    degradedPage.on('pageerror',error=>degradedErrors.push(error.message));
+    await degradedPage.goto(address+'/sections/space',{waitUntil:'domcontentloaded'});
+    await degradedPage.waitForFunction(()=>!document.documentElement.hasAttribute('data-catalog-pending'),{},{timeout:4500});
+    assert.equal(await degradedPage.locator('.catalog-page').isVisible(),true,blocked);
+    assert.equal(await degradedPage.locator('#catalog-grid .catalog-card').count(),1,blocked);
+    assert.deepEqual(degradedErrors,[],blocked);
+    await degradedPage.locator('#catalog-grid a').click();
+    await degradedPage.waitForURL(address+'/read/proverka-stati');
+    await degradedPage.goBack({waitUntil:'domcontentloaded'});
+    await degradedPage.waitForFunction(()=>!document.documentElement.hasAttribute('data-catalog-pending'),{},{timeout:4500});
+    assert.equal(await degradedPage.locator('#catalog-grid .catalog-card').count(),1,`Возврат назад: ${blocked}`);
+    if (blocked==='card-badges.js') {
+      await degradedPage.goto(address+'/',{waitUntil:'networkidle'});
+      assert.ok(await degradedPage.locator('.latest-card').count()>0,'Главная без значков');
+      assert.deepEqual(degradedErrors,[],blocked);
+    }
+    await degraded.close();
+  }
+  results.push('При отказе catalog.js, content-data.js или card-badges.js подборка остаётся видимой, карточки и переход к статье работают.');
+  const stalled=await browser.newContext({serviceWorkers:'block'});
+  let releaseCatalog;
+  const catalogBarrier=new Promise(done=>{releaseCatalog=done});
+  await stalled.route('**/*',async route=> {
+    const url=new URL(route.request().url());
+    if (url.origin!==address) return route.abort();
+    if (url.pathname==='/catalog.js') await catalogBarrier;
+    return route.continue();
+  });
+  try {
+    const stalledPage=await stalled.newPage();
+    await stalledPage.goto(address+'/sections/space',{waitUntil:'commit'});
+    await stalledPage.locator('#catalog-grid').waitFor({state:'attached'});
+    await stalledPage.waitForFunction(()=>!document.documentElement.hasAttribute('data-catalog-pending'),{},{timeout:4500});
+    assert.equal(await stalledPage.locator('.catalog-page').isVisible(),true);
+    assert.equal(await stalledPage.locator('#catalog-grid .catalog-card').count(),1);
+    releaseCatalog();
+    await stalledPage.locator('#catalog-grid a').click();
+    await stalledPage.waitForURL(address+'/read/proverka-stati');
+  } finally {releaseCatalog();await stalled.close();}
+  results.push('Зависшая загрузка catalog.js не блокирует готовую страницу; возврат назад и главная без значков также проверены.');
+  const interrupted=await browser.newContext({serviceWorkers:'block'});
+  await interrupted.route('**/*',route=> {
+    const url=new URL(route.request().url());
+    if (url.origin!==address) return route.abort();
+    if (url.pathname==='/card-badges.js') return route.fulfill({contentType:'text/javascript',body:'window.childpageCardBadges={decorate(){throw new Error("Проверочный сбой оформления")}};'});
+    return route.continue();
+  });
+  try {
+    const interruptedPage=await interrupted.newPage();
+    const expectedErrors=[];
+    interruptedPage.on('pageerror',error=>expectedErrors.push(error.message));
+    await interruptedPage.goto(address+'/ages/4-12',{waitUntil:'domcontentloaded'});
+    await interruptedPage.waitForFunction(()=>!document.documentElement.hasAttribute('data-catalog-pending'),{},{timeout:4500});
+    assert.ok(expectedErrors.includes('Проверочный сбой оформления'));
+    assert.equal(await interruptedPage.locator('#catalog-grid .catalog-card').count(),games.length+1);
+    assert.equal(await interruptedPage.locator('.catalog-page').isVisible(),true);
+    assert.equal(await interruptedPage.locator('h1:visible').count(),1);
+    await interruptedPage.locator('#catalog-grid a[href="/read/proverka-stati"]').click();
+    await interruptedPage.waitForURL(address+'/read/proverka-stati');
+  } finally {await interrupted.close();}
+  results.push('Принудительный сбой при оформлении карточек не стирает готовый список и не мешает открыть статью.');
   for (const [id,title] of games) {
     await page.setViewportSize({width:320,height:568});
     const response = await page.goto(address+`/assets/games/${id}`,{waitUntil:'networkidle'});

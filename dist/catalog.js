@@ -1,3 +1,4 @@
+if (Array.isArray(window.siteContent)) {
 const params = new URLSearchParams(location.search);
 const sectionPath = location.pathname.match(/^\/sections\/([a-z_]+)(?:\.html)?$/);
 const agePath = location.pathname.match(/^\/ages\/(0-3|4-12|teens)(?:\.html)?$/);
@@ -84,7 +85,7 @@ window.addEventListener('scroll', () => {
 window.addEventListener('resize', updateAgeChrome);
 window.addEventListener('pageshow', updateAgeChrome);
 function render() {
-  grid.replaceChildren();
+  const renderedCards = document.createDocumentFragment();
   const type = selectedFormat;
   const landing = (category === 'all' || category === 'more') ? ageLanding[age] : null;
   syncAgeFormat();
@@ -133,11 +134,12 @@ function render() {
     const visual = document.createElement('div'); visual.className = 'catalog-image';
     if (item.image) { const image = document.createElement('img'); image.src = item.image; image.alt = ''; image.loading = 'lazy'; visual.append(image); }
     else visual.textContent = 'Ожидается изображение';
-    window.childpageCardBadges.decorate(visual, item);
+    window.childpageCardBadges?.decorate(visual, item);
     const title = document.createElement('h2'); title.textContent = item.title;
     const description = document.createElement('p'); description.textContent = item.description;
-    link.append(visual, title, description); card.append(link); grid.append(card);
+    link.append(visual, title, description); card.append(link); renderedCards.append(card);
   }
+  grid.replaceChildren(renderedCards);
   document.querySelector('#catalog-empty').hidden = items.length > 0;
   document.querySelector('#catalog-empty-message').textContent = isCategoryPage
     ? 'Загляни немного позже'
@@ -154,3 +156,14 @@ document.querySelector('#catalog-reset').addEventListener('click', () => {
   formatTrigger.focus();
 });
 if (isCategoryPage || age !== 'all') render();
+} else {
+  // Готовые карточки из HTML остаются доступны при отказе файла данных.
+  document.documentElement.removeAttribute('data-catalog-pending');
+  document.documentElement.removeAttribute('data-age-page');
+  const title=document.querySelector('#catalog-title');
+  if (title && !title.textContent.trim()) title.textContent='Материалы';
+  if (!document.querySelector('#catalog-grid .catalog-card')) {
+    document.querySelector('#catalog-empty').hidden=false;
+    document.querySelector('#catalog-empty-message').textContent='Не удалось загрузить список. Вернитесь на главную и попробуйте ещё раз.';
+  }
+}

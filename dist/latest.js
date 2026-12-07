@@ -26,7 +26,7 @@ for (const item of visibleCards) {
     placeholder.textContent = 'Ожидается изображение';
     visual.append(placeholder);
   }
-  window.childpageCardBadges.decorate(visual, item);
+  window.childpageCardBadges?.decorate(visual, item);
   const title = document.createElement('h3');
   title.textContent = item.title;
   const description = document.createElement('p');

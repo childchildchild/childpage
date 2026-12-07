@@ -130,7 +130,7 @@ function createSearchEntry(item, className) {
     const title = document.createElement('strong'); title.textContent = item.title;
     text.append(title);
     if (className === 'search-result') {
-      window.childpageCardBadges.decorate(visual, item);
+      window.childpageCardBadges?.decorate(visual, item);
     } else {
       const kind = document.createElement('small'); kind.textContent = item.kind; text.append(kind);
     }

@@ -11,6 +11,13 @@ export const sections = {
 };
 export const ages = {'0-3':'Для малышей от 0 до 3 лет', '4-12':'Для детей от 4 до 12 лет', teens:'Для подростков от 13 лет'};
 
+export function withCatalogRecovery(html) {
+  const clean = html.replace(/<script\b(?=[^>]*data-catalog-recovery)[^>]*>[\s\S]*?<\/script>\s*/gi,'')
+    .replace(/<script>\s*document\.documentElement\.setAttribute\(["']data-catalog-pending["'],\s*["']["']\);?\s*<\/script>/gi,'');
+  const bootstrap = '<script data-catalog-recovery>(()=>{const root=document.documentElement;root.setAttribute("data-catalog-pending","");const reveal=()=>{if(root.hasAttribute("data-catalog-pending")){root.removeAttribute("data-catalog-pending");if(!document.querySelector("#age-landing-title")?.textContent.trim())root.removeAttribute("data-age-page")}};setTimeout(reveal,3500);addEventListener("error",event=>{if(event.target?.tagName==="SCRIPT")reveal()},true);addEventListener("pageshow",event=>{if(event.persisted)reveal()})})()</script>';
+  return clean.replace(/<head\b[^>]*>/i, head=>head+bootstrap);
+}
+
 // Описания составлены после просмотра местных изображений. Исходные материалы не меняются.
 const imageDescriptions = {
   'assets/optimized/uploads--1795321356032-tuxq3ntz.webp':'Овчарка стоит передними лапами на каменном парапете у воды.',
@@ -32,7 +39,7 @@ export function withImageDescriptions(html) {
 export function withMetadata(html, {title, description, path, image = '/assets/icon-512.png', type = 'website', noindex = false}) {
   const imageUrl = new URL(image, origin + '/').href;
   const canonical = new URL(path, origin).href;
-  html = html.replace(/\b(catalog|article-navigation|script)\.js\?v=[^"'\s]+/g, '$1.js?v=20261207-seo1');
+  html = html.replace(/\b(catalog|article-navigation|script|latest)\.js\?v=[^"'\s]+/g, (_,name) => `${name}.js?v=${name === 'article-navigation' ? '20261207-seo1' : '20261207-catalog-recovery1'}`);
   html = html.replace(/<title\b[^>]*>[\s\S]*?<\/title>\s*/gi, '')
     .replace(/<meta\b(?=[^>]*(?:name|property)\s*=\s*["'](?:description|robots|og:[^"']+|twitter:[^"']+)["'])[^>]*>\s*/gi, '')
     .replace(/<link\b(?=[^>]*rel\s*=\s*["']canonical["'])[^>]*>\s*/gi, '');
@@ -84,7 +91,7 @@ export async function writeSeo(dist, items, {skipPaths = []} = {}) {
   homeHtml = homeHtml.replace(/\/catalog\?age=0-3/g, '/ages/0-3').replace(/\/catalog\?age=4-12/g, '/ages/4-12').replace(/\/catalog\?age=13%2B/gi, '/ages/teens');
   await writeFile(home, withMetadata(homeHtml, {title:'Детская страница — игры, сказки и занятия', description:'Игры, сказки, видео и занятия для детей и родителей. Выбирайте интересные темы и материалы по возрасту.', path:'/'}));
   const catalogFile = join(dist, 'catalog.html');
-  const catalog = await readFile(catalogFile, 'utf8');
+  const catalog = withCatalogRecovery(await readFile(catalogFile, 'utf8'));
   await writeFile(catalogFile, withMetadata(catalog, {title:'Каталог материалов — Детская страница', description:'Разделы, игры, сказки и занятия для детей разных возрастов.', path:'/catalog', noindex:true}));
   for (const [folder, entries] of [['sections',sections], ['ages',ages]]) {
     await mkdir(join(dist, folder), {recursive:true});
