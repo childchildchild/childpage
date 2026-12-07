@@ -5,13 +5,13 @@ import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {createGzip} from 'node:zlib';
 
-function header(name,size,mtime) {
+function header(name,size,mtime,mode) {
   const block=Buffer.alloc(512);
   const field=(text,at,length)=>{if(Buffer.byteLength(text)>=length)throw new Error('Слишком длинное имя файла в архиве.');block.write(text,at,length,'utf8');};
   const number=(value,at,length)=>field(Math.floor(value).toString(8).padStart(length-1,'0'),at,length);
   const split=name.lastIndexOf('/');
   field(name.slice(split+1),0,100);if(split>=0)field(name.slice(0,split),345,155);
-  number(0o600,100,8);number(0,108,8);number(0,116,8);number(size,124,12);number(mtime,136,12);
+  number(mode,100,8);number(0,108,8);number(0,116,8);number(size,124,12);number(mtime,136,12);
   block.fill(32,148,156);block[156]=48;block.write('ustar\0',257,'ascii');block.write('00',263,'ascii');
   const checksum=block.reduce((sum,value)=>sum+value,0);
   block.write(checksum.toString(8).padStart(6,'0')+'\0 ',148,'ascii');
@@ -30,7 +30,7 @@ export async function backupEntries(contentBytes,uploadDir) {
 }
 export async function* tarEntries(entries) {
   for(const entry of entries){
-    yield header(entry.name,entry.size,entry.mtime);
+    yield header(entry.name,entry.size,entry.mtime,entry.bytes?0o600:0o644);
     if(entry.bytes)yield entry.bytes;
     else {
       const handle=await open(entry.path,constants.O_RDONLY|(constants.O_NOFOLLOW||0));

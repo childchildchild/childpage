@@ -22,7 +22,9 @@ test('Архив содержит только материалы и обычн�
     await mkdir(join(dir,'uploads'));await writeFile(join(dir,'uploads/photo.png'),'synthetic-photo');await writeFile(join(dir,'users.json'),'DO_NOT_COPY');
     const entries=await backupEntries(Buffer.from('{"version":1,"items":[]}'),join(dir,'uploads'));
     const chunks=[];for await(const chunk of tarEntries(entries))chunks.push(chunk);
-    const files=readTar(Buffer.concat(chunks));assert.deepEqual([...files.keys()],['content.json','assets/uploads/photo.png']);assert.equal(files.get('assets/uploads/photo.png').toString(),'synthetic-photo');
+    const tar=Buffer.concat(chunks),files=readTar(tar);assert.deepEqual([...files.keys()],['content.json','assets/uploads/photo.png']);assert.equal(files.get('assets/uploads/photo.png').toString(),'synthetic-photo');
+    assert.equal(parseInt(tar.toString('ascii',100,108),8),0o600);
+    const mediaHeader=512+Math.ceil(entries[0].size/512)*512;assert.equal(parseInt(tar.toString('ascii',mediaHeader+100,mediaHeader+108),8),0o644);
   }finally{await rm(dir,{recursive:true,force:true});}
 });
 test('Вложенная папка не приводит к копированию произвольных данных',async()=>{
