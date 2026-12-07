@@ -41,7 +41,7 @@ try{
   const badFile=await api('upload',{mime:'image/png',base64:Buffer.from('not-an-image').toString('base64')},sessionCookie);assert.equal(badFile.status,400);
   const foreign=await fetch(site.origin+'/api/admin?action=save',{method:'POST',headers:{Cookie:sessionCookie,Origin:'https://other.invalid','Content-Type':'application/json'},body:'{}'});assert.equal(foreign.status,403);
   assert.equal((await get('/api/admin-extra?action=content')).status,404);
-  await mkdir(join(site.data,'assets/uploads'),{recursive:true});await writeFile(join(site.data,'assets/uploads/check.txt'),'SYNTHETIC_MEDIA');
+  await mkdir(join(site.data,'assets/uploads'),{recursive:true});await writeFile(join(site.data,'assets/uploads/check.png'),'SYNTHETIC_MEDIA');
   const backup=await api('backup',null,sessionCookie);assert.equal(backup.status,200);assert.equal(backup.headers.get('content-type'),'application/gzip');assert.equal(backup.headers.get('cache-control'),'no-store');
   const archive=gunzipSync(Buffer.from(await backup.arrayBuffer()));const archiveText=archive.toString('utf8');
   assert.ok(archiveText.includes('content.json')&&archiveText.includes('SYNTHETIC_MEDIA'));assert.ok(!archiveText.includes(site.password)&&!archiveText.includes(site.secret)&&!archiveText.includes('users.json')&&!archiveText.includes('login-limits.json'));

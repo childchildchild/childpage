@@ -21,7 +21,7 @@ export async function backupEntries(contentBytes,uploadDir) {
   const entries=[{name:'content.json',bytes:contentBytes,size:contentBytes.length,mtime:Math.floor(Date.now()/1000)}];
   const files=await readdir(uploadDir,{withFileTypes:true}).catch(error=>{if(error.code==='ENOENT')return [];throw error;});
   for(const entry of files){
-    if(!entry.isFile()||entry.isSymbolicLink()||!/^[-a-zA-Z0-9_.]+$/.test(entry.name)||Buffer.byteLength(entry.name)>=100)throw Object.assign(new Error('В папке загрузок найден нестандартный файл. Сообщите администратору.'),{status:409});
+    if(!entry.isFile()||entry.isSymbolicLink()||entry.name.startsWith('.')||!/^[-a-zA-Z0-9_.]+\.(?:jpe?g|png|gif|webp|avif|mp4|webm|mp3)$/i.test(entry.name)||Buffer.byteLength(entry.name)>=100)throw Object.assign(new Error('В папке загрузок найден нестандартный файл. Сообщите администратору.'),{status:409});
     const path=join(uploadDir,entry.name),info=await lstat(path);
     if(!info.isFile()||info.isSymbolicLink())throw Object.assign(new Error('Состав загрузок изменился. Повторите скачивание.'),{status:409});
     entries.push({name:'assets/uploads/'+entry.name,path,size:info.size,mtime:Math.floor(info.mtimeMs/1000)});

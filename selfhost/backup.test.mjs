@@ -30,6 +30,11 @@ test('Вложенная папка не приводит к копирован�
   try{await mkdir(join(dir,'nested'));await assert.rejects(backupEntries(Buffer.from('{}'),dir),{status:409});}
   finally{await rm(dir,{recursive:true,force:true});}
 });
+test('Файл окружения в папке загрузок не попадает в архив',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'kidspage-backup-private-'));
+  try{await writeFile(join(dir,'private.env'),'SYNTHETIC_PRIVATE_SENTINEL');await assert.rejects(backupEntries(Buffer.from('{}'),dir),{status:409});}
+  finally{await rm(dir,{recursive:true,force:true});}
+});
 test('Символическая ссылка не раскрывает файл вне загрузок',{skip:process.platform==='win32'},async()=>{
   const dir=await mkdtemp(join(tmpdir(),'kidspage-backup-link-'));
   try{await mkdir(join(dir,'uploads'));await writeFile(join(dir,'private.txt'),'DO_NOT_COPY');await symlink(join(dir,'private.txt'),join(dir,'uploads/link.txt'));await assert.rejects(backupEntries(Buffer.from('{}'),join(dir,'uploads')),{status:409});}
