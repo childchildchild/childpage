@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile, stat} from 'node:fs/promises';
-import {shuffledPieces, nearSlot, puzzleProgress, puzzleShape} from '../dist/assets/games/puzzles-world.mjs';
+import {shuffledPieces, nearSlot, puzzleProgress, puzzleShape, puzzleEdges} from '../dist/assets/games/puzzles-world.mjs';
 import {validate} from '../api/admin.js';
 
 test('pieces are a permutation and never start already assembled', () => {
@@ -31,6 +31,35 @@ test('puzzle pieces have curved tabs and sockets while outside edges remain flat
   assert.notEqual(topLeft, topRight);
 });
 
+test('varied piece edges still match every neighbouring socket', () => {
+  const cols = 6, rows = 5, seed = 7;
+  const profiles = new Set(), shapes = new Set();
+  for (let index = 0; index < cols * rows; index++) {
+    const [top, right, bottom, left] = puzzleEdges(index, cols, rows, seed);
+    const col = index % cols, row = Math.floor(index / cols);
+    if (!row) assert.equal(top, null);
+    if (!col) assert.equal(left, null);
+    if (col === cols - 1) assert.equal(right, null);
+    if (row === rows - 1) assert.equal(bottom, null);
+    if (right) {
+      const neighbor = puzzleEdges(index + 1, cols, rows, seed)[3];
+      assert.equal(right.profile, neighbor.profile);
+      assert.equal(right.sign, -neighbor.sign);
+      profiles.add(right.profile);
+    }
+    if (bottom) {
+      const neighbor = puzzleEdges(index + cols, cols, rows, seed)[0];
+      assert.equal(bottom.profile, neighbor.profile);
+      assert.equal(bottom.sign, -neighbor.sign);
+      profiles.add(bottom.profile);
+    }
+    shapes.add(puzzleShape(index, cols, rows, seed));
+  }
+  assert.ok(profiles.size >= 6);
+  assert.ok(shapes.size >= 20);
+  assert.notEqual(puzzleShape(7, cols, rows, seed), puzzleShape(7, cols, rows, seed + 1));
+});
+
 test('progress survives reloads, separates themes and tolerates blocked or damaged storage', () => {
   const values = new Map(), storage = {getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)};
   const first = puzzleProgress(storage);
@@ -55,7 +84,8 @@ test('the first theme has 16 ordered local images and the game uses the existing
   }
   const source = JSON.parse(await readFile('content/content.json','utf8'));
   const game = source.items.find(item=>item.id==='puzzles');
-  assert.equal(game.image, `assets/games/${themes[0].cover}`);
+  assert.notEqual(game.image, `assets/games/${themes[0].cover}`);
+  assert.ok((await stat('dist/'+game.image)).size > 0);
   assert.deepEqual(game.ages,['0-3','4-12','13+']);
   assert.equal((await validate({version:1,items:[game]})).items[0].gameUrl,'assets/games/puzzles');
 });

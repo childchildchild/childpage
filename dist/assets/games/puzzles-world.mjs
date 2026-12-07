@@ -13,28 +13,55 @@ export function nearSlot(piece, slot) {
     && Math.abs(piece.y - (slot.y + slot.height / 2)) <= slot.height * .65;
 }
 
-// Every shared edge uses one direction, so neighbouring tabs and sockets fit.
-export function puzzleShape(index, cols, rows) {
+const edgeProfiles = [
+  {offset:0, width:34, neck:12, height:28, shoulder:10},
+  {offset:-8, width:30, neck:9, height:21, shoulder:7},
+  {offset:7, width:42, neck:14, height:27, shoulder:13},
+  {offset:-5, width:38, neck:8, height:19, shoulder:12},
+  {offset:6, width:32, neck:15, height:28, shoulder:8},
+  {offset:0, width:46, neck:11, height:23, shoulder:15},
+  {offset:-7, width:36, neck:13, height:26, shoulder:9},
+  {offset:8, width:40, neck:10, height:22, shoulder:11},
+];
+
+// Neighbours read the same edge with opposite signs, so every tab fits its socket.
+export function puzzleEdges(index, cols, rows, seed = 0) {
   const col = index % cols, row = Math.floor(index / cols);
-  const edge = (x, y, axis) => ((x * 17 + y * 31 + axis * 13) % 2 ? 1 : -1);
-  const sides = [
-    row ? -edge(col, row - 1, 0) : 0,
-    col < cols - 1 ? edge(col, row, 1) : 0,
-    row < rows - 1 ? edge(col, row, 0) : 0,
-    col ? -edge(col - 1, row, 1) : 0,
+  const edge = (x, y, axis) => {
+    let hash = (((x + 1) * 73856093) ^ ((y + 1) * 19349663) ^ ((axis + 1) * 83492791) ^ ((seed + 1) * 2654435761)) >>> 0;
+    hash = Math.imul(hash ^ (hash >>> 16), 2246822507) >>> 0;
+    hash ^= hash >>> 13;
+    return {sign:hash & 1 ? 1 : -1, profile:(hash >>> 3) % edgeProfiles.length};
+  };
+  const top = row ? edge(col, row - 1, 0) : null;
+  const right = col < cols - 1 ? edge(col, row, 1) : null;
+  const bottom = row < rows - 1 ? edge(col, row, 0) : null;
+  const left = col ? edge(col - 1, row, 1) : null;
+  return [
+    top && {...top, sign:-top.sign}, right, bottom,
+    left && {...left, sign:-left.sign},
   ];
+}
+
+export function puzzleShape(index, cols, rows, seed = 0) {
+  const sides = puzzleEdges(index, cols, rows, seed);
   const point = (side, u, v) => {
     const [x, y] = side === 0 ? [u, -v] : side === 1 ? [100 + v, u]
       : side === 2 ? [100 - u, 100 + v] : [-v, 100 - u];
     return `${x} ${y}`;
   };
   let path = 'M 0 0';
-  sides.forEach((sign, side) => {
-    if (!sign) { path += ` L ${point(side, 100, 0)}`; return; }
+  sides.forEach((edge, side) => {
+    if (!edge) { path += ` L ${point(side, 100, 0)}`; return; }
+    const {offset, width, neck, height, shoulder} = edgeProfiles[edge.profile];
+    const center = 50 + offset * (side === 0 || side === 3 ? -1 : 1);
+    const start = center - width / 2, end = center + width / 2;
+    const leftNeck = start + shoulder / 2, rightNeck = end - shoulder / 2;
+    const sign = edge.sign;
     const p = (u, v) => point(side, u, v * sign);
-    path += ` L ${p(33, 0)} C ${p(39, 0)} ${p(39, 9)} ${p(37, 12)}`;
-    path += ` C ${p(28, 29)} ${p(72, 29)} ${p(63, 12)}`;
-    path += ` C ${p(61, 9)} ${p(61, 0)} ${p(67, 0)} L ${p(100, 0)}`;
+    path += ` L ${p(start, 0)} C ${p(start + shoulder, 0)} ${p(leftNeck + shoulder / 2, neck)} ${p(leftNeck, neck)}`;
+    path += ` C ${p(start - shoulder, height)} ${p(end + shoulder, height)} ${p(rightNeck, neck)}`;
+    path += ` C ${p(rightNeck - shoulder / 2, neck)} ${p(end - shoulder, 0)} ${p(end, 0)} L ${p(100, 0)}`;
   });
   return `${path} Z`;
 }

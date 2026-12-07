@@ -1,5 +1,5 @@
-import {shuffledPieces, nearSlot, puzzleProgress, puzzleShape} from './puzzles-world.mjs?v=20261206-jigsaw1';
-import {showGameTutorial} from './game-tutorial.mjs?v=20261206-book1';
+import {shuffledPieces, nearSlot, puzzleProgress, puzzleShape} from './puzzles-world.mjs?v=20261206-varied-pieces1';
+import {showGameTutorial} from './game-tutorial.mjs?v=20261207-simple-choice1';
 
 const root = document.querySelector('#puzzles-content');
 const back = document.querySelector('#puzzles-back');
@@ -8,7 +8,7 @@ const announcement = document.querySelector('#puzzles-announcement');
 let storage;
 try { storage = window.localStorage; } catch {}
 const progress = puzzleProgress(storage);
-let themes = [], theme, picture, screen = 'themes', loadId = 0, drag, game, pageIndex = 0;
+let themes = [], theme, picture, screen = 'choice', loadId = 0, drag, game;
 const levels = [
   {id:'easy', title:'Легко', cols:2, rows:2},
   {id:'medium', title:'Средне', cols:4, rows:3},
@@ -24,7 +24,7 @@ function pieceArt(index, cols, rows, source, empty = false) {
   svg.setAttribute('viewBox', '-30 -30 160 160');
   svg.setAttribute('preserveAspectRatio', 'none');
   svg.setAttribute('aria-hidden', 'true');
-  const path = puzzleShape(index, cols, rows);
+  const path = puzzleShape(index, cols, rows, picture.order);
   if (empty) {
     const silhouette = document.createElementNS(svgNS, 'path');
     silhouette.setAttribute('d', path);
@@ -77,11 +77,6 @@ function image(source, alt, className = '') {
 }
 function pictureName(item) { return item.title || `Картинка ${item.order}`; }
 function pictureCaption(item) { return /^\[.+\]$/.test(item.caption?.trim() || '') ? '' : item.caption?.trim() || ''; }
-function countLabel(count) {
-  const word = count % 10 === 1 && count % 100 !== 11 ? 'картинка'
-    : count % 10 >= 2 && count % 10 <= 4 && !(count % 100 >= 12 && count % 100 <= 14) ? 'картинки' : 'картинок';
-  return `${count} ${word}`;
-}
 function completeCount(item) {
   const ids = progress.completed(item.id);
   return item.pictures.filter(entry => ids.has(entry.id)).length;
@@ -89,9 +84,9 @@ function completeCount(item) {
 function begin(next, keepScroll = false) {
   cancelDrag(); loadId++; game = null; screen = next;
   clearTimeout(hintTimer);
-  root.classList.remove('puzzles-choice', 'puzzles-win', 'puzzles-book-mode', 'puzzles-playing');
+  root.classList.remove('puzzles-choice', 'puzzles-win', 'puzzles-playing');
   root.replaceChildren(); root.removeAttribute('aria-busy');
-  back.setAttribute('aria-label', next === 'themes' ? 'Назад к играм' : next === 'pictures' ? 'Назад к историям' : 'Назад к книге');
+  back.setAttribute('aria-label', next === 'choice' ? 'Назад к играм' : 'Назад к выбору пазла');
   announcement.textContent = '';
   if (!keepScroll) window.scrollTo({top:0, behavior:'instant'});
 }
@@ -102,93 +97,64 @@ function heading(text) {
 function actions(...items) {
   const row = node('div', 'puzzles-actions'); row.append(...items); root.append(row);
 }
-function showThemes() {
-  begin('themes'); root.classList.add('puzzles-book-mode'); heading('Выбери историю');
-  root.append(node('p', 'puzzles-copy puzzles-center', 'Открой книжку и выбери картинку для пазла.'));
-  const grid = node('div', 'puzzles-bookshelf');
-  for (const item of themes) {
-    const card = node('button', 'puzzles-book-cover'); card.type = 'button';
-    const art = node('span', 'puzzles-cover-art');
-    const cover = image(item.cover, ''); cover.loading = 'eager'; art.append(cover);
-    const details = node('span', 'puzzles-cover-details');
-    details.append(node('span', 'puzzles-cover-eyebrow', 'Книжка с пазлами'),
-      node('strong', '', item.title), node('span', 'puzzles-cover-count', countLabel(item.pictures.length)));
-    const count = completeCount(item);
-    if (count) details.append(node('span', 'puzzles-cover-progress', `Собрано ${count} из ${item.pictures.length}`));
-    details.append(node('span', 'puzzles-cover-open', 'Открыть книгу →'));
-    card.append(art, details);
-    card.addEventListener('click', () => { theme = item; showPictures(0, 'open'); });
-    grid.append(card);
-  }
-  root.append(grid);
-}
-function showPictures(index = pageIndex, direction = 'next') {
-  pageIndex = Math.max(0, Math.min(theme.pictures.length - 1, index));
-  picture = theme.pictures[pageIndex];
-  begin('pictures', direction !== 'open'); root.classList.add('puzzles-book-mode');
-  const intro = node('div', 'puzzles-book-intro');
-  intro.append(node('span', 'puzzles-book-kicker', theme.title), node('h2', '', 'Листай историю'));
-  root.append(intro);
-  const spread = node('section', `puzzles-book-spread turn-${direction}`);
-  spread.setAttribute('aria-label', `Страница ${pageIndex + 1} из ${theme.pictures.length}`);
-  const left = node('div', 'puzzles-book-page puzzles-book-page-info');
-  const right = node('div', 'puzzles-book-page puzzles-book-page-picture');
-  left.append(node('span', 'puzzles-book-number', `Страница ${pageIndex + 1} / ${theme.pictures.length}`),
-    node('h3', '', pictureName(picture)));
-  if (pictureCaption(picture)) left.append(node('p', 'puzzles-book-caption', pictureCaption(picture)));
-  const done = progress.completed(theme.id).has(picture.id);
-  left.append(node('span', 'puzzles-book-status', done ? '✓ Пазл собран' : 'Собери картинку по деталям'));
-  const pageImage = image(picture.file, pictureName(picture)); pageImage.loading = 'eager';
-  right.append(pageImage);
-  for (const neighbor of [theme.pictures[pageIndex - 1], theme.pictures[pageIndex + 1]]) {
-    if (neighbor) { const preload = new Image(); preload.src = neighbor.file; }
-  }
-  spread.append(left, right); root.append(spread);
-  const navigation = node('div', 'puzzles-book-navigation');
-  const previous = button('', () => showPictures(pageIndex - 1, 'previous'));
-  previous.classList.add('puzzles-page-arrow'); previous.setAttribute('aria-label', 'Предыдущая страница');
-  previous.append(icon('arrow-left')); previous.disabled = pageIndex === 0;
-  const next = button('', () => showPictures(pageIndex + 1, 'next'));
-  next.classList.add('puzzles-page-arrow'); next.setAttribute('aria-label', 'Следующая страница');
-  next.append(icon('arrow-right')); next.disabled = pageIndex === theme.pictures.length - 1;
-  navigation.append(previous, node('span', 'puzzles-page-count', `${pageIndex + 1} из ${theme.pictures.length}`), next);
-  root.append(navigation);
-  const setup = node('div', 'puzzles-book-setup');
-  setup.append(node('span', 'puzzles-setup-label', 'Сложность'));
+function makeLevelPicker() {
+  const setup = node('div', 'puzzles-choice-levels');
+  setup.append(node('span', 'puzzles-setup-label', 'Сложность пазла'));
   const choices = node('div', 'puzzles-levels');
   for (const entry of levels) {
     const choice = button('', () => {
       level = entry;
-      for (const item of choices.children) { item.classList.toggle('is-selected', item === choice); item.setAttribute('aria-pressed', String(item === choice)); }
+      for (const item of choices.children) {
+        item.classList.toggle('is-selected', item === choice);
+        item.setAttribute('aria-pressed', String(item === choice));
+      }
     });
-    choice.classList.add('puzzles-level'); choice.dataset.level = entry.id;
+    choice.classList.add('puzzles-level');
+    choice.dataset.level = entry.id;
     choice.setAttribute('aria-pressed', String(level.id === entry.id));
     choice.classList.toggle('is-selected', level.id === entry.id);
     choice.append(node('strong', '', entry.title), node('span', '', `${entry.rows * entry.cols} дет.`));
     choices.append(choice);
   }
-  setup.append(choices, button('Собрать пазл', () => startPuzzle(level.id), true));
-  root.append(setup);
-  intro.querySelector('h2').tabIndex = -1;
-  intro.querySelector('h2').focus({preventScroll:true});
-  announcement.textContent = `Страница ${pageIndex + 1} из ${theme.pictures.length}. ${pictureName(picture)}.`;
-  if (!progress.persistent) root.append(node('p', 'puzzles-copy puzzles-center', 'Прогресс сохранится только до закрытия страницы.'));
-  let touchStart = null;
-  spread.addEventListener('touchstart', event => { touchStart = event.changedTouches[0]?.clientX ?? null; }, {passive:true});
-  spread.addEventListener('touchend', event => {
-    if (touchStart === null) return;
-    const distance = event.changedTouches[0].clientX - touchStart; touchStart = null;
-    if (Math.abs(distance) < 70) return;
-    if (distance < 0 && pageIndex < theme.pictures.length - 1) showPictures(pageIndex + 1, 'next');
-    if (distance > 0 && pageIndex > 0) showPictures(pageIndex - 1, 'previous');
-  }, {passive:true});
-  root.onkeydown = event => {
-    if (screen !== 'pictures' || event.target.closest('button,a')) return;
-    if (event.key === 'ArrowLeft' && pageIndex > 0) { event.preventDefault(); showPictures(pageIndex - 1, 'previous'); }
-    if (event.key === 'ArrowRight' && pageIndex < theme.pictures.length - 1) { event.preventDefault(); showPictures(pageIndex + 1, 'next'); }
-  };
+  setup.append(choices);
+  return setup;
 }
-async function startPuzzle(levelId) {
+function makePuzzleCard(item, entry) {
+  const completed = progress.completed(item.id).has(entry.id);
+  const card = button('', () => {
+    theme = item;
+    picture = entry;
+    startPuzzle();
+  });
+  card.classList.add('puzzles-choice-card');
+  card.setAttribute('aria-label', `${completed ? 'Собрать ещё раз' : 'Собрать пазл'}: ${pictureName(entry)}`);
+  const artwork = node('span', 'puzzles-choice-art');
+  artwork.append(image(entry.file, ''));
+  if (completed) {
+    const badge = node('span', 'puzzles-choice-complete', 'Собрано');
+    badge.prepend(icon('check'));
+    artwork.append(badge);
+  }
+  const label = node('span', 'puzzles-choice-name', pictureName(entry));
+  card.append(artwork, label);
+  return card;
+}
+function showChoice() {
+  begin('choice');
+  root.classList.add('puzzles-choice');
+  heading('Выбери пазл');
+  root.append(makeLevelPicker());
+  for (const item of themes) {
+    const section = node('section', 'puzzles-choice-group');
+    const title = node('h3', '', item.title);
+    const count = node('p', 'puzzles-choice-count', `Собрано ${completeCount(item)} из ${item.pictures.length}`);
+    const grid = node('div', 'puzzles-choice-grid');
+    for (const entry of item.pictures) grid.append(makePuzzleCard(item, entry));
+    section.append(title, count, grid);
+    root.append(section);
+  }
+  announcement.textContent = 'Выбери сложность и нажми на картинку, чтобы начать пазл.';
+}async function startPuzzle(levelId) {
   if (typeof levelId === 'string') level = levels.find(entry => entry.id === levelId) || levels[0];
   begin('loading'); heading(pictureName(picture));
   root.setAttribute('aria-busy', 'true'); root.append(node('p', 'puzzles-copy', 'Готовим картинку…'));
@@ -202,7 +168,7 @@ async function startPuzzle(levelId) {
     if (request !== loadId) return;
     root.removeAttribute('aria-busy');
     root.lastElementChild.textContent = 'Картинка не загрузилась. Попробуем ещё раз?';
-    actions(button('Попробовать ещё раз', startPuzzle, true), button('К книге', () => showPictures(pageIndex, 'open')));
+    actions(button('Попробовать ещё раз', startPuzzle, true), button('К выбору', showChoice));
   }
 }
 function renderPuzzle(asset) {
@@ -252,7 +218,7 @@ function renderPuzzle(asset) {
     hintTimer = setTimeout(() => { hint.hidden = true; hintButton.disabled = false; }, 2000);
   });
   hintButton.append(icon('lightbulb'), node('span', '', 'Подсказка'));
-  actions(hintButton, button('Ещё раз', startPuzzle), button('К книге', () => showPictures(pageIndex, 'open')));
+  actions(hintButton, button('Ещё раз', startPuzzle), button('К выбору', showChoice));
 }
 function selectPiece(index) {
   if (!game || game.placed.has(index)) return;
@@ -342,45 +308,48 @@ function showWin() {
   if (pictureCaption(picture)) root.append(node('p', 'puzzles-caption', pictureCaption(picture)));
   const next = theme.pictures[theme.pictures.indexOf(picture) + 1];
   const controls = [];
-  if (finished) controls.push(button('Листать книгу', () => showPictures(0, 'open'), true));
-  if (next) controls.push(button('Следующая страница', () => showPictures(pageIndex + 1, 'open'), true));
-  controls.push(button('Ещё раз', startPuzzle), button('К книге', () => showPictures(pageIndex, 'open')));
+  if (finished) controls.push(button('Выбрать пазл', showChoice, true));
+  if (next) controls.push(button('Следующая картинка', () => {
+    picture = next;
+    startPuzzle();
+  }, true));
+  controls.push(button('Ещё раз', startPuzzle));
+  if (!finished) controls.push(button('К выбору', showChoice));
   actions(...controls);
   if (!progress.persistent) root.append(node('p', 'puzzles-copy', 'Прогресс сохранён только до закрытия страницы.'));
 }
 back.addEventListener('click', event => {
-  if (screen === 'themes') return;
+  if (screen === 'choice') return;
   event.preventDefault();
-  if (screen === 'pictures') showThemes();
-  else showPictures(pageIndex, 'open');
+  showChoice();
 });
 window.addEventListener('resize', cancelDrag);
 window.addEventListener('blur', cancelDrag);
 document.addEventListener('visibilitychange', () => { if (document.hidden) cancelDrag(); });
 
 async function loadThemes() {
-  begin('themes'); root.setAttribute('aria-busy', 'true');
-  root.append(node('p', 'puzzles-copy', 'Загружаем темы…'));
+  begin('choice'); root.setAttribute('aria-busy', 'true');
+  root.append(node('p', 'puzzles-copy', 'Загружаем пазлы…'));
   try {
-    const response = await fetch('./puzzles-data/themes.json?v=20261206-cover1');
+    const response = await fetch('./puzzles-data/themes.json?v=20261207-simple-choice1');
     if (!response.ok) throw new Error('Themes unavailable');
     const data = await response.json();
     const localPath = value => typeof value === 'string' && /^puzzles-data\/[a-z0-9-]+\/[a-z0-9-]+\.(?:webp|png)$/.test(value);
     if (!Array.isArray(data.themes) || !data.themes.length) throw new Error('Empty themes');
     const ids = new Set();
     for (const item of data.themes) {
-      if (!/^[a-z0-9-]+$/.test(item.id) || ids.has(item.id) || !item.title || !localPath(item.cover) || !Array.isArray(item.pictures) || !item.pictures.length) throw new Error('Invalid theme');
+      if (!/^[a-z0-9-]+$/.test(item.id) || ids.has(item.id) || !item.title || !Array.isArray(item.pictures) || !item.pictures.length) throw new Error('Invalid theme');
       ids.add(item.id);
       const pictureIds = new Set(), orders = new Set();
       for (const entry of item.pictures) {
-        if (!/^[a-z0-9-]+$/.test(entry.id) || pictureIds.has(entry.id) || !Number.isInteger(entry.order) || entry.order < 1 || orders.has(entry.order) || !localPath(entry.file) || !localPath(entry.preview) || typeof entry.caption !== 'string') throw new Error('Invalid picture');
+        if (!/^[a-z0-9-]+$/.test(entry.id) || pictureIds.has(entry.id) || !Number.isInteger(entry.order) || entry.order < 1 || orders.has(entry.order) || !localPath(entry.file) || typeof entry.caption !== 'string') throw new Error('Invalid picture');
         pictureIds.add(entry.id); orders.add(entry.order);
       }
       item.pictures.sort((a,b) => a.order - b.order);
     }
-    themes = data.themes; showThemes();
+    themes = data.themes; showChoice();
   } catch {
-    begin('themes'); heading('Темы пока не загрузились');
+    begin('choice'); heading('Пазлы пока не загрузились');
     root.append(node('p', 'puzzles-copy', 'Проверь подключение к интернету и попробуй ещё раз.'));
     actions(button('Попробовать ещё раз', loadThemes, true));
   }

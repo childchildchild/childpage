@@ -224,6 +224,25 @@ try {
     assert.equal(await back.count(),1,`Ссылка возврата: ${title}`);
   }
   results.push('Семь игр: открытие на ширине 320 px, непустой h1, отсутствие горизонтальной прокрутки и ссылка возврата проверены. Игровые сценарии целиком не проходились.');
+  await page.goto(address+'/assets/games/puzzles',{waitUntil:'networkidle'});
+  await page.locator('.lesson-skip').click();
+  await page.locator('.puzzles-choice-card').first().click();
+  await page.locator('.puzzles-piece').first().waitFor();
+  const pieceCount=await page.locator('.puzzles-piece').count();
+  assert.equal(pieceCount,4,'Лёгкий пазл');
+  for (let index=0;index<pieceCount;index++) {
+    const piece=page.getByRole('button',{name:`Деталь ${index+1}`,exact:true});
+    await piece.focus();
+    await piece.press('Enter');
+    await page.getByRole('button',{name:`Место ${index+1}`,exact:true}).click();
+  }
+  await page.getByRole('heading',{name:'Ура! Картинка собрана!',exact:true}).waitFor();
+  await page.getByRole('button',{name:'К выбору',exact:true}).click();
+  assert.equal(await page.locator('.puzzles-choice-complete').count(),1);
+  await page.reload({waitUntil:'networkidle'});
+  await page.locator('.lesson-skip').click();
+  assert.equal(await page.locator('.puzzles-choice-complete').count(),1);
+  results.push('«Пазлы»: выбор картинки, сборка четырёх деталей с клавиатуры, победа и сохранение результата после перезагрузки проверены.');
   for (const viewport of [{width:320,height:568},{width:390,height:844},{width:1280,height:800}]) {
     await page.setViewportSize(viewport);
     await page.goto(address+'/404.html',{waitUntil:'networkidle'});
