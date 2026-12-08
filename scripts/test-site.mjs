@@ -18,6 +18,8 @@ export async function createTestSite() {
   }
   await writeFile(join(work,'package.json'),' {"type":"module"}');
   await writeFile(join(work,'content/optimized-images.json'),'{}');
+  await mkdir(join(work,'dist/assets/optimized'),{recursive:true});
+  await copyFile(join(project,'dist/assets/optimized/planet.webp'),join(work,'dist/assets/optimized/planet.webp'));
   const data=join(work,'data');await mkdir(data,{recursive:true});
   const fixture={version:1,items:[
     {id:'check-article',slug:'proverka-stati',type:'article',status:'published',title:'Проверочная статья <img src=x onerror=alert(1)>',description:'Описание проверочной статьи.',body:'Текст проверочной статьи.',category:'space',ages:['4-12'],publishedAt:'2026-12-01T10:00:00Z'},
@@ -45,6 +47,12 @@ export async function createTestSite() {
           try{
             const d=frame.contentDocument,w=frame.contentWindow;
             w.childpagePreferences.set('reduceMotion',true);
+            const planet=d.querySelector('.planet');await planet.decode();
+            for(const width of [390,1452]){
+              frame.width=String(width);frame.height='844';await pause();
+              const box=planet.getBoundingClientRect();
+              if(!box.width||!box.height||Math.abs(box.width/box.height-planet.naturalWidth/planet.naturalHeight)>0.01)throw new Error('Планета потеряла исходные пропорции');
+            }
             d.querySelector('[aria-label="Открыть меню"]').click();await pause();
             if(!d.querySelector('#menu-sheet').open)throw new Error('Меню не открылось');
             d.querySelector('#menu-back').click();await pause();
