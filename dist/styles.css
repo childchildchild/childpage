@@ -356,7 +356,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #315dca;outline-offset:3p
   .first-screen .hero{order:1;height:280px;margin-bottom:1.5rem;border-radius:28px}
   .first-screen .hero h1{top:88px;left:24px;width:53%;text-align:left;font-size:clamp(2rem,calc(5vw * var(--font-scale, 1)),3.25rem)}
   .first-screen .hero-visual{left:auto;right:8px;width:clamp(260px,35vw,360px);transform:none}
-  .first-screen .planet{width:clamp(220px,28vw,280px);top:24px}
+  .first-screen .planet{width:min(clamp(220px,28vw,280px),calc(100cqh - 2 * var(--space-7)));inset-block:0;margin-block:auto}
   .first-screen .hero-glow{left:auto;right:160px;top:50%;width:480px;transform:translate(50%,-50%)}
   .first-screen .hero-visual::before{top:50%}
   .first-screen .sticker{--sticker-unit:2.7px}
