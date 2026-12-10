@@ -4,6 +4,7 @@
     {
       enabled: true,
       stylesheet: '/new-year.css?v=20261210-snow2',
+      planet: '/assets/optimized/christmas-earth.webp',
       decorate: createSnow,
       start: '2026-12-10T00:00:00+03:00',
       end: '2027-01-15T00:00:00+03:00',
@@ -12,6 +13,8 @@
 
   const style = document.createElement('link');
   style.rel = 'stylesheet';
+  const planet = document.querySelector('.first-screen .hero .planet');
+  const regularPlanet = planet?.getAttribute('src');
   let currentEvent;
   let decoration;
   let timer;
@@ -55,6 +58,17 @@
       decoration?.remove();
       decoration = active?.decorate?.();
       currentEvent = active;
+      if (planet && active?.planet) {
+        const artwork = new Image();
+        artwork.fetchPriority = 'high';
+        artwork.src = active.planet;
+        // Keep the existing artwork visible until the replacement has decoded.
+        artwork.decode().then(() => {
+          if (currentEvent === active) planet.src = artwork.src;
+        }, () => {});
+      } else if (planet && planet.getAttribute('src') !== regularPlanet) {
+        planet.setAttribute('src', regularPlanet);
+      }
     }
     if (active) {
       if (style.getAttribute('href') !== active.stylesheet) {
