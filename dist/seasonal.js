@@ -62,7 +62,11 @@
     dialog.setAttribute('aria-labelledby', 'new-year-countdown-title');
     dialog.innerHTML = `
       <div class="new-year-countdown-body">
-        <h2 id="new-year-countdown-title">До Нового года</h2>
+        <h2 id="new-year-countdown-title">
+          <span class="new-year-title-emoji" aria-hidden="true">🎄</span>
+          <span data-countdown-title>До Нового года</span>
+          <span class="new-year-title-emoji" aria-hidden="true">❄️</span>
+        </h2>
         <form method="dialog">
           <button type="submit" class="new-year-close" aria-label="Закрыть" autofocus>
             <i class="ph-bold ph-x" aria-hidden="true"></i>
@@ -80,7 +84,7 @@
 
     const clock = dialog.querySelector('[role="timer"]');
     const digits = clock.querySelectorAll('strong');
-    const title = dialog.querySelector('h2');
+    const title = dialog.querySelector('[data-countdown-title]');
     const timezone = dialog.querySelector('p');
     const units = [86400, 3600, 60, 1];
     let tick;
