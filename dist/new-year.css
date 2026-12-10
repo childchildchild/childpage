@@ -17,17 +17,42 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    radial-gradient(circle at 15% 34%, var(--color-white) 0 var(--space-1), transparent var(--space-1)),
-    radial-gradient(circle at 83% 72%, var(--color-white) 0 var(--space-1), transparent var(--space-1)),
-    linear-gradient(var(--color-surface-soft), var(--color-surface-lavender));
-  background-size: var(--control-width-return) var(--control-height-return), var(--control-width-reset) var(--control-height-large), cover;
+  background: linear-gradient(var(--color-surface-soft), var(--color-surface-lavender));
+}
+
+.new-year-snow {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.new-year-snow > span {
+  position: absolute;
+  left: var(--flake-x);
+  top: var(--flake-y);
+  width: calc(var(--space-2) * var(--flake-size));
+  aspect-ratio: 1;
+  border-radius: var(--radius-circle);
+  opacity: var(--flake-opacity);
+  background: radial-gradient(circle, var(--color-white) 24%, var(--color-accent-soft) 67%, transparent 73%);
+}
+
+@container hero (width < 30rem) {
+  .new-year-snow > span:nth-child(odd) {
+    display: none;
+  }
 }
 
 @keyframes new-year-snowfall {
-  to {
-    background-position: 0 var(--control-height-return), 0 var(--control-height-large), 0 0;
-  }
+  from { translate: 0 calc(-1 * var(--space-3)); }
+  to { translate: 0 100cqh; }
+}
+
+@keyframes new-year-sway {
+  from { transform: translateX(calc(var(--space-8) * var(--flake-sway))); }
+  to { transform: translateX(calc(-1 * var(--space-8) * var(--flake-sway))); }
 }
 
 @keyframes new-year-lights {
@@ -36,8 +61,11 @@
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  html:not([data-reduce-motion="true"]) .first-screen .hero::before {
-    animation: new-year-snowfall 4s linear infinite;
+  html:not([data-reduce-motion="true"]) .new-year-snow > span {
+    top: 0;
+    animation:
+      new-year-snowfall var(--flake-duration) linear var(--flake-delay) infinite,
+      new-year-sway var(--flake-sway-duration) ease-in-out var(--flake-sway-delay) infinite alternate;
   }
   html:not([data-reduce-motion="true"]) .first-screen .hero::after {
     animation: new-year-lights 1.8s ease-in-out infinite alternate;
@@ -55,7 +83,7 @@
   pointer-events: none;
 }
 @media print {
-  .first-screen .hero::before, .first-screen .hero::after,
+  .first-screen .hero::before, .first-screen .hero::after, .new-year-snow,
   :is(.article-header, .catalog-header, .age-landing-header, .cartoon-header)::after {
     display: none;
   }
