@@ -1,4 +1,4 @@
-const CACHE_NAME = 'childpage-shell-20261210-sheet';
+const CACHE_NAME = 'childpage-shell-20261211-seasonal-category';
 const SHELL = [
   './',
   'catalog',
@@ -163,6 +163,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
   const path = url.pathname;
+  if (path === '/catalog' && url.searchParams.getAll('category').includes('new_year')) return;
   if (!shellPaths.has(path)) return;
   const key = new Request(url.href);
   const readCache = async () => {

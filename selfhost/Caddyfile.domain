@@ -1,3 +1,17 @@
+(new_year_section) {
+  @newYearSection path_regexp newYearSection (?i)^/sections/new_year(\.html)?/?$
+  handle @newYearSection {
+    reverse_proxy 127.0.0.1:3000
+  }
+  @newYearCatalog {
+    path /catalog /catalog.html /catalog/ /catalog.html/
+    query category=new_year
+  }
+  handle @newYearCatalog {
+    reverse_proxy 127.0.0.1:3000
+  }
+}
+
 kidspage.ru {
   encode zstd gzip
   redir /index.html /?{query} 308
@@ -42,6 +56,7 @@ kidspage.ru {
       file_server
     }
   }
+  import new_year_section
   handle /api/admin* {
     reverse_proxy 127.0.0.1:3000 {
       header_up X-Real-IP {remote_host}
@@ -70,6 +85,7 @@ admin.kidspage.ru {
     X-Robots-Tag "noindex, nofollow"
     Cache-Control "no-store"
   }
+  import new_year_section
   handle /api/admin* {
     reverse_proxy 127.0.0.1:3000 {
       header_up X-Real-IP {remote_host}

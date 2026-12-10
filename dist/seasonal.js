@@ -1,20 +1,16 @@
 (() => {
-  const events = [
-    {
-      stylesheet: '/new-year.css?v=20261210-sheet',
-      artwork: {
-        'assets/optimized/planet.webp': '/assets/optimized/christmas-earth.webp',
-        'assets/optimized/age-baby.webp': '/assets/optimized/age-baby-winter.webp?v=3',
-        'assets/optimized/age-girl.webp': '/assets/optimized/age-girl-winter.webp?v=2',
-        'assets/optimized/age-teens.webp': '/assets/optimized/age-teens-winter.webp?v=2',
-      },
-      homeCategory: {category: 'new_year', title: 'Новый год', image: '/assets/optimized/new-year-category.webp'},
-      decorate: decorateNewYear,
-      countdownYear: 2027,
-      start: '2026-12-10T00:00:00+03:00',
-      end: '2027-01-15T00:00:00+03:00',
+  const newYear = {
+    stylesheet: '/new-year.css?v=20261210-sheet',
+    artwork: {
+      'assets/optimized/planet.webp': '/assets/optimized/christmas-earth.webp',
+      'assets/optimized/age-baby.webp': '/assets/optimized/age-baby-winter.webp?v=3',
+      'assets/optimized/age-girl.webp': '/assets/optimized/age-girl-winter.webp?v=2',
+      'assets/optimized/age-teens.webp': '/assets/optimized/age-teens-winter.webp?v=2',
     },
-  ];
+    homeCategory: {category: 'new_year', title: 'Новый год', image: '/assets/optimized/new-year-category.webp'},
+    decorate: decorateNewYear,
+    countdownYear: 2027,
+  };
 
   const style = document.createElement('link');
   style.rel = 'stylesheet';
@@ -25,7 +21,10 @@
   let currentEvent;
   let decoration;
   let timer;
-  let siteEnabled = false;
+  let season;
+  const menuCategory = document.querySelector('.menu-categories [data-category="new_year"]');
+  const onNewYearPage = /^\/sections\/new_year(\.html)?\/?$/i.test(location.pathname) ||
+    (/^\/catalog(\.html)?\/?$/i.test(location.pathname) && new URLSearchParams(location.search).getAll('category').includes('new_year'));
   let loading = false;
 
   async function loadSettings() {
@@ -33,7 +32,12 @@
     loading = true;
     try {
       const response = await fetch('/api/admin?action=seasonal-status', {credentials: 'omit', cache: 'no-store'});
-      if (response.ok) siteEnabled = (await response.json()).enabled === true;
+      if (response.ok) {
+        const {enabled, startsAt, endsAt, now} = await response.json();
+        if (typeof now === 'number') {
+          season = {enabled:enabled === true, start:Date.parse(startsAt), end:Date.parse(endsAt), offset:now - Date.now()};
+        }
+      }
     } catch {
       // Preserve the last successful setting if the connection drops.
     } finally {
@@ -241,9 +245,10 @@
 
   function refresh() {
     clearTimeout(timer);
-    const now = Date.now();
-    const enabled = siteEnabled ? events : [];
-    const active = enabled.find(event => Date.parse(event.start) <= now && now < Date.parse(event.end));
+    const now = Date.now() + (season?.offset ?? 0);
+    const active = season?.enabled && season.start <= now && now < season.end ? newYear : undefined;
+    if (menuCategory) menuCategory.hidden = !active;
+    if (!active && onNewYearPage && season) location.replace('/404');
     if (active !== currentEvent) {
       decoration?.();
       decoration = active?.decorate?.(active);
@@ -272,9 +277,10 @@
       style.remove();
     }
 
-    const boundaries = enabled.flatMap(event => [Date.parse(event.start), Date.parse(event.end)]);
-    const next = Math.min(...boundaries.filter(time => time > now));
-    if (Number.isFinite(next)) timer = setTimeout(refresh, Math.min(next - now, 2147483647));
+    if (season?.enabled) {
+      const next = [season.start, season.end].find(time => time > now);
+      if (next !== undefined) timer = setTimeout(refresh, Math.min(next - now, 2147483647));
+    }
   }
 
   loadSettings();

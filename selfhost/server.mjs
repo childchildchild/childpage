@@ -18,6 +18,7 @@ import {publicBuildChanged} from '../content/public-build.mjs';
 import {createLoginThrottle} from './login-throttle.mjs';
 import {checkImageSize,checkUploadSpace,streamUpload} from './media-guards.mjs';
 import {backupEntries,streamBackup} from './backup.mjs';
+import {inNewYearSeason,isNewYearRoute,newYearSeason} from '../content/seasonal.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = resolve(process.env.KIDSPAGE_DATA_DIR || join(root, 'site-data'));
@@ -202,7 +203,7 @@ async function handler(req, res) {
   const session = sessionFrom(req);
   try {
     if (action === 'seasonal-status' && req.method === 'GET') {
-      return json(res, 200, {enabled: await seasonalEnabled()});
+      return json(res, 200, {enabled: await seasonalEnabled(), ...newYearSeason, now: Date.now()});
     }
     if (action === 'capabilities' && req.method === 'GET') return json(res, 200, {localVideoUpload:true});
     if (action === 'interaction-results' && req.method === 'GET') {
@@ -368,8 +369,33 @@ async function handler(req, res) {
   }
 }
 
+async function serveNewYear(req, res, url) {
+  if (!['GET','HEAD'].includes(req.method)) return json(res, 405, {error:'Метод не поддерживается.'});
+  const enabled = await seasonalEnabled() && inNewYearSeason();
+  if (enabled && url.pathname !== '/sections/new_year') {
+    res.writeHead(302, {'Location':'/sections/new_year', 'Cache-Control':'no-store'});
+    res.end();
+    return;
+  }
+  const file = enabled ? join(root, 'selfhost', 'generated-new-year.html') : join(root, 'dist', '404.html');
+  const html = await readFile(file);
+  res.writeHead(enabled ? 200 : 404, {
+    'Content-Type':'text/html; charset=utf-8',
+    'Cache-Control':'no-store',
+    'X-Robots-Tag':'noindex, nofollow',
+  });
+  res.end(req.method === 'HEAD' ? undefined : html);
+}
+
 createServer((req,res) => {
-  if (req.url?.split('?')[0]!=='/api/admin') return json(res, 404, {error:'Не найдено.'});
+  let url;
+  try { url = new URL(req.url, 'http://localhost'); }
+  catch { return json(res,400,{error:'Неверный адрес.'}); }
+  if (isNewYearRoute(url)) {
+    serveNewYear(req,res,url).catch(() => json(res,503,{error:'Раздел временно недоступен.'}));
+    return;
+  }
+  if (url.pathname !== '/api/admin') return json(res, 404, {error:'Не найдено.'});
   handler(req,res).catch(error => { console.error(error); if (!res.headersSent) json(res,500,{error:'Ошибка сервера.'}); });
 }).listen(port, '127.0.0.1', () => {
   console.log(`Admin API listening on 127.0.0.1:${port}`);

@@ -1,4 +1,5 @@
 import {createServer, request} from 'node:http';
+import {isNewYearRoute} from './content/seasonal.mjs';
 import {createReadStream} from 'node:fs';
 import {access, cp, mkdir, readFile, rm, stat, writeFile} from 'node:fs/promises';
 import {dirname, extname, join, relative, resolve, sep} from 'node:path';
@@ -141,6 +142,7 @@ const browserGuard = `(() => {
 })();`;
 
 export function createPreviewServer({app, data}, backendPort) {
+  const withLocalGuard = html => html.replace(/<head([^>]*)>/i, '<head$1><script src="/__local/guard.js"></script>');
   return createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Content-Security-Policy', csp);
@@ -150,12 +152,26 @@ export function createPreviewServer({app, data}, backendPort) {
       const url = new URL(req.url, `http://127.0.0.1:${previewPort}`);
       if (url.pathname === '/__local/guard.js') { res.setHeader('Content-Type', types['.js']); res.end(browserGuard); return; }
       if (url.pathname === '/sw.js') { res.writeHead(404); res.end(); return; }
-      if (url.pathname === '/api/admin') {
+      const seasonalPage = isNewYearRoute(url);
+      if (url.pathname === '/api/admin' || seasonalPage) {
         if (url.searchParams.get('action') === 'image-source') { res.writeHead(403, {'Content-Type': types['.json']}); res.end(JSON.stringify({error:'Загрузка внешних фото отключена в локальной копии.'})); return; }
         const proxy = request({hostname:'127.0.0.1', port:backendPort, path:req.url, method:req.method, headers:{...req.headers, host:req.headers.host}}, upstream => {
           const headers = {...upstream.headers};
           if (headers['set-cookie']) headers['set-cookie'] = headers['set-cookie'].map(value => value.replace(/; Secure/gi, ''));
-          res.writeHead(upstream.statusCode, headers); upstream.pipe(res);
+          if (seasonalPage && req.method === 'GET' && headers['content-type']?.startsWith('text/html')) {
+            delete headers['content-length'];
+            upstream.setEncoding('utf8');
+            let html = '';
+            upstream.on('data', chunk => { html += chunk; });
+            upstream.on('end', () => {
+              res.writeHead(upstream.statusCode, headers);
+              res.end(withLocalGuard(html));
+            });
+            upstream.on('error', () => res.destroy());
+          } else {
+            res.writeHead(upstream.statusCode, headers);
+            upstream.pipe(res);
+          }
         });
         proxy.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end('Локальный API недоступен.'); });
         req.pipe(proxy); return;
@@ -176,7 +192,7 @@ export function createPreviewServer({app, data}, backendPort) {
       res.setHeader('Content-Type', types[extname(file).toLowerCase()] || 'application/octet-stream');
       if (extname(file) === '.html') {
         const html = await readFile(file, 'utf8');
-        res.end(html.replace(/<head([^>]*)>/i, '<head$1><script src="/__local/guard.js"></script>')); return;
+        res.end(withLocalGuard(html)); return;
       }
       const info = await stat(file);
       const range = req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);

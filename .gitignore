@@ -19,6 +19,9 @@ local-data/
 users.json
 users.json.*.tmp
 
+# Generated seasonal page served conditionally by Node
+selfhost/generated-new-year.html*
+
 # Generated public content (created by node build.mjs)
 dist/read/
 dist/watch/

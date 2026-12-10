@@ -90,7 +90,7 @@ export function withInitialCards(html, items, allItems = items) {
     });
 }
 
-export async function writeSeo(dist, items, {skipPaths = []} = {}) {
+export async function writeSeo(dist, items, {skipPaths = [], newYearPage} = {}) {
   const skipped = new Set(skipPaths);
   const published = items.filter(item => item.status === 'published' && item.type !== 'story');
   const urls = new Set(['/']);
@@ -104,14 +104,16 @@ export async function writeSeo(dist, items, {skipPaths = []} = {}) {
   for (const [folder, entries] of [['sections',sections], ['ages',ages]]) {
     await mkdir(join(dist, folder), {recursive:true});
     for (const [key,label] of Object.entries(entries)) {
+      const seasonal = folder === 'sections' && key === 'new_year';
+      if (seasonal && !newYearPage) continue;
       const path = `/${folder}/${key}`;
       let html = catalog.replace(/<base\b[^>]*>/gi, '').replace(/<head\b[^>]*>/i, '$&<base href="/">');
       html = html.replace(/(<h1\b[^>]*id=["']catalog-title["'][^>]*>)[\s\S]*?(<\/h1>)/i, `$1${escape(label)}$2`);
       const chosen = published.filter(item => folder === 'sections' ? item.category === key : !item.ages?.length || item.ages.includes(key === 'teens' ? '13+' : key));
       html = withInitialCards(html, chosen, published);
-      html = withMetadata(html, {title:`${label} — Детская страница`, description:`${label}: игры, статьи, видео и занятия для детей и родителей. Выбирайте материалы в этой подборке.`, path});
-      await writeFile(join(dist, folder, key + '.html'), html);
-      urls.add(path);
+      html = withMetadata(html, {title:`${label} — Детская страница`, description:`${label}: игры, статьи, видео и занятия для детей и родителей. Выбирайте материалы в этой подборке.`, path, noindex:seasonal});
+      await writeFile(seasonal ? newYearPage : join(dist, folder, key + '.html'), html);
+      if (!seasonal) urls.add(path);
     }
   }
   const titleCounts = new Map(), descriptionCounts = new Map();
