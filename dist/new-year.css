@@ -171,6 +171,12 @@
   font-size: var(--font-size-caption);
 }
 
+.new-year-countdown-message {
+  margin: var(--space-5) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
 @keyframes new-year-sheet-in {
   from { transform: translateY(100%); }
 }

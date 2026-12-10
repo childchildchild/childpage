@@ -78,6 +78,7 @@
           <span><strong></strong><small>Минуты</small></span>
           <span><strong></strong><small>Секунды</small></span>
         </div>
+        <p class="new-year-countdown-message"></p>
       </div>`;
     document.body.append(dialog);
 
@@ -85,11 +86,24 @@
     const digits = clock.querySelectorAll('strong');
     const title = dialog.querySelector('[data-countdown-title]');
     const units = [86400, 3600, 60, 1];
+    const message = dialog.querySelector('.new-year-countdown-message');
+    const phrases = [
+      'Дед Мороз уже спешит!',
+      'Не забудь отправить письмо!',
+      'Уже запрягаем оленей!',
+      'Снегурочка готовит подарки!',
+      'Самое время нарядить ёлку!',
+      'Мандарины уже на столе!',
+      'Сани готовы к вылету!',
+      'Придумай желание к полуночи!',
+    ];
+    let unusedPhrases = [...phrases];
     let tick;
 
     function updateClock() {
       const remaining = Math.max(0, new Date(year, 0, 1).getTime() - Date.now());
       clock.hidden = remaining === 0;
+      message.hidden = remaining === 0;
       if (!remaining) {
         title.textContent = 'С Новым годом!';
         return;
@@ -117,6 +131,13 @@
         if (dialog.open) return;
         clearTimeout(tick);
         updateClock();
+        if (!message.hidden) {
+          if (!unusedPhrases.length) unusedPhrases = [...phrases];
+          const choices = unusedPhrases.filter(phrase => phrase !== message.textContent);
+          const phrase = choices[Math.floor(Math.random() * choices.length)];
+          unusedPhrases.splice(unusedPhrases.indexOf(phrase), 1);
+          message.textContent = phrase;
+        }
         dialog.showModal();
       });
       slot.append(button);
