@@ -1,14 +1,15 @@
 (() => {
   const events = [
     {
-      stylesheet: '/new-year.css?v=20261210-snow2',
+      stylesheet: '/new-year.css?v=20261210-countdown',
       artwork: {
         'assets/optimized/planet.webp': '/assets/optimized/christmas-earth.webp',
         'assets/optimized/age-baby.webp': '/assets/optimized/age-baby-winter.webp?v=2',
         'assets/optimized/age-girl.webp': '/assets/optimized/age-girl-winter.webp?v=2',
         'assets/optimized/age-teens.webp': '/assets/optimized/age-teens-winter.webp?v=2',
       },
-      decorate: createSnow,
+      decorate: decorateNewYear,
+      countdown: '2027-01-01T00:00:00+03:00',
       start: '2026-12-10T00:00:00+03:00',
       end: '2027-01-15T00:00:00+03:00',
     },
@@ -38,6 +39,102 @@
       loading = false;
       refresh();
     }
+  }
+
+  function decorateNewYear(event) {
+    const snow = createSnow();
+    const removeCountdown = createCountdown(Date.parse(event.countdown));
+    return () => {
+      snow?.remove();
+      removeCountdown?.();
+    };
+  }
+
+  function createCountdown(target) {
+    const headers = document.querySelectorAll(
+      '.article-header, .catalog-header, .age-landing-header, .cartoon-landing:not(.is-watching) .cartoon-header',
+    );
+    if (!headers.length) return;
+
+    const dialog = document.createElement('dialog');
+    dialog.className = 'new-year-countdown';
+    dialog.id = 'new-year-countdown';
+    dialog.setAttribute('aria-labelledby', 'new-year-countdown-title');
+    dialog.innerHTML = `
+      <div class="new-year-countdown-body">
+        <h2 id="new-year-countdown-title">До Нового года</h2>
+        <form method="dialog">
+          <button type="submit" class="new-year-close" aria-label="Закрыть" autofocus>
+            <i class="ph-bold ph-x" aria-hidden="true"></i>
+          </button>
+        </form>
+        <div class="new-year-countdown-clock" role="timer">
+          <span><strong></strong><small>Дни</small></span>
+          <span><strong></strong><small>Часы</small></span>
+          <span><strong></strong><small>Минуты</small></span>
+          <span><strong></strong><small>Секунды</small></span>
+        </div>
+        <p>По московскому времени</p>
+      </div>`;
+    document.body.append(dialog);
+
+    const clock = dialog.querySelector('[role="timer"]');
+    const digits = clock.querySelectorAll('strong');
+    const title = dialog.querySelector('h2');
+    const timezone = dialog.querySelector('p');
+    const units = [86400, 3600, 60, 1];
+    let tick;
+
+    function updateClock() {
+      const remaining = Math.max(0, target - Date.now());
+      clock.hidden = remaining === 0;
+      timezone.hidden = remaining === 0;
+      if (!remaining) {
+        title.textContent = 'С Новым годом!';
+        return;
+      }
+      title.textContent = 'До Нового года';
+
+      let seconds = Math.ceil(remaining / 1000);
+      digits.forEach((digit, index) => {
+        digit.textContent = String(Math.floor(seconds / units[index])).padStart(2, '0');
+        seconds %= units[index];
+      });
+      tick = setTimeout(updateClock, remaining % 1000 || 1000);
+    }
+
+    const triggers = Array.from(headers, header => {
+      const slot = document.createElement('span');
+      slot.className = 'new-year-trigger';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-label', 'Открыть отсчёт до Нового года');
+      button.setAttribute('aria-haspopup', 'dialog');
+      button.setAttribute('aria-controls', dialog.id);
+      button.innerHTML = '<i class="ph-fill ph-snowflake" aria-hidden="true"></i>';
+      button.addEventListener('click', () => {
+        if (dialog.open) return;
+        clearTimeout(tick);
+        updateClock();
+        dialog.showModal();
+      });
+      slot.append(button);
+      header.append(slot);
+      return slot;
+    });
+    dialog.addEventListener('close', () => {
+      if (!dialog.open) clearTimeout(tick);
+    });
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) dialog.close();
+    });
+
+    return () => {
+      clearTimeout(tick);
+      if (dialog.open) dialog.close();
+      dialog.remove();
+      triggers.forEach(slot => slot.remove());
+    };
   }
 
   function createSnow() {
@@ -76,8 +173,8 @@
     const enabled = siteEnabled ? events : [];
     const active = enabled.find(event => Date.parse(event.start) <= now && now < Date.parse(event.end));
     if (active !== currentEvent) {
-      decoration?.remove();
-      decoration = active?.decorate?.();
+      decoration?.();
+      decoration = active?.decorate?.(active);
       currentEvent = active;
       for (const {image, original} of illustrations) {
         const replacement = active?.artwork?.[original];
