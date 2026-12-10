@@ -129,7 +129,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  margin: 0 var(--tap-target-min) var(--space-7);
+  margin: 0 var(--space-11) var(--space-7);
   font-size: var(--font-size-title-small);
 }
 
