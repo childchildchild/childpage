@@ -24,7 +24,7 @@ async function auth(action, values) {
   } finally { clearTimeout(timer); }
 }
 async function loadAdmin() {
-  try { await import('./admin.js?v=20261210-theme-switches'); form.removeEventListener('submit', submit); }
+  try { await import('./admin.js?v=20261210-new-year-category'); form.removeEventListener('submit', submit); }
   catch (error) {
     throw new Error('Не удалось загрузить панель. Обновите страницу и повторите вход.', {cause:error});
   }

@@ -6,7 +6,7 @@ if (sectionPath) params.set('category', sectionPath[1]);
 if (agePath) params.set('age', agePath[1] === 'teens' ? '13+' : agePath[1]);
 let category = params.get('category') || 'all';
 if (category === 'comics') category = 'creativity';
-const names = { cartoons: 'Мультики', games: 'Игры', for_all: 'Интересно всем', tales: 'Сказки на ночь', medicine: 'Медицина', creativity: 'Творчество', help_ideas: 'Полезные советы', techno: 'Технологии', space: 'Космос', history_russia: 'История России', music: 'Музыка', logic: 'Логика', animals: 'Животные', more: 'Больше' };
+const names = { cartoons: 'Мультики', games: 'Игры', for_all: 'Интересно всем', tales: 'Сказки на ночь', new_year: 'Новый год', medicine: 'Медицина', creativity: 'Творчество', help_ideas: 'Полезные советы', techno: 'Технологии', space: 'Космос', history_russia: 'История России', music: 'Музыка', logic: 'Логика', animals: 'Животные', more: 'Больше' };
 if (!Object.hasOwn(names, category)) category = 'all';
 const isCategoryPage = category !== 'all' && category !== 'more';
 

@@ -5,7 +5,7 @@ import {join, relative} from 'node:path';
 const origin = 'https://kidspage.ru';
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 export const sections = {
-  cartoons:'Мультики', games:'Игры', for_all:'Интересно всем', tales:'Сказки на ночь', medicine:'Медицина',
+  cartoons:'Мультики', games:'Игры', for_all:'Интересно всем', tales:'Сказки на ночь', new_year:'Новый год', medicine:'Медицина',
   creativity:'Творчество', help_ideas:'Полезные советы', techno:'Технологии', space:'Космос',
   history_russia:'История России', music:'Музыка', logic:'Логика', animals:'Животные',
 };
@@ -39,7 +39,7 @@ export function withImageDescriptions(html) {
 export function withMetadata(html, {title, description, path, image = '/assets/icon-512.png', type = 'website', noindex = false}) {
   const imageUrl = new URL(image, origin + '/').href;
   const canonical = new URL(path, origin).href;
-  html = html.replace(/\b(catalog|article-navigation|script|latest)\.js\?v=[^"'\s]+/g, (_,name) => `${name}.js?v=20261207-fixes3`);
+  html = html.replace(/\b(catalog|article-navigation|script|latest)\.js\?v=[^"'\s]+/g, (_,name) => `${name}.js?v=${name === 'catalog' ? '20261210-new-year-category' : '20261207-fixes3'}`);
   html = html.replace(/<title\b[^>]*>[\s\S]*?<\/title>\s*/gi, '')
     .replace(/<meta\b(?=[^>]*(?:name|property)\s*=\s*["'](?:description|robots|og:[^"']+|twitter:[^"']+)["'])[^>]*>\s*/gi, '')
     .replace(/<link\b(?=[^>]*rel\s*=\s*["'](?:canonical|icon|shortcut icon)["'])[^>]*>\s*/gi, '');

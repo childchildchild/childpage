@@ -10,7 +10,7 @@ const icons = {all:'squares-four',article:'article',story:'circle',video:'play-c
 const selects = new Map();
 let dynamicSelectId=0;
 const categoryImages = {
-  for_all:'for_all', cartoons:'cartoons', games:'games', tales:'storytales',
+  for_all:'for_all', cartoons:'cartoons', games:'games', tales:'storytales', new_year:'new-year-category',
   creativity:'creativity', help_ideas:'help_ideas', techno:'techno', space:'space',
   history_russia:'history_russia', music:'music', animals:'animals', logic:'logic', medicine:'medicine',
 };

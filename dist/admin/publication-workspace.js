@@ -87,7 +87,7 @@ export function initPublicationWorkspace({getContent, openEditor, request, persi
     if(statisticsPage){statisticsPage.refresh();return;}
     const revision=++statisticsRevision;root.setAttribute('aria-busy','true');
     try {
-      const {createStatisticsPage}=await import('./statistics-page.js?v=20261206-report-fill');
+      const {createStatisticsPage}=await import('./statistics-page.js?v=20261210-new-year-category');
       if(revision!==statisticsRevision||currentView!=='analytics')return;
       statisticsPage=createStatisticsPage({request,getContent,openEditor});
       root.replaceChildren(statisticsPage.element);statisticsPage.mount();

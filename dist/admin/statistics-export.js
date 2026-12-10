@@ -1,4 +1,4 @@
-import {buildStatisticsWorkbook} from './statistics-export-data.js?v=20261206-report-fill';
+import {buildStatisticsWorkbook} from './statistics-export-data.js?v=20261210-new-year-category';
 import {createXlsx,xlsxMime} from './statistics-xlsx.js?v=20261206-report-fill';
 
 export async function downloadStatistics(snapshot){

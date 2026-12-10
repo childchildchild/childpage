@@ -19,7 +19,7 @@ const fieldNames = {
 };
 const typeNames={article:'Статья',story:'Сторис',video:'Видео',playlist:'Плейлист',cartoon:'Мультфильм',audio:'Аудио',game:'Игра'};
 const statusNames={draft:'Черновик',published:'На сайте',scheduled:'Запланировано',trashed:'В корзине'};
-const categoryNames={for_all:'Интересно всем',cartoons:'Мультики',games:'Игры',tales:'Сказки на ночь',medicine:'Медицина',creativity:'Творчество',help_ideas:'Полезные советы',techno:'Технологии',space:'Космос',history_russia:'История России',music:'Музыка',logic:'Логика',animals:'Животные',more:'Другое'};
+const categoryNames={for_all:'Интересно всем',cartoons:'Мультики',games:'Игры',tales:'Сказки на ночь',new_year:'Новый год',medicine:'Медицина',creativity:'Творчество',help_ideas:'Полезные советы',techno:'Технологии',space:'Космос',history_russia:'История России',music:'Музыка',logic:'Логика',animals:'Животные',more:'Другое'};
 const cardStatusNames={new:'Новое',interesting:'Интересно',recommended:'Советуем'};
 const cardTypeNames={video:'Видео',cartoon:'Мультик',article:'Статья',tale:'Сказка',game:'Игра',audio:'Слушать'};
 const markNames={bold:'жирный',italic:'курсив',underline:'подчёркнутый',strike:'зачёркнутый'};

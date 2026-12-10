@@ -4,7 +4,7 @@ import {safeCount} from './statistics-utils.js?v=20261204-review2';
 import {column} from './statistics-xlsx.js?v=20261206-report-fill';
 const metricNames={views:'Просмотры',videoStarts:'Запуски видео',storyClicks:'Переходы из сторис'};
 const typeNames={article:'Статья',story:'Сторис',video:'Видео',cartoon:'Мультфильм',playlist:'Плейлист',audio:'Аудио',game:'Игра'};
-const categoryNames={for_all:'Интересно всем',cartoons:'Мультики',games:'Игры',tales:'Сказки на ночь',creativity:'Творчество',help_ideas:'Полезные советы',techno:'Технологии',space:'Космос',history_russia:'История России',music:'Музыка',animals:'Животные',logic:'Логика',medicine:'Медицина'};
+const categoryNames={for_all:'Интересно всем',cartoons:'Мультики',games:'Игры',tales:'Сказки на ночь',new_year:'Новый год',creativity:'Творчество',help_ideas:'Полезные советы',techno:'Технологии',space:'Космос',history_russia:'История России',music:'Музыка',animals:'Животные',logic:'Логика',medicine:'Медицина'};
 const stateNames={published:'Опубликован',draft:'Черновик',scheduled:'Запланирован',trashed:'В корзине'};
 const deviceNames={mobile:'Телефон',tablet:'Планшет',desktop:'Компьютер',other:'Не определено'};
 const systemName=value=>value==='Other'?'Не определено':value==='Yandex'?'Яндекс Браузер':value||'Не определено';

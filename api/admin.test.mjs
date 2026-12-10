@@ -52,7 +52,7 @@ test('admin rejects new games and converting materials to games, but allows exis
 });
 
 test('preserves the newly opened categories when saving materials', async () => {
-  for (const category of ['creativity', 'help_ideas', 'techno', 'space', 'history_russia', 'music', 'logic', 'animals']) {
+  for (const category of ['creativity', 'help_ideas', 'techno', 'space', 'history_russia', 'music', 'logic', 'animals', 'new_year']) {
     const saved = await validate({ version: 1, items: [{ id: 'category-example', type: 'article', status: 'draft', category }] });
     assert.equal(saved.items[0].category, category);
   }

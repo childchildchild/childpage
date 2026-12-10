@@ -2,7 +2,7 @@ const stamp=value=>new Date(`${value}T00:00:00Z`);
 const shift=(value,days)=>{const date=stamp(value);date.setUTCDate(date.getUTCDate()+days);return date.toISOString().slice(0,10);};
 const typeNames={article:'Статьи',story:'Сторис',video:'Видео',cartoon:'Мультфильмы',playlist:'Плейлисты',audio:'Аудио',game:'Игры'};
 const ageNames={'0-3':'0–3 года','4-12':'4–12 лет','13+':'От 13 лет'};
-const categoryNames={for_all:'Интересно всем',cartoons:'Мультики',games:'Игры',tales:'Сказки на ночь',creativity:'Творчество',help_ideas:'Полезные советы',techno:'Технологии',space:'Космос',history_russia:'История России',music:'Музыка',animals:'Животные',logic:'Логика',medicine:'Медицина'};
+const categoryNames={for_all:'Интересно всем',cartoons:'Мультики',games:'Игры',tales:'Сказки на ночь',new_year:'Новый год',creativity:'Творчество',help_ideas:'Полезные советы',techno:'Технологии',space:'Космос',history_russia:'История России',music:'Музыка',animals:'Животные',logic:'Логика',medicine:'Медицина'};
 export const chartStorageKey='childpage-admin-chart-v2';
 const allowed={metric:['views','videoStarts','storyClicks'],period:['7','30','90','all','custom'],group:['day','week','month'],view:['line','area','bar'],scale:['auto','zero'],breakdown:['none','type','category','age']};
 export function cleanChartSettings(saved){

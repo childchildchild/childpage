@@ -1,6 +1,6 @@
 import {mountSelects,syncSelects} from './ui.js?v=20261205-performance1';
 import {initScheduleCalendar,syncScheduleCalendars} from './schedule-calendar.js?v=20261204-date-range1';
-import {chartDetails,comparisonText,readChartSettings,saveChartSettings,cleanChartSettings} from './analytics-chart-details.js?v=20261205-space1';
+import {chartDetails,comparisonText,readChartSettings,saveChartSettings,cleanChartSettings} from './analytics-chart-details.js?v=20261210-new-year-category';
 import {titleButton,makeTable,appendRow,listFooter,pageSize} from './statistics-utils.js?v=20261204-review5';
 
 const key = date => date.toISOString().slice(0,10);

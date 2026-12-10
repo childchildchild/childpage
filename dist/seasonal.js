@@ -8,6 +8,7 @@
         'assets/optimized/age-girl.webp': '/assets/optimized/age-girl-winter.webp?v=2',
         'assets/optimized/age-teens.webp': '/assets/optimized/age-teens-winter.webp?v=2',
       },
+      homeCategory: {category: 'new_year', title: 'Новый год', image: '/assets/optimized/new-year-category.webp'},
       decorate: decorateNewYear,
       countdownYear: 2027,
       start: '2026-12-10T00:00:00+03:00',
@@ -43,11 +44,33 @@
 
   function decorateNewYear(event) {
     const snow = createSnow();
+    const restoreCategory = showNewYearCategory(event.homeCategory);
     const removeCountdown = createCountdown(event.countdownYear);
     return () => {
       snow?.remove();
+      restoreCategory?.();
       removeCountdown?.();
     };
+  }
+
+  function showNewYearCategory(replacement) {
+    const tile = document.querySelector('.first-screen .content-tile[data-category="tales"]');
+    if (!tile) return;
+
+    const image = tile.querySelector('.tile-art img');
+    const label = tile.lastElementChild;
+    const original = {
+      category: tile.dataset.category,
+      title: label.textContent,
+      image: image.getAttribute('src'),
+    };
+    function show(section) {
+      tile.dataset.category = section.category;
+      label.textContent = section.title;
+      image.setAttribute('src', section.image);
+    }
+    show(replacement);
+    return () => show(original);
   }
 
   function createCountdown(year) {
