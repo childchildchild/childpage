@@ -3,7 +3,8 @@
   const events = [
     {
       enabled: true,
-      stylesheet: '/new-year.css',
+      stylesheet: '/new-year.css?v=20261210-snow2',
+      decorate: createSnow,
       start: '2026-12-10T00:00:00+03:00',
       end: '2027-01-15T00:00:00+03:00',
     },
@@ -11,13 +12,50 @@
 
   const style = document.createElement('link');
   style.rel = 'stylesheet';
+  let currentEvent;
+  let decoration;
   let timer;
+
+  function createSnow() {
+    const hero = document.querySelector('.first-screen .hero');
+    if (!hero) return;
+
+    const snow = document.createElement('div');
+    snow.className = 'new-year-snow';
+    snow.setAttribute('aria-hidden', 'true');
+
+    const count = 48;
+    for (let index = 0; index < count; index += 1) {
+      const flake = document.createElement('span');
+      const size = Math.random();
+      const duration = 17 - size * 6 + Math.random() * 4;
+      const progress = (index + Math.random()) / count;
+      flake.style.setProperty('--flake-x', `${Math.random() * 100}%`);
+      flake.style.setProperty('--flake-y', `${progress * 100}%`);
+      flake.style.setProperty('--flake-size', 0.4 + size * 0.85);
+      flake.style.setProperty('--flake-opacity', 0.34 + size * 0.54);
+      flake.style.setProperty('--flake-duration', `${duration}s`);
+      flake.style.setProperty('--flake-delay', `${-progress * duration}s`);
+      flake.style.setProperty('--flake-sway', Math.random() * 2 - 1);
+      flake.style.setProperty('--flake-sway-duration', `${3 + Math.random() * 4}s`);
+      flake.style.setProperty('--flake-sway-delay', `${-Math.random() * 7}s`);
+      snow.append(flake);
+    }
+
+    hero.append(snow);
+    return snow;
+  }
 
   function refresh() {
     clearTimeout(timer);
     const now = Date.now();
     const enabled = events.filter(event => event.enabled);
     const active = enabled.find(event => Date.parse(event.start) <= now && now < Date.parse(event.end));
+    if (active !== currentEvent) {
+      decoration?.remove();
+      decoration = active?.decorate?.();
+      currentEvent = active;
+    }
     if (active) {
       if (style.getAttribute('href') !== active.stylesheet) {
         style.setAttribute('href', active.stylesheet);
