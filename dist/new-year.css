@@ -1,0 +1,42 @@
+/* A repeating strand of coloured lights above the home illustration. */
+.first-screen .hero::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--space-7);
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse var(--space-1) var(--space-2) at 25% var(--space-2), var(--color-accent) 95%, transparent),
+    radial-gradient(ellipse var(--space-1) var(--space-2) at 75% var(--space-3), var(--color-danger) 95%, transparent),
+    radial-gradient(ellipse at top, transparent 65%, var(--color-accent) 70%, transparent 76%) top / var(--control-height-large) var(--space-2) repeat-x;
+  background-size: var(--control-height-large) var(--space-7), var(--control-height-large) var(--space-7), var(--control-height-large) var(--space-2);
+}
+
+.first-screen .hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 15% 34%, var(--color-white) 0 var(--space-1), transparent var(--space-1)),
+    radial-gradient(circle at 83% 72%, var(--color-white) 0 var(--space-1), transparent var(--space-1)),
+    linear-gradient(var(--color-surface-soft), var(--color-surface-lavender));
+  background-size: var(--control-width-return) var(--control-height-return), var(--control-width-reset) var(--control-height-large), cover;
+}
+
+/* The right edge mirrors the space reserved for the back button on the left. */
+:is(.article-header, .catalog-header, .age-landing-header, .cartoon-landing:not(.is-watching) .cartoon-header)::after {
+  content: "\e5aa" / "";
+  position: absolute;
+  inset-inline-end: var(--space-7);
+  align-self: center;
+  font: var(--font-size-title) / 1 "Phosphor-Fill";
+  color: var(--color-accent);
+  pointer-events: none;
+}
+@media print {
+  .first-screen .hero::before, .first-screen .hero::after,
+  :is(.article-header, .catalog-header, .age-landing-header, .cartoon-header)::after {
+    display: none;
+  }
+}
