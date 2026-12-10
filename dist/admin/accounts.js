@@ -11,6 +11,41 @@ function status(form){const note=el('p','account-message');note.setAttribute('ro
 function actionForm(form,note,handler){let busy=false;form.addEventListener('submit',async event=>{event.preventDefault();if(busy||savingAccount||!form.reportValidity())return;busy=savingAccount=true;const values=new FormData(form);const controls=[...form.querySelectorAll('button,input'),document.querySelector('#logout')].filter(Boolean).map(control=>[control,control.disabled]);controls.forEach(([control])=>control.disabled=true);note.hidden=false;note.classList.remove('danger-text');note.textContent='Сохраняю…';form.setAttribute('aria-busy','true');try{await handler(values);}catch(error){note.classList.add('danger-text');note.textContent=error.message;}finally{busy=savingAccount=false;controls.forEach(([control,disabled])=>control.disabled=disabled);form.removeAttribute('aria-busy');}});}
 export function initAccounts({request,getAccount,notice}){
   const root=document.querySelector('#accounts-view');let mode='',generation=0;
+  function seasonalSettings(){
+    const form=el('form','form-card account-form');
+    form.append(el('h2','','Сезонное оформление'),
+      el('p','muted','Оформление показывается в даты праздников. Новогодняя тема действует до 15 января, 00:00 по Москве.'));
+    const note=status(form);
+    const submit=el('button','primary action-button','Загружаю…');
+    submit.type='submit';
+    submit.disabled=true;
+    form.append(submit);
+    let enabled;
+    function showSetting(result){
+      enabled=result.enabled;
+      submit.textContent=enabled?'Выключить оформление':'Включить оформление';
+      note.hidden=false;
+      note.classList.remove('danger-text');
+      note.textContent=enabled?'Сезонное оформление включено.':'Сезонное оформление выключено.';
+    }
+    async function load(){
+      const result=await request('seasonal-settings');
+      showSetting(result);
+      submit.disabled=false;
+    }
+    actionForm(form,note,async()=>{
+      if(enabled===undefined) await load();
+      else showSetting(await request('seasonal-settings',{enabled:!enabled}));
+    });
+    load().catch(error=>{
+      note.hidden=false;
+      note.classList.add('danger-text');
+      note.textContent=error.message;
+      submit.textContent='Повторить загрузку';
+      submit.disabled=false;
+    });
+    return form;
+  }
   function profile(){
     const account=getAccount(),form=el('form','form-card account-form');form.append(el('h2','','Мой профиль'));field(form,'Имя','name',{value:account.name,maxLength:80,autocomplete:'name'});const login=el('p','muted',`Логин: ${account.login}`);form.append(login);avatarPicker(form,account.avatar);const note=status(form),submit=el('button','primary action-button','Сохранить профиль');submit.type='submit';form.append(submit);actionForm(form,note,async values=>{await request('profile',{name:values.get('name'),avatar:values.get('avatar')});note.textContent='Профиль сохранён.';});
     const password=el('form','form-card account-form');password.append(el('h2','','Сменить пароль'));field(password,'Текущий пароль','currentPassword',{type:'password',maxLength:128,autocomplete:'current-password'});field(password,'Новый пароль','newPassword',{type:'password',minLength:10,maxLength:128,autocomplete:'new-password'});field(password,'Повторите новый пароль','repeatPassword',{type:'password',minLength:10,maxLength:128,autocomplete:'new-password'});password.append(el('p','muted','От 10 до 128 символов. После смены пароля остальные сеансы будут завершены.'));const passwordNote=status(password),save=el('button','primary action-button','Сменить пароль');save.type='submit';password.append(save);actionForm(password,passwordNote,async values=>{if(values.get('newPassword')!==values.get('repeatPassword'))throw new Error('Новые пароли не совпадают.');await request('password',{currentPassword:values.get('currentPassword'),newPassword:values.get('newPassword')});password.reset();passwordNote.textContent='Пароль изменён.';});root.replaceChildren(form,password);
@@ -21,6 +56,7 @@ export function initAccounts({request,getAccount,notice}){
       if(!canDownload)note.textContent='Для скачивания нужно право «Управлять пользователями». Обратитесь к администратору.';
       const download=button('Скачать резервную копию',()=>downloadBackup(download,note),'secondary action-button');download.disabled=!canDownload;download.setAttribute('aria-describedby',note.id);card.append(download,note);root.prepend(card);
     }
+    if(account.owner)root.prepend(seasonalSettings());
   }
   async function users(){
     const ticket=++generation;root.replaceChildren(el('p','','Загружаю пользователей…'));

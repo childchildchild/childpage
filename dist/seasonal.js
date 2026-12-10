@@ -1,8 +1,6 @@
 (() => {
-  // Для досрочного отключения установите enabled: false.
   const events = [
     {
-      enabled: true,
       stylesheet: '/new-year.css?v=20261210-snow2',
       planet: '/assets/optimized/christmas-earth.webp',
       decorate: createSnow,
@@ -18,6 +16,22 @@
   let currentEvent;
   let decoration;
   let timer;
+  let siteEnabled = false;
+  let loading = false;
+
+  async function loadSettings() {
+    if (loading) return;
+    loading = true;
+    try {
+      const response = await fetch('/api/admin?action=seasonal-status', {credentials: 'omit', cache: 'no-store'});
+      if (response.ok) siteEnabled = (await response.json()).enabled === true;
+    } catch {
+      // Preserve the last successful setting if the connection drops.
+    } finally {
+      loading = false;
+      refresh();
+    }
+  }
 
   function createSnow() {
     const hero = document.querySelector('.first-screen .hero');
@@ -52,7 +66,7 @@
   function refresh() {
     clearTimeout(timer);
     const now = Date.now();
-    const enabled = events.filter(event => event.enabled);
+    const enabled = siteEnabled ? events : [];
     const active = enabled.find(event => Date.parse(event.start) <= now && now < Date.parse(event.end));
     if (active !== currentEvent) {
       decoration?.remove();
@@ -84,9 +98,11 @@
     if (Number.isFinite(next)) timer = setTimeout(refresh, Math.min(next - now, 2147483647));
   }
 
-  refresh();
-  window.addEventListener('pageshow', refresh);
+  loadSettings();
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) loadSettings();
+  });
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) refresh();
+    if (!document.hidden) loadSettings();
   });
 })();

@@ -24,7 +24,7 @@ async function auth(action, values) {
   } finally { clearTimeout(timer); }
 }
 async function loadAdmin() {
-  try { await import('./admin.js?v=20261206-webm1'); form.removeEventListener('submit', submit); }
+  try { await import('./admin.js?v=20261210-seasonal'); form.removeEventListener('submit', submit); }
   catch (error) {
     throw new Error('Не удалось загрузить панель. Обновите страницу и повторите вход.', {cause:error});
   }

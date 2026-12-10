@@ -23,6 +23,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = resolve(process.env.KIDSPAGE_DATA_DIR || join(root, 'site-data'));
 const contentFile = resolve(process.env.CONTENT_FILE || join(dataDir, 'content.json'));
 const historyFile = join(dirname(contentFile), 'revisions.json');
+const seasonalFile = join(dirname(contentFile), 'seasonal.json');
 const activityFile = join(dirname(contentFile), 'activity.jsonl');
 const users=createUserStore(join(dirname(contentFile),'users.json'));
 const uploadDir = join(dataDir, 'assets', 'uploads');
@@ -123,6 +124,14 @@ async function atomicWrite(path, bytes) {
   try { await writeFile(temp, bytes, {flag:'wx',mode:0o600}); await rename(temp, path); }
   catch (error) { await unlink(temp).catch(() => {}); throw error; }
 }
+async function seasonalEnabled() {
+  try {
+    return JSON.parse(await readFile(seasonalFile, 'utf8')).enabled === true;
+  } catch (error) {
+    if (error.code === 'ENOENT') return true;
+    throw error;
+  }
+}
 async function build() {
   await execFileAsync(process.execPath, [join(root, 'build.mjs')], {
     cwd:root, env:{...process.env, CONTENT_FILE:contentFile}, timeout:120_000,
@@ -192,6 +201,9 @@ async function handler(req, res) {
   const action = url.searchParams.get('action');
   const session = sessionFrom(req);
   try {
+    if (action === 'seasonal-status' && req.method === 'GET') {
+      return json(res, 200, {enabled: await seasonalEnabled()});
+    }
     if (action === 'capabilities' && req.method === 'GET') return json(res, 200, {localVideoUpload:true});
     if (action === 'interaction-results' && req.method === 'GET') {
       const {content} = await locked(currentContent);
@@ -235,6 +247,14 @@ async function handler(req, res) {
     if (!session) return json(res, 401, {error:'Войдите в админку.'});
     const account=await users.account(session);
     const requirePermission=key=>{if(!allowed(account,key))throw Object.assign(new Error('У вас нет доступа к этому действию.'),{status:403});};
+    if (action === 'seasonal-settings') {
+      if (!account.owner) return json(res, 403, {error:'Настройка доступна только владельцу сайта.'});
+      if (req.method === 'GET') return json(res, 200, {enabled: await seasonalEnabled()});
+      const {enabled} = (await jsonBody(req, 1024)) ?? {};
+      if (typeof enabled !== 'boolean') return json(res, 400, {error:'Укажите, включено ли сезонное оформление.'});
+      await locked(() => atomicWrite(seasonalFile, JSON.stringify({enabled})));
+      return json(res, 200, {enabled});
+    }
     if(action==='users'&&req.method==='GET')return json(res,200,{users:await users.list(session)});
     if(action==='user-save'&&req.method==='POST'){const user=await users.update(session,await jsonBody(req,16000));return json(res,200,{account:publicAccount(user)},user.id===account.id?accountCookie(user):undefined);}
     if(action==='profile'&&req.method==='POST')return json(res,200,{account:await users.profile(session,await jsonBody(req,2048))});
