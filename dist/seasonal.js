@@ -4,7 +4,7 @@
       stylesheet: '/new-year.css?v=20261210-countdown',
       artwork: {
         'assets/optimized/planet.webp': '/assets/optimized/christmas-earth.webp',
-        'assets/optimized/age-baby.webp': '/assets/optimized/age-baby-winter.webp?v=2',
+        'assets/optimized/age-baby.webp': '/assets/optimized/age-baby-winter.webp?v=3',
         'assets/optimized/age-girl.webp': '/assets/optimized/age-girl-winter.webp?v=2',
         'assets/optimized/age-teens.webp': '/assets/optimized/age-teens-winter.webp?v=2',
       },
