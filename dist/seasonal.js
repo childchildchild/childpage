@@ -2,7 +2,12 @@
   const events = [
     {
       stylesheet: '/new-year.css?v=20261210-snow2',
-      planet: '/assets/optimized/christmas-earth.webp',
+      artwork: {
+        'assets/optimized/planet.webp': '/assets/optimized/christmas-earth.webp',
+        'assets/optimized/age-baby.webp': '/assets/optimized/age-baby-winter.webp',
+        'assets/optimized/age-girl.webp': '/assets/optimized/age-girl-winter.webp',
+        'assets/optimized/age-teens.webp': '/assets/optimized/age-teens-winter.webp',
+      },
       decorate: createSnow,
       start: '2026-12-10T00:00:00+03:00',
       end: '2027-01-15T00:00:00+03:00',
@@ -11,8 +16,10 @@
 
   const style = document.createElement('link');
   style.rel = 'stylesheet';
-  const planet = document.querySelector('.first-screen .hero .planet');
-  const regularPlanet = planet?.getAttribute('src');
+  const illustrations = Array.from(
+    document.querySelectorAll('.first-screen .hero .planet, .age-card .age-art img'),
+    image => ({image, original: image.getAttribute('src')}),
+  );
   let currentEvent;
   let decoration;
   let timer;
@@ -72,16 +79,19 @@
       decoration?.remove();
       decoration = active?.decorate?.();
       currentEvent = active;
-      if (planet && active?.planet) {
+      for (const {image, original} of illustrations) {
+        const replacement = active?.artwork?.[original];
+        if (!replacement) {
+          if (image.getAttribute('src') !== original) image.setAttribute('src', original);
+          continue;
+        }
         const artwork = new Image();
-        artwork.fetchPriority = 'high';
-        artwork.src = active.planet;
+        artwork.fetchPriority = image.fetchPriority === 'high' ? 'high' : 'low';
+        artwork.src = replacement;
         // Keep the existing artwork visible until the replacement has decoded.
         artwork.decode().then(() => {
-          if (currentEvent === active) planet.src = artwork.src;
+          if (currentEvent === active) image.src = artwork.src;
         }, () => {});
-      } else if (planet && planet.getAttribute('src') !== regularPlanet) {
-        planet.setAttribute('src', regularPlanet);
       }
     }
     if (active) {
