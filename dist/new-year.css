@@ -181,9 +181,25 @@
   from { transform: translateY(100%); }
 }
 
+@keyframes new-year-sheet-out {
+  to { transform: translateY(100%); }
+}
+
+@keyframes new-year-backdrop-out {
+  to { opacity: 0; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-reduce-motion="true"]) .new-year-countdown[open] {
+  html:not([data-reduce-motion="true"]) .new-year-countdown[open]:not(.is-closing) {
     animation: new-year-sheet-in .24s ease-out;
+  }
+
+  html:not([data-reduce-motion="true"]) .new-year-countdown.is-closing {
+    animation: new-year-sheet-out .24s ease-in both;
+  }
+
+  html:not([data-reduce-motion="true"]) .new-year-countdown.is-closing::backdrop {
+    animation: new-year-backdrop-out .24s ease-in both;
   }
 }
 

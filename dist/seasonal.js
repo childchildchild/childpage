@@ -147,8 +147,25 @@
     dialog.addEventListener('close', () => {
       if (!dialog.open) clearTimeout(tick);
     });
+    async function closeCountdown() {
+      if (!dialog.open || dialog.classList.contains('is-closing')) return;
+      dialog.classList.add('is-closing');
+      const animation = dialog.getAnimations().find(item => item.animationName === 'new-year-sheet-out');
+      if (animation) await animation.finished.catch(() => {});
+      if (dialog.open) dialog.close();
+      dialog.classList.remove('is-closing');
+    }
+
+    dialog.querySelector('form').addEventListener('submit', event => {
+      event.preventDefault();
+      closeCountdown();
+    });
+    dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      closeCountdown();
+    });
     dialog.addEventListener('click', event => {
-      if (event.target === dialog) dialog.close();
+      if (event.target === dialog) closeCountdown();
     });
 
     return () => {
