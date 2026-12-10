@@ -284,9 +284,7 @@ sharedSearchForm.addEventListener('submit', event => {
 const menuSheet = document.querySelector('#menu-sheet');
 let menuTrigger;
 let menuClosing = false;
-let menuTouchStart;
 let menuAnimation = null;
-let menuBackdropAnimation = null;
 
 function closeMenu(afterClose) {
   if (!menuSheet.open || menuClosing) return;
@@ -294,10 +292,6 @@ function closeMenu(afterClose) {
   menuSheet.classList.remove('is-open');
   menuSheet.classList.add('is-closing');
   menuAnimation?.cancel();
-  const desktop = matchMedia('(min-width:600px)').matches;
-  const closingFrames = desktop
-    ? [{ opacity: 1, transform: 'translateY(0) scale(1)' }, { opacity: 0, transform: 'translateY(16px) scale(.985)' }]
-    : [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(100%)' }];
   const finishClose = () => {
     menuSheet.close();
     menuClosing = false;
@@ -305,16 +299,9 @@ function closeMenu(afterClose) {
     if (afterClose) afterClose();
     else if (catalogReturnUrl) location.assign(catalogReturnUrl);
   };
-  if (prefersLessMotion()) {
-    finishClose();
-    return;
-  }
-  menuAnimation = menuSheet.animate(closingFrames, {
-    duration: 280,
-    easing: 'cubic-bezier(.22,.61,.36,1)',
-    fill: 'forwards',
-  });
-  menuAnimation.finished.then(finishClose).catch(() => {});
+  menuAnimation = window.childpageSheet?.animate(menuSheet, true);
+  if (menuAnimation) menuAnimation.finished.then(finishClose).catch(() => {});
+  else finishClose();
 }
 
 function openMenu(trigger) {
@@ -324,16 +311,7 @@ function openMenu(trigger) {
   menuSheet.showModal();
   menuAnimation?.cancel();
   menuSheet.classList.add('is-open');
-  if (prefersLessMotion()) return;
-  const desktop = matchMedia('(min-width:600px)').matches;
-  const openingFrames = desktop
-    ? [{ opacity: 0, transform: 'translateY(16px) scale(.985)' }, { opacity: 1, transform: 'translateY(0) scale(1)' }]
-    : [{ opacity: 0, transform: 'translateY(100%)' }, { opacity: 1, transform: 'translateY(0)' }];
-  menuAnimation = menuSheet.animate(openingFrames, {
-    duration: 280,
-    easing: 'cubic-bezier(.22,.61,.36,1)',
-    fill: 'both',
-  });
+  menuAnimation = window.childpageSheet?.animate(menuSheet);
 }
 
 document.querySelectorAll('button[aria-label="Открыть меню"]').forEach(button => {
@@ -380,14 +358,7 @@ document.querySelectorAll('[data-category]').forEach(button => {
 document.querySelectorAll('[data-open-menu]').forEach(button => {
   button.addEventListener('click', () => openMenu(button));
 });
-const menuHeader = document.querySelector('.menu-header');
-menuHeader.addEventListener('touchstart', event => {
-  menuTouchStart = event.touches[0].clientY;
-}, { passive: true });
-menuHeader.addEventListener('touchend', event => {
-  if (menuTouchStart !== undefined && event.changedTouches[0].clientY - menuTouchStart > 60) closeMenu();
-  menuTouchStart = undefined;
-}, { passive: true });
+window.childpageSheet?.swipeToClose(menuSheet.querySelector('.menu-header'), closeMenu);
 const panelParams = new URLSearchParams(location.search);
 const requestedPanel = panelParams.get('open');
 if (requestedPanel === 'menu' || requestedPanel === 'search') {

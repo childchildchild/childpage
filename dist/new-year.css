@@ -101,7 +101,7 @@
   position: fixed;
   inset: auto 0 0;
   box-sizing: border-box;
-  width: min(100%, var(--control-width-reset));
+  width: min(100%, var(--content-width-sheet));
   max-width: none;
   max-height: 100dvh;
   margin: 0 auto;
@@ -116,12 +116,29 @@
 }
 
 .new-year-countdown::backdrop {
-  background: color-mix(in srgb, var(--color-black) 35%, transparent);
+  background: color-mix(in srgb, var(--color-black) 22%, transparent);
 }
 
 .new-year-countdown-body {
   position: relative;
   padding: var(--space-12) var(--space-7) max(var(--space-11), env(safe-area-inset-bottom));
+}
+
+body:has(.new-year-countdown[open]) {
+  overflow: hidden;
+}
+
+.new-year-countdown-header {
+  touch-action: pan-x;
+}
+
+@media (min-width: 600px) {
+  .new-year-countdown {
+    inset: 0;
+    width: min(100% - var(--space-12), var(--control-width-wide));
+    margin: auto;
+    border-radius: var(--radius-dialog);
+  }
 }
 
 .new-year-countdown h2 {
@@ -177,29 +194,16 @@
   font-size: var(--font-size-small);
 }
 
-@keyframes new-year-sheet-in {
-  from { transform: translateY(100%); }
-}
-
-@keyframes new-year-sheet-out {
-  to { transform: translateY(100%); }
-}
-
-@keyframes new-year-backdrop-out {
-  to { opacity: 0; }
+@keyframes new-year-backdrop-in {
+  from { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-reduce-motion="true"]) .new-year-countdown[open]:not(.is-closing) {
-    animation: new-year-sheet-in .24s ease-out;
+  html:not([data-reduce-motion="true"]) .new-year-countdown[open]::backdrop {
+    animation: new-year-backdrop-in .28s ease-out both;
   }
-
-  html:not([data-reduce-motion="true"]) .new-year-countdown.is-closing {
-    animation: new-year-sheet-out .24s ease-in both;
-  }
-
   html:not([data-reduce-motion="true"]) .new-year-countdown.is-closing::backdrop {
-    animation: new-year-backdrop-out .24s ease-in both;
+    animation-direction: reverse;
   }
 }
 

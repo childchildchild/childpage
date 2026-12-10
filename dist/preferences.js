@@ -1,4 +1,14 @@
 (() => {
+  const root = document.documentElement;
+  const touchScreen = matchMedia('(hover: none) and (pointer: coarse)');
+  root.toggleAttribute('data-touch-input', touchScreen.matches);
+  document.addEventListener('pointerdown', event => {
+    root.toggleAttribute('data-touch-input', event.pointerType === 'touch');
+  }, {capture:true, passive:true});
+  document.addEventListener('keydown', event => {
+    if (!event.metaKey && !event.altKey && !event.ctrlKey) root.removeAttribute('data-touch-input');
+  }, true);
+
   const key = 'childpage-preferences';
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch {}
@@ -11,7 +21,6 @@
   const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const reduced = () => state.reduceMotion === null ? systemMotion.matches : state.reduceMotion;
   function apply() {
-    const root = document.documentElement;
     root.dataset.readingSize = state.textSize;
     root.dataset.reduceMotion = String(reduced());
     root.dataset.sound = String(state.sound);

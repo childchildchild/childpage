@@ -1,4 +1,4 @@
-const CACHE_NAME = 'childpage-shell-20261208-planet1';
+const CACHE_NAME = 'childpage-shell-20261210-sheet';
 const SHELL = [
   './',
   'catalog',
@@ -57,6 +57,7 @@ const SHELL = [
   'menu-pages.css',
   'menu-pages.js',
   'script.js',
+  'sheet-dialog.js',
   'latest.js',
   'card-badges.js',
   'card-badges.css',
@@ -110,7 +111,7 @@ const shellPaths = new Set(SHELL.map(path => new URL(path, self.registration.sco
 const PRECACHE = SHELL.filter(path => [
   './', 'catalog', 'page-loader.js', 'page-loader.css', 'styles.css', 'tokens.css',
   'action-buttons.css', 'preferences.js', 'preferences.css', 'article-navigation.js',
-  'script.js', 'latest.js', 'content-data.js', 'card-badges.js', 'card-badges.css',
+  'script.js', 'sheet-dialog.js', 'latest.js', 'content-data.js', 'card-badges.js', 'card-badges.css',
   'catalog.js', 'catalog.css', 'menu-pages.js', 'menu-pages.css', 'stories.js', 'stories.css',
   'assets/optimized/planet.webp', 'assets/arco.ttf', 'assets/Roboto.ttf',
   'assets/phosphor/bold/style.css', 'assets/phosphor/bold/Phosphor-Bold.woff2',

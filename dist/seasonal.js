@@ -1,7 +1,7 @@
 (() => {
   const events = [
     {
-      stylesheet: '/new-year.css?v=20261210-countdown',
+      stylesheet: '/new-year.css?v=20261210-sheet',
       artwork: {
         'assets/optimized/planet.webp': '/assets/optimized/christmas-earth.webp',
         'assets/optimized/age-baby.webp': '/assets/optimized/age-baby-winter.webp?v=3',
@@ -85,16 +85,18 @@
     dialog.setAttribute('aria-labelledby', 'new-year-countdown-title');
     dialog.innerHTML = `
       <div class="new-year-countdown-body">
-        <h2 id="new-year-countdown-title">
-          <span class="new-year-title-emoji" aria-hidden="true">🎄</span>
-          <span data-countdown-title>До Нового года</span>
-          <span class="new-year-title-emoji" aria-hidden="true">❄️</span>
-        </h2>
-        <form method="dialog">
-          <button type="submit" class="new-year-close" aria-label="Закрыть" autofocus>
-            <i class="ph-bold ph-x" aria-hidden="true"></i>
-          </button>
-        </form>
+        <header class="new-year-countdown-header">
+          <h2 id="new-year-countdown-title">
+            <span class="new-year-title-emoji" aria-hidden="true">🎄</span>
+            <span data-countdown-title>До Нового года</span>
+            <span class="new-year-title-emoji" aria-hidden="true">❄️</span>
+          </h2>
+          <form method="dialog">
+            <button type="submit" class="new-year-close" aria-label="Закрыть" autofocus>
+              <i class="ph-bold ph-x" aria-hidden="true"></i>
+            </button>
+          </form>
+        </header>
         <div class="new-year-countdown-clock" role="timer">
           <span><strong></strong><small>Дни</small></span>
           <span><strong></strong><small>Часы</small></span>
@@ -122,6 +124,7 @@
     ];
     let unusedPhrases = [...phrases];
     let tick;
+    let animation;
 
     function updateClock() {
       const remaining = Math.max(0, new Date(year, 0, 1).getTime() - Date.now());
@@ -162,23 +165,29 @@
           message.textContent = phrase;
         }
         dialog.showModal();
+        animation = window.childpageSheet?.animate(dialog);
       });
       slot.append(button);
       header.append(slot);
       return slot;
     });
     dialog.addEventListener('close', () => {
-      if (!dialog.open) clearTimeout(tick);
+      if (!dialog.open) {
+        clearTimeout(tick);
+        animation?.cancel();
+      }
     });
     async function closeCountdown() {
       if (!dialog.open || dialog.classList.contains('is-closing')) return;
       dialog.classList.add('is-closing');
-      const animation = dialog.getAnimations().find(item => item.animationName === 'new-year-sheet-out');
+      animation?.cancel();
+      animation = window.childpageSheet?.animate(dialog, true);
       if (animation) await animation.finished.catch(() => {});
       if (dialog.open) dialog.close();
       dialog.classList.remove('is-closing');
     }
 
+    window.childpageSheet?.swipeToClose(dialog.querySelector('.new-year-countdown-header'), closeCountdown);
     dialog.querySelector('form').addEventListener('submit', event => {
       event.preventDefault();
       closeCountdown();
@@ -193,6 +202,7 @@
 
     return () => {
       clearTimeout(tick);
+      animation?.cancel();
       if (dialog.open) dialog.close();
       dialog.remove();
       triggers.forEach(slot => slot.remove());

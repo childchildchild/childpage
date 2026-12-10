@@ -3,7 +3,7 @@ const version = '20261207-opening1';
 export function withPageLoader(html, prefix = '') {
   if (/<meta\b[^>]*http-equiv=["']refresh["']/i.test(html)) return html;
   const clean = html
-    .replace(/tokens\.css\?v=[^"'\s]+/g,'tokens.css?v=20261207-fixes3')
+    .replace(/tokens\.css\?v=[^"'\s]+/g,'tokens.css?v=20261210-sheet')
     .replace(/<!-- page-loader:head -->[\s\S]*?<!-- \/page-loader:head -->\s*/g, '')
     .replace(/<!-- page-loader:body -->[\s\S]*?<!-- \/page-loader:body -->\s*/g, '')
     .replace(/<script\b(?=[^>]*src=["'][^"']*(?:preferences|article-navigation)\.js(?:\?[^"']*)?["'])[^>]*>/gi, tag => /\bdefer\b/.test(tag) ? tag : tag.replace(/>$/, ' defer>'));
