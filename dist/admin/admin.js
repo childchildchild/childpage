@@ -11,7 +11,7 @@ import {lazyWorkspace} from './lazy-workspace.js?v=20261205-performance1';
 import {summarizeInteractions, interactionStatsCard} from './interaction-stats.js?v=20261203-interactions2';
 import {findReferences} from './material-references.js';
 import {allowed,canEdit} from './access.js?v=20261205-users1';
-import {initAccounts,avatarIcon} from './accounts.js?v=20261210-seasonal';
+import {initAccounts,avatarIcon} from './accounts.js?v=20261210-theme-switches';
 
 const apiUrl = '/api/admin';
 const $ = selector => document.querySelector(selector);

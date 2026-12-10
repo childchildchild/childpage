@@ -12,39 +12,65 @@ function actionForm(form,note,handler){let busy=false;form.addEventListener('sub
 export function initAccounts({request,getAccount,notice}){
   const root=document.querySelector('#accounts-view');let mode='',generation=0;
   function seasonalSettings(){
-    const form=el('form','form-card account-form');
-    form.append(el('h2','','Сезонное оформление'),
-      el('p','muted','Оформление показывается в даты праздников. Новогодняя тема действует до 15 января, 00:00 по Москве.'));
-    const note=status(form);
-    const submit=el('button','primary action-button','Загружаю…');
-    submit.type='submit';
-    submit.disabled=true;
-    form.append(submit);
+    const card=el('section','form-card account-form');
+    card.append(el('h2','','Оформление сайта'));
+    const controls=el('div','account-theme-options');
+    const choices=[
+      [true,'Новый год','Снег, гирлянда и зимние картинки до 15 января, 00:00 по Москве.'],
+      [false,'Основное оформление','Обычный вид сайта.'],
+    ];
     let enabled;
-    function showSetting(result){
-      enabled=result.enabled;
-      submit.textContent=enabled?'Выключить оформление':'Включить оформление';
+    let busy=false;
+    const switches=choices.map(([value,title,description])=>{
+      const row=button('',()=>update(enabled===value ? !value : value),'account-theme-row');
+      row.setAttribute('role','switch');
+      row.setAttribute('aria-label',title);
+      row.setAttribute('aria-checked','false');
+      row.setAttribute('aria-disabled','true');
+      const copy=el('span','account-copy');
+      copy.append(el('strong','',title),el('small','muted',description));
+      const track=el('span','setting-switch');
+      track.setAttribute('aria-hidden','true');
+      track.append(el('span','setting-switch-thumb'));
+      row.append(copy,track);
+      controls.append(row);
+      return row;
+    });
+    card.append(controls);
+    const note=status(card);
+    const retry=button('Повторить загрузку',()=>update(),'secondary action-button');
+    retry.hidden=true;
+    card.append(retry);
+
+    async function update(next){
+      if(busy || (next!==undefined && enabled===undefined))return;
+      busy=true;
+      retry.hidden=true;
+      card.setAttribute('aria-busy','true');
+      for(const row of switches)row.setAttribute('aria-disabled','true');
       note.hidden=false;
       note.classList.remove('danger-text');
-      note.textContent=enabled?'Сезонное оформление включено.':'Сезонное оформление выключено.';
+      note.textContent=next===undefined?'Загружаю…':'Сохраняю…';
+      try{
+        const result=next===undefined
+          ? await request('seasonal-settings')
+          : await request('seasonal-settings',{enabled:next});
+        enabled=result.enabled;
+        switches.forEach((row,index)=>row.setAttribute('aria-checked',String(choices[index][0]===enabled)));
+        note.hidden=next===undefined;
+        note.textContent=next===undefined?'':'Оформление сохранено.';
+      }catch(error){
+        note.classList.add('danger-text');
+        note.textContent=error.message;
+        retry.hidden=enabled!==undefined;
+      }finally{
+        busy=false;
+        card.removeAttribute('aria-busy');
+        if(enabled!==undefined) for(const row of switches)row.setAttribute('aria-disabled','false');
+      }
     }
-    async function load(){
-      const result=await request('seasonal-settings');
-      showSetting(result);
-      submit.disabled=false;
-    }
-    actionForm(form,note,async()=>{
-      if(enabled===undefined) await load();
-      else showSetting(await request('seasonal-settings',{enabled:!enabled}));
-    });
-    load().catch(error=>{
-      note.hidden=false;
-      note.classList.add('danger-text');
-      note.textContent=error.message;
-      submit.textContent='Повторить загрузку';
-      submit.disabled=false;
-    });
-    return form;
+    update();
+    return card;
   }
   function profile(){
     const account=getAccount(),form=el('form','form-card account-form');form.append(el('h2','','Мой профиль'));field(form,'Имя','name',{value:account.name,maxLength:80,autocomplete:'name'});const login=el('p','muted',`Логин: ${account.login}`);form.append(login);avatarPicker(form,account.avatar);const note=status(form),submit=el('button','primary action-button','Сохранить профиль');submit.type='submit';form.append(submit);actionForm(form,note,async values=>{await request('profile',{name:values.get('name'),avatar:values.get('avatar')});note.textContent='Профиль сохранён.';});

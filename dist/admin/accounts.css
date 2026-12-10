@@ -38,3 +38,41 @@
 .account-message { color:var(--color-text-muted); }
 .account-message.danger-text { color:var(--color-danger); }
 .account-readonly { padding:var(--space-5) var(--space-7); border-radius:var(--radius-control); background:var(--color-surface); color:var(--color-text-muted); }
+
+.account-theme-options { display:grid; gap:var(--space-3); }
+.account-theme-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:var(--space-5);
+  width:100%;
+  min-height:var(--tap-target-min);
+  padding:var(--space-3) var(--space-5);
+  border:0;
+  border-radius:var(--radius-control);
+  background:var(--color-surface-soft);
+  color:var(--color-text);
+  font:inherit;
+  text-align:left;
+  cursor:pointer;
+}
+.account-theme-row[aria-disabled=true] { cursor:wait; }
+.account-theme-row .setting-switch {
+  display:flex;
+  align-items:center;
+  flex:none;
+  width:var(--control-height-standard);
+  height:var(--space-11);
+  padding:var(--space-1);
+  border-radius:var(--radius-pill);
+  background:var(--color-surface-control);
+}
+.account-theme-row .setting-switch-thumb {
+  width:var(--space-10);
+  height:var(--space-10);
+  border-radius:var(--radius-circle);
+  background:var(--color-white);
+  box-shadow:var(--shadow-control);
+}
+.account-theme-row[aria-checked=true] .setting-switch { background:var(--color-accent); }
+.account-theme-row[aria-checked=true] .setting-switch-thumb { margin-inline-start:auto; }
