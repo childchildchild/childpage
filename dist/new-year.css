@@ -24,6 +24,26 @@
   background-size: var(--control-width-return) var(--control-height-return), var(--control-width-reset) var(--control-height-large), cover;
 }
 
+@keyframes new-year-snowfall {
+  to {
+    background-position: 0 var(--control-height-return), 0 var(--control-height-large), 0 0;
+  }
+}
+
+@keyframes new-year-lights {
+  from { opacity: .58; }
+  to { opacity: 1; }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="true"]) .first-screen .hero::before {
+    animation: new-year-snowfall 4s linear infinite;
+  }
+  html:not([data-reduce-motion="true"]) .first-screen .hero::after {
+    animation: new-year-lights 1.8s ease-in-out infinite alternate;
+  }
+}
+
 /* The right edge mirrors the space reserved for the back button on the left. */
 :is(.article-header, .catalog-header, .age-landing-header, .cartoon-landing:not(.is-watching) .cartoon-header)::after {
   content: "\e5aa" / "";
