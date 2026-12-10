@@ -9,7 +9,7 @@
         'assets/optimized/age-teens.webp': '/assets/optimized/age-teens-winter.webp?v=2',
       },
       decorate: decorateNewYear,
-      countdown: '2027-01-01T00:00:00+03:00',
+      countdownYear: 2027,
       start: '2026-12-10T00:00:00+03:00',
       end: '2027-01-15T00:00:00+03:00',
     },
@@ -43,14 +43,14 @@
 
   function decorateNewYear(event) {
     const snow = createSnow();
-    const removeCountdown = createCountdown(Date.parse(event.countdown));
+    const removeCountdown = createCountdown(event.countdownYear);
     return () => {
       snow?.remove();
       removeCountdown?.();
     };
   }
 
-  function createCountdown(target) {
+  function createCountdown(year) {
     const headers = document.querySelectorAll(
       '.article-header, .catalog-header, .age-landing-header, .cartoon-landing:not(.is-watching) .cartoon-header',
     );
@@ -78,21 +78,18 @@
           <span><strong></strong><small>Минуты</small></span>
           <span><strong></strong><small>Секунды</small></span>
         </div>
-        <p>По московскому времени</p>
       </div>`;
     document.body.append(dialog);
 
     const clock = dialog.querySelector('[role="timer"]');
     const digits = clock.querySelectorAll('strong');
     const title = dialog.querySelector('[data-countdown-title]');
-    const timezone = dialog.querySelector('p');
     const units = [86400, 3600, 60, 1];
     let tick;
 
     function updateClock() {
-      const remaining = Math.max(0, target - Date.now());
+      const remaining = Math.max(0, new Date(year, 0, 1).getTime() - Date.now());
       clock.hidden = remaining === 0;
-      timezone.hidden = remaining === 0;
       if (!remaining) {
         title.textContent = 'С Новым годом!';
         return;

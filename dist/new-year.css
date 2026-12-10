@@ -166,13 +166,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-.new-year-countdown-clock small, .new-year-countdown p {
+.new-year-countdown-clock small {
   color: var(--color-text-muted);
   font-size: var(--font-size-caption);
-}
-
-.new-year-countdown p {
-  margin: var(--space-5) 0 0;
 }
 
 @keyframes new-year-sheet-in {
