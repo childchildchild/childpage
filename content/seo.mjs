@@ -117,7 +117,7 @@ const safeGamePath = value => /^assets\/games\/[a-z0-9-]+(?:\.html)?$/.test(valu
 const materialPath = item => item.type === 'game' ? safeGamePath(item.gameUrl) : item.id === 'handwashing' ? '/handwashing' : /^[a-z0-9-]+$/.test(item.slug || '') ? `/read/${item.slug}` : '';
 
 export function withHomeMetadata(html) {
-  html = html.replace(/styles\.css\?v=[^"'\s]+/g,'styles.css?v=20261208-planet1');
+  html = html.replace(/styles\.css\?v=[^"'\s]+/g,'styles.css?v=20261210-planet2');
   html = html.replace(/(<div\b[^>]*class="hero-visual")([^>]*>)/i, (_, start, end) => start + (end.includes('data-nosnippet') ? end : ' data-nosnippet' + end));
   html = html.replace(/(<dialog\b[^>]*id="install-screen"[^>]*>[\s\S]*?<div\b[^>]*class="info-scroll")([^>]*>)/i, (_, start, end) => start + (end.includes('data-nosnippet') ? end : ' data-nosnippet' + end));
   return withMetadata(html, {title:'Детская страница — сказки, игры и мультфильмы для детей', description:'Сказки, игры, мультфильмы и познавательные статьи для детей. Выбирайте материалы по возрасту и проводите время вместе.', path:'/', keywords:homeKeywords});
