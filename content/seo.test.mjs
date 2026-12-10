@@ -31,7 +31,7 @@ test('Описания известных изображений добавля�
 test('Метаданные экранируются, заменяются и не накапливаются', () => {
   const verification = '<meta name="google-site-verification" content="test-owner-verification"><meta name="yandex-verification" content="test-yandex-verification">';
   const input = `<html><head><title>Старое</title><meta name="description" content="Старое"><meta property="og:title" content="Старое"><link rel="icon" href="assets/icon.svg"><link rel="icon" href="assets/icon-192.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">${verification}</head><body><h1>Текст</h1></body></html>`;
-  const values = {title:'Название <script>"', description:'Описание & "', path:'/read/test'};
+  const values = {title:'Название <script>"', description:'Описание & "', path:'/read/test', keywords:['космос', 'космос', '</script><script>alert(1)</script>']};
   const result = withMetadata(input, values);
   assert.equal(result, withMetadata(result, values));
   assert.equal((result.match(/<title>/g) || []).length, 1);
@@ -44,6 +44,15 @@ test('Метаданные экранируются, заменяются и н�
   assert.ok(result.includes('href="/favicon.ico" type="image/x-icon"'));
   assert.ok(!result.includes('assets/icon.svg'));
   assert.ok(result.includes('rel="apple-touch-icon"'), 'Значок установки на телефон сохраняется');
+  assert.equal((result.match(/name="keywords"/g) || []).length, 1);
+  assert.ok(result.includes('content="космос, &lt;/script&gt;'));
+  assert.ok(result.includes('max-image-preview:large'));
+  const schema = JSON.parse(result.match(/<script type="application\/ld\+json" data-search-schema>(.*?)<\/script>/s)[1]);
+  assert.equal(schema['@graph'][1].name, values.title);
+  assert.equal(schema['@graph'][1].url, 'https://kidspage.ru/read/test');
+  const hidden = withMetadata(result, {...values, noindex:true, keywords:[]});
+  assert.ok(!hidden.includes('data-search-schema'));
+  assert.ok(!hidden.includes('name="keywords"'));
 });
 
 test('Карта включает только публикации; категории имеют готовые метаданные, админка сохраняется', async () => {
@@ -84,6 +93,13 @@ test('Карта включает только публикации; катег�
     assert.ok(section.includes('<base href="/">'));
     assert.ok(section.includes('<h1 id="catalog-title">Игры</h1>'));
     assert.ok(!section.includes('noindex'));
+    assert.ok(section.includes('Игры для детей онлайн — Детская страница'));
+    assert.ok(section.includes('детские игры онлайн'));
+    const schema = JSON.parse(section.match(/data-search-schema>(.*?)<\/script>/s)[1]);
+    assert.equal(schema['@graph'][1]['@type'], 'CollectionPage');
+    const space = await readFile(join(dist,'sections/space.html'),'utf8');
+    assert.ok(space.includes('астрономия для детей'));
+    assert.ok(!space.includes('детские игры онлайн'));
     const one = await readFile(join(dist,'read/one.html'),'utf8');
     const two = await readFile(join(dist,'read/two.html'),'utf8');
     assert.notEqual(one.match(/<title>(.*?)<\/title>/)[1],two.match(/<title>(.*?)<\/title>/)[1]);

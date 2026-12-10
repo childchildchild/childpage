@@ -11,6 +11,29 @@ export const sections = {
 };
 export const ages = {'0-3':'Для малышей от 0 до 3 лет', '4-12':'Для детей от 4 до 12 лет', teens:'Для подростков от 13 лет'};
 
+// Тематические фразы относятся только к своей подборке, а не ко всем страницам сразу.
+const topics = {
+  cartoons: ['Мультфильмы для детей — мультики онлайн', 'Мультфильмы и серии для детей. Выбирайте мультики и смотрите их на Детской странице.', ['мультфильмы для детей', 'мультики онлайн', 'детские мультфильмы', 'серии мультфильмов']],
+  games: ['Игры для детей онлайн', 'Детские игры онлайн: выбирайте игры на Детской странице и играйте прямо в браузере.', ['игры для детей', 'детские игры онлайн', 'игры в браузере']],
+  for_all: ['Интересное для детей и родителей', 'Познавательные материалы для детей и родителей: интересные темы и идеи для семейного досуга.', ['интересное для детей', 'семейный досуг', 'познавательные материалы']],
+  tales: ['Сказки на ночь для детей', 'Сказки на ночь для детей и семейного чтения. Выбирайте сказки на Детской странице.', ['сказки на ночь', 'сказки для детей', 'детские сказки', 'семейное чтение']],
+  medicine: ['Здоровье и гигиена — детям и родителям', 'Познавательные материалы о здоровье, гигиене и полезных привычках для детей и родителей.', ['здоровье детей', 'гигиена для детей', 'полезные привычки', 'медицина для детей']],
+  creativity: ['Творчество для детей — идеи и занятия', 'Материалы о детском творчестве и идеи творческих занятий для детей и родителей.', ['творчество для детей', 'детское творчество', 'творческие занятия', 'идеи для творчества']],
+  help_ideas: ['Полезные советы для детей и родителей', 'Полезные советы и идеи для детей и родителей. Подборка материалов для повседневной жизни и совместных занятий.', ['советы родителям', 'полезные советы для детей', 'занятия с детьми']],
+  techno: ['Технологии для детей — познаём мир техники', 'Познавательные материалы о технологиях и технике для детей. Знакомьтесь с миром изобретений на Детской странице.', ['технологии для детей', 'техника для детей', 'мир изобретений']],
+  space: ['Космос для детей — планеты и Вселенная', 'Познавательные материалы о космосе для детей: знакомство с планетами, звёздами и Вселенной.', ['космос для детей', 'планеты для детей', 'Вселенная для детей', 'астрономия для детей']],
+  history_russia: ['История России для детей', 'Познавательные материалы об истории России для детей. Знакомьтесь с прошлым нашей страны на Детской странице.', ['история России для детей', 'история для детей', 'прошлое России']],
+  music: ['Музыка для детей', 'Материалы о музыке для детей и родителей. Знакомство с музыкальным миром на Детской странице.', ['музыка для детей', 'детская музыка', 'знакомство с музыкой']],
+  logic: ['Логика для детей — развиваем мышление', 'Материалы и занятия на логику для детей. Выбирайте интересные темы для развития мышления.', ['логика для детей', 'развитие мышления', 'занятия на логику']],
+  animals: ['Животные для детей — мир природы', 'Познавательные материалы о животных для детей: знакомство с миром природы и его обитателями.', ['животные для детей', 'мир животных', 'природа для детей', 'познавательное о животных']],
+};
+const ageTopics = {
+  '0-3': ['Материалы для малышей от 0 до 3 лет. Выбирайте сказки, игры и занятия для совместного досуга с родителями.', ['для малышей', 'занятия для малышей', 'детям до 3 лет']],
+  '4-12': ['Материалы для детей от 4 до 12 лет. Выбирайте игры, сказки и познавательные темы для дошкольников и школьников.', ['детям от 4 до 12 лет', 'для дошкольников', 'для школьников']],
+  teens: ['Познавательные материалы для подростков от 13 лет. Выбирайте интересные темы на Детской странице.', ['для подростков', 'подросткам от 13 лет', 'познавательное для подростков']],
+};
+const homeKeywords = ['Детская страница', 'детский сайт', 'сайт для детей и родителей', 'сказки для детей', 'игры для детей', 'мультфильмы для детей', 'познавательные статьи для детей', 'детское творчество', 'семейный досуг'];
+
 export function withCatalogRecovery(html) {
   const clean = html.replace(/<script\b(?=[^>]*data-catalog-recovery)[^>]*>[\s\S]*?<\/script>\s*/gi,'')
     .replace(/<script>\s*document\.documentElement\.setAttribute\(["']data-catalog-pending["'],\s*["']["']\);?\s*<\/script>/gi,'');
@@ -36,21 +59,32 @@ export function withImageDescriptions(html) {
     }));
 }
 
-export function withMetadata(html, {title, description, path, image = '/assets/icon-512.png', type = 'website', noindex = false}) {
+export function withMetadata(html, {title, description, path, image = '/assets/icon-512.png', type = 'website', noindex = false, keywords = [], pageType = 'WebPage'}) {
   const imageUrl = new URL(image, origin + '/').href;
   const canonical = new URL(path, origin).href;
   html = html.replace(/\b(catalog|article-navigation|script|latest)\.js\?v=[^"'\s]+/g, (_,name) => `${name}.js?v=20261207-fixes3`);
   html = html.replace(/<title\b[^>]*>[\s\S]*?<\/title>\s*/gi, '')
-    .replace(/<meta\b(?=[^>]*(?:name|property)\s*=\s*["'](?:description|robots|og:[^"']+|twitter:[^"']+)["'])[^>]*>\s*/gi, '')
+    .replace(/<meta\b(?=[^>]*(?:name|property)\s*=\s*["'](?:description|keywords|robots|og:[^"']+|twitter:[^"']+)["'])[^>]*>\s*/gi, '')
+    .replace(/<script\b(?=[^>]*data-search-schema)[^>]*>[\s\S]*?<\/script>\s*/gi, '')
     .replace(/<link\b(?=[^>]*rel\s*=\s*["'](?:canonical|icon|shortcut icon)["'])[^>]*>\s*/gi, '');
   const head = [
     `<title>${escape(title)}</title>`,
     `<meta name="description" content="${escape(description)}">`,
+    ...(keywords.length ? [`<meta name="keywords" content="${escape([...new Set(keywords.map(value => String(value).trim()).filter(Boolean))].join(', '))}">`] : []),
     `<link rel="canonical" href="${escape(canonical)}">`,
     '<link rel="icon" href="/favicon.ico" type="image/x-icon">',
-    ...(noindex ? ['<meta name="robots" content="noindex, nofollow">'] : []),
+    `<meta name="robots" content="${noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'}">`,
     ...Object.entries({'og:title':title, 'og:description':description, 'og:url':canonical, 'og:image':imageUrl, 'og:type':type, 'og:locale':'ru_RU', 'og:site_name':'Детская страница'})
       .map(([name,value]) => `<meta property="${name}" content="${escape(value)}">`),
+    ...Object.entries({'twitter:card':'summary_large_image', 'twitter:title':title, 'twitter:description':description, 'twitter:image':imageUrl})
+      .map(([name,value]) => `<meta name="${name}" content="${escape(value)}">`),
+    ...(!noindex ? [`<script type="application/ld+json" data-search-schema>${JSON.stringify({
+      '@context':'https://schema.org',
+      '@graph':[
+        {'@type':'WebSite', '@id':origin + '/#website', url:origin + '/', name:'Детская страница', inLanguage:'ru'},
+        {'@type':pageType, '@id':canonical + '#webpage', url:canonical, name:title, description, inLanguage:'ru', isPartOf:{'@id':origin + '/#website'}, ...(keywords.length ? {keywords:keywords.join(', ')} : {})},
+      ],
+    }).replace(/</g, '\\u003c')}</script>`] : []),
   ].join('\n');
   return html.replace(/(<head\b[^>]*>)([\s\S]*?)(<\/head>)/i, (_, start, body, end) =>
     start + body.replace(/^[ \t]+$/gm, '').trimEnd() + '\n' + head + '\n' + end);
@@ -63,7 +97,7 @@ export function withHomeMetadata(html) {
   html = html.replace(/styles\.css\?v=[^"'\s]+/g,'styles.css?v=20261208-planet1');
   html = html.replace(/(<div\b[^>]*class="hero-visual")([^>]*>)/i, (_, start, end) => start + (end.includes('data-nosnippet') ? end : ' data-nosnippet' + end));
   html = html.replace(/(<dialog\b[^>]*id="install-screen"[^>]*>[\s\S]*?<div\b[^>]*class="info-scroll")([^>]*>)/i, (_, start, end) => start + (end.includes('data-nosnippet') ? end : ' data-nosnippet' + end));
-  return withMetadata(html, {title:'Детская страница — сказки, игры и мультфильмы для детей', description:'Сказки, игры, мультфильмы и познавательные статьи для детей. Выбирайте материалы по возрасту и проводите время вместе.', path:'/'});
+  return withMetadata(html, {title:'Детская страница — сказки, игры и мультфильмы для детей', description:'Сказки, игры, мультфильмы и познавательные статьи для детей. Выбирайте материалы по возрасту и проводите время вместе.', path:'/', keywords:homeKeywords});
 }
 
 const coverFor = (item, items) => item.image || (item.type === 'playlist' ? items.find(candidate => candidate.id === item.episodeIds?.[0])?.image : item.type === 'cartoon' ? item.episodes?.[0]?.image : '') || '';
@@ -109,7 +143,8 @@ export async function writeSeo(dist, items, {skipPaths = []} = {}) {
       html = html.replace(/(<h1\b[^>]*id=["']catalog-title["'][^>]*>)[\s\S]*?(<\/h1>)/i, `$1${escape(label)}$2`);
       const chosen = published.filter(item => folder === 'sections' ? item.category === key : !item.ages?.length || item.ages.includes(key === 'teens' ? '13+' : key));
       html = withInitialCards(html, chosen, published);
-      html = withMetadata(html, {title:`${label} — Детская страница`, description:`${label}: игры, статьи, видео и занятия для детей и родителей. Выбирайте материалы в этой подборке.`, path});
+      const [heading, description, keywords] = folder === 'sections' ? topics[key] : [label, ...ageTopics[key]];
+      html = withMetadata(html, {title:`${heading} — Детская страница`, description, keywords, path, pageType:'CollectionPage'});
       await writeFile(join(dist, folder, key + '.html'), html);
       urls.add(path);
     }
@@ -135,7 +170,8 @@ export async function writeSeo(dist, items, {skipPaths = []} = {}) {
         let html;
         try { html = await readFile(file, 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; throw error; }
         const watch = current.startsWith('/watch/');
-        html = withMetadata(html, {title:watch ? `Смотреть: ${title}` : title, description:watch ? `Смотрите мультфильм. ${description}` : description, path:current, image:safeImage(coverFor(item,published)) || '/assets/icon-512.png', type:item.type === 'article' ? 'article' : 'website'});
+        const keywords = [item.title, ...(topics[item.category]?.[2] || []), ...(item.tags || [])];
+        html = withMetadata(html, {title:watch ? `Смотреть: ${title}` : title, description:watch ? `Смотрите мультфильм. ${description}` : description, keywords, path:current, image:safeImage(coverFor(item,published)) || '/assets/icon-512.png', type:item.type === 'article' ? 'article' : 'website'});
         // Для обложки описываем её назначение; смысл неизвестных иллюстраций не придумываем.
         html = html.replace(/<img\b[^>]*>/gi, tag => /\balt\s*=/.test(tag) ? tag : tag.replace(/>$/, ' alt="">'));
         html = html.replace(/(<img\b[^>]*class="article-photo[^>]*\balt=")("[^>]*>)/g, (_, before, after) => before + escape(item.imageAlt || `Обложка: ${item.title}`) + after);
