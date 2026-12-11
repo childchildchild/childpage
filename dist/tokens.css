@@ -99,6 +99,5 @@
 }
 
 a{text-decoration:none}
-:focus-visible{outline:var(--space-1) solid var(--color-accent)!important;outline-offset:var(--space-1)}
-html[data-touch-input] :is(button,a[href],[role="button"],summary):focus-visible{outline:none!important}
+:focus{outline:none!important}
 *{-webkit-tap-highlight-color:transparent}

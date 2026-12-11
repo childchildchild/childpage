@@ -76,7 +76,6 @@
 .statistics-error { margin-bottom:var(--space-7); padding:var(--space-7); border-radius:var(--radius-control); background:var(--color-surface); }
 .statistics-error p { margin:0 0 var(--space-3); }
 .statistics-page .interaction-stat-total, .statistics-page .interaction-stat-option>strong { white-space:normal; overflow-wrap:anywhere; }
-.statistics-page button:focus-visible { background:var(--color-accent-soft); color:var(--color-text); }
 .statistics-panel .secondary[aria-pressed=true] { background:var(--color-accent-soft); color:var(--color-accent); }
 .statistics-report-filters { margin-bottom:var(--space-7); }
 .statistics-report-filters .analytics-chart-controls { margin:var(--space-5) 0 0; }
@@ -87,7 +86,7 @@
   .statistics-page .analytics-chart-line { stroke:CanvasText; }
   .statistics-page .analytics-chart-bar, .statistics-page .analytics-chart-single { fill:CanvasText; }
   .statistics-page .analytics-chart-previous .analytics-chart-bar { fill:none; stroke:CanvasText; }
-  .statistics-page button:focus-visible, .statistics-page .statistics-tabs button[aria-selected=true] { background:Highlight; color:HighlightText; }
+  .statistics-page .statistics-tabs button[aria-selected=true] { background:Highlight; color:HighlightText; }
 }
 .publication-toolbar .stats button { font-size:var(--font-size-body); font-weight:var(--font-weight-medium); }
 .publication-navigation { display:flex; align-items:center; gap:var(--space-3); }
