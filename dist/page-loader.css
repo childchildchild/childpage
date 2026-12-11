@@ -3,12 +3,22 @@
 .is-loading.is-list-skeleton .site-loader{opacity:0;visibility:hidden;pointer-events:none}
 .page-arriving .site-loader{transition:none}
 @media (prefers-reduced-motion: no-preference) {
+  html.page-arriving {
+    --page-arrival-offset: var(--motion-reveal-rise);
+    overflow-x: clip;
+  }
+  html.page-arriving.page-from-history {
+    --page-arrival-offset: calc(-1 * var(--motion-reveal-rise));
+  }
   html.page-arriving:not([data-reduce-motion="true"], [data-season-pending], [data-catalog-pending])
     body > :is(.page, .catalog-page, .article-page, .cartoon-page, .game-page) {
-    animation: page-arrival var(--motion-fast) var(--ease-motion);
+    animation: page-arrival var(--motion-base) var(--ease-motion);
   }
 }
-@keyframes page-arrival { from { opacity: .9; } to { opacity: 1; } }
+@keyframes page-arrival {
+  from { transform: translateX(var(--page-arrival-offset)); opacity: .9; }
+  to { transform: translateX(0); opacity: 1; }
+}
 .is-loading dialog[open],.is-loading dialog::backdrop{visibility:hidden}
 .site-loader-ring{display:block;width:36px;height:36px;border:3px solid #0003;border-top-color:#000;border-radius:50%;animation:loader-turn .8s linear infinite}
 @keyframes loader-turn{to{transform:rotate(360deg)}}

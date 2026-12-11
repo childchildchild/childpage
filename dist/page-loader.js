@@ -16,8 +16,10 @@
     grid.append(cards);
     root.classList.add('is-list-skeleton');
   }, 150) : 0;
-  const showArrival = () => {
+  const clearArrival = () => root.classList.remove('page-arriving', 'page-from-history');
+  const showArrival = (fromHistory = false) => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || root.dataset.reduceMotion === 'true') return;
+    root.classList.toggle('page-from-history', fromHistory);
     root.classList.add('page-arriving');
   };
   const finish = () => {
@@ -28,20 +30,20 @@
     root.classList.remove('is-list-skeleton');
     root.classList.remove('is-loading');
     const navigationType = performance.getEntriesByType('navigation')[0]?.type;
-    if (navigationType === 'back_forward' ||
-        (navigationType === 'navigate' && document.referrer.startsWith(location.origin + '/'))) showArrival();
+    if (navigationType === 'back_forward') showArrival(true);
+    else if (navigationType === 'navigate' && document.referrer.startsWith(location.origin + '/')) showArrival();
   };
   // A failed asset or a stalled page must never leave the site blocked.
   const limit = setTimeout(finish, 800);
   addEventListener('pageshow', event => {
-    if (event.persisted) { clearTimeout(limit); finish(); showArrival(); }
+    if (event.persisted) { clearTimeout(limit); finish(); showArrival(true); }
   });
-  addEventListener('pagehide', () => root.classList.remove('page-arriving'));
+  addEventListener('pagehide', clearArrival);
   document.addEventListener('animationend', event => {
-    if (event.animationName === 'page-arrival') root.classList.remove('page-arriving');
+    if (event.animationName === 'page-arrival') clearArrival();
   });
   document.addEventListener('childpage-preferences-change', event => {
-    if (event.detail.effectiveReduceMotion) root.classList.remove('page-arriving');
+    if (event.detail.effectiveReduceMotion) clearArrival();
   });
   const showPage = () => {
     // Показываем готовую разметку, не дожидаясь картинок и шрифтов.
