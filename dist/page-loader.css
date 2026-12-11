@@ -4,20 +4,20 @@
 .page-arriving .site-loader{transition:none}
 @media (prefers-reduced-motion: no-preference) {
   html.page-arriving {
-    --page-arrival-offset: var(--motion-reveal-rise);
+    --page-arrival-offset: var(--space-12);
     overflow-x: clip;
   }
   html.page-arriving.page-from-history {
-    --page-arrival-offset: calc(-1 * var(--motion-reveal-rise));
+    --page-arrival-offset: calc(-1 * var(--space-12));
   }
   html.page-arriving:not([data-reduce-motion="true"], [data-season-pending], [data-catalog-pending])
     body > :is(.page, .catalog-page, .article-page, .cartoon-page, .game-page) {
-    animation: page-arrival var(--motion-base) var(--ease-motion);
+    animation: page-arrival var(--motion-reveal) ease-in-out;
   }
 }
 @keyframes page-arrival {
-  from { transform: translateX(var(--page-arrival-offset)); opacity: .9; }
-  to { transform: translateX(0); opacity: 1; }
+  from { transform: translateX(var(--page-arrival-offset)); }
+  to { transform: translateX(0); }
 }
 .is-loading dialog[open],.is-loading dialog::backdrop{visibility:hidden}
 .site-loader-ring{display:block;width:36px;height:36px;border:3px solid #0003;border-top-color:#000;border-radius:50%;animation:loader-turn .8s linear infinite}

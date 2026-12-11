@@ -1,4 +1,4 @@
-const version = '20261211-page-slide';
+const version = '20261211-page-slide2';
 
 export function withPageLoader(html, prefix = '') {
   if (/<meta\b[^>]*http-equiv=["']refresh["']/i.test(html)) return html;
