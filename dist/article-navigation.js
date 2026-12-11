@@ -7,6 +7,8 @@
     try { return new URL(entry.url, location.origin + '/').pathname.replace(/\.html$/i, '').replace(/\/+$/, '') || '/'; }
     catch { return ''; }
   }
+  const currentPath = materialPath({url: location.href});
+  const isWatchPage = currentPath.startsWith('/watch/');
   function materialContentKey(entry) {
     const normalize = value => String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ru');
     const title = normalize(entry.title);
@@ -53,6 +55,7 @@
     } catch {}
   }
   function recordCurrentMaterial() {
+    if (isWatchPage) return;
     if (document.querySelector('meta[name="article:title"]') || document.querySelector('.game-page')) {
       rememberMaterial(location);
     }
@@ -64,10 +67,23 @@
     try {
       const from = new URL(document.referrer);
       const path = materialPath({url: from.href});
+      if (from.origin !== location.origin || path === currentPath) return;
+
+      if (isWatchPage) {
+        // Use the existing detail entry when playback was opened from it.
+        if (path === materialPath({url: link.href})) {
+          backTarget = from;
+          link.href = from.href;
+        }
+        return;
+      }
+
+      // Following the playback page's fallback link must not create a loop.
+      if (currentPath.startsWith('/read/') && path === currentPath.replace('/read/', '/watch/')) return;
       const fromCatalog = path === '/catalog' || /^\/(?:sections|ages)\//.test(path);
       const fromMaterial = /^\/(?:read|watch)\//.test(path) || path === '/handwashing';
       const fromHome = path === '/' || path === '/index';
-      if (from.origin !== location.origin || path === materialPath({url: location.href}) || (!fromCatalog && !fromHome && !fromMaterial)) return;
+      if (!fromCatalog && !fromHome && !fromMaterial) return;
       backTarget = from;
       link.href = from.href;
       link.setAttribute('aria-label', fromMaterial ? 'Вернуться к материалу' : fromCatalog ? 'Вернуться к подборке' : 'Вернуться на главную');
@@ -89,7 +105,7 @@
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target && link.target !== '_self' || link.hasAttribute('download')) return;
     const url = new URL(link.href);
     if (url.origin !== location.origin) return;
-    rememberMaterial(url);
+    if (!isWatchPage) rememberMaterial(url);
     if (!backTarget || url.href !== backTarget.href || !link.matches('.article-back, [data-article-back]')) return;
     const navigation = window.navigation;
     if (navigation?.currentEntry) {
