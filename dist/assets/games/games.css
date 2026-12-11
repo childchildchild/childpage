@@ -145,16 +145,9 @@ html:has(.game-tutorial[open]),body:has(.game-tutorial[open]){background:#f7f5ff
 }
 
 html:has(.game-page) body,
-html:has(.game-page) {
-  background: var(--game-soft);
-}
-
-html:has(.game-page) body,
+html:has(.game-page),
 body .puzzles-page.game-page {
-  background:
-    radial-gradient(ellipse at 86% 16%, var(--game-companion), transparent 49%),
-    radial-gradient(ellipse at 8% 86%, var(--game-bright), transparent 51%),
-    var(--game-soft);
+  background: var(--game-soft);
 }
 
 .game-header .game-back,
@@ -201,7 +194,7 @@ body .puzzles-page .puzzles-button.is-primary {
 
 .game-tutorial {
   border-color: var(--game-bright);
-  background: linear-gradient(160deg, var(--game-soft), var(--color-page) 58%);
+  background: var(--color-page);
 }
 .game-tutorial::backdrop { background: color-mix(in srgb, var(--game-soft) 85%, transparent); }
 .game-tutorial :is(.lesson-skip, .lesson-prev, .lesson-real-cue) {
@@ -209,24 +202,56 @@ body .puzzles-page .puzzles-button.is-primary {
   color: var(--game-ink);
 }
 .game-tutorial .lesson-demo {
-  background:
-    radial-gradient(circle, var(--color-page) 12%, transparent 15%) 0 0 / var(--space-9) var(--space-9),
-    linear-gradient(140deg, var(--game-bright), var(--game-companion));
+  background: var(--game-soft);
+}
+.lesson-demo:has(.art-tower)::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 24%;
+  background: var(--game-bright);
+}
+.game-tutorial .lesson-real-cue {
+  background: var(--color-page);
+  box-shadow: 0 var(--space-1) 0 color-mix(in srgb, var(--game-ink) 18%, transparent);
+}
+.game-tutorial .lesson-step {
+  display: table;
+  align-self: center;
+  margin: 0 auto var(--space-3);
+  padding: var(--space-1) var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--game-soft);
+  color: var(--game-ink);
 }
 
 .balloons-page.game-page {
-  background: linear-gradient(var(--game-companion), var(--game-soft) 46%, var(--game-bright));
+  background: var(--game-soft);
 }
+.balloons-page .balloons-sky { background: none; }
+.balloons-page .balloons-sky::before,
+.balloons-page .balloons-sky::after {
+  content: "";
+  position: absolute;
+  width: var(--control-width-return);
+  height: var(--control-height-standard);
+  border-radius: var(--radius-pill);
+  background: var(--color-page);
+  box-shadow: var(--space-12) calc(-1 * var(--space-8)) var(--color-page);
+  opacity: .65;
+}
+.balloons-page .balloons-sky::before { top: 28%; left: -12%; }
+.balloons-page .balloons-sky::after { top: 70%; right: -15%; }
 
 .memory-page .memory-back {
-  background: linear-gradient(145deg, var(--game-bright), var(--game-ink));
+  background: #32766c;
   box-shadow: 0 var(--game-depth) 0 var(--game-ink);
 }
 .memory-page .memory-card:nth-child(3n + 2) .memory-back {
-  background: linear-gradient(145deg, #f7bd78, #a7584a);
+  background: #ab6441;
 }
 .memory-page .memory-card:nth-child(3n) .memory-back {
-  background: linear-gradient(145deg, #c3aeff, #7453a5);
+  background: #7653a7;
 }
 .memory-page .memory-card.is-matched .memory-front {
   background: var(--game-soft);
@@ -234,7 +259,7 @@ body .puzzles-page .puzzles-button.is-primary {
 }
 
 .words-page .words-picture {
-  background: radial-gradient(circle at 30% 20%, var(--color-page), var(--game-companion) 84%);
+  background: var(--game-companion);
   box-shadow: 0 var(--game-depth) 0 var(--game-bright), var(--shadow-overlay);
 }
 .words-page .word-slot:not(.is-filled, .is-hint) {
@@ -263,7 +288,7 @@ body .puzzles-page .puzzles-choice-levels .puzzles-level.is-selected {
 }
 body .puzzles-page .puzzles-choice-grid .puzzles-choice-card { box-shadow: 0 var(--game-depth) 0 var(--game-bright); }
 body .puzzles-page .puzzles-choice-grid .puzzles-choice-card:hover { background: var(--game-soft); }
-.puzzles-page .puzzles-layout { background: linear-gradient(135deg, var(--game-companion), var(--game-soft)); }
+.puzzles-page .puzzles-layout { background: var(--game-companion); }
 .puzzles-page .puzzles-surface-label { color: var(--game-ink); }
 .puzzles-page .puzzles-silhouette { stroke: var(--game-bright); }
 
@@ -280,4 +305,5 @@ body .puzzles-page .puzzles-choice-grid .puzzles-choice-card:hover { background:
   html:has(.game-page) body, body .puzzles-page.game-page, .game-tutorial .lesson-demo {
     background: var(--color-page);
   }
+  .lesson-demo:has(.art-tower)::before, .balloons-sky::before, .balloons-sky::after { display: none; }
 }

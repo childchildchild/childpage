@@ -23,7 +23,7 @@ let world=createTower();
 let running=false,started=false,soundEnabled=window.childpagePreferences?.get().sound===true;
 let frame=0,lastTime=0,accumulator=0,praiseTimer;
 let displayedBalance='';
-let width=360,height=640,ratio=1,scale=1,originX=180,originY=500,sky;
+let width=360,height=640,ratio=1,scale=1,originX=180,originY=500;
 let renderPose=null;
 
 function project(x,y,z){
@@ -66,15 +66,11 @@ function room(){
   ];
   for(let side=0;side<2;side++){
     ctx.save();
-    polygon(walls[side],side?'#e2e6f2':'#efdfdf');ctx.clip();
+    polygon(walls[side],side?'#dcefeb':'#ffedd5');ctx.clip();
     const at=(u,y)=>side?project(-265+u,y,-215):project(-265,y,-215+u);
     const rect=(u,y,w,h,color)=>polygon([at(u,y),at(u+w,y),at(u+w,y+h),at(u,y+h)],color);
     const disc=(u,y,r,color)=>polygon(Array.from({length:20},(_,i)=>at(u+Math.cos(i*Math.PI/10)*r,y+Math.sin(i*Math.PI/10)*r)),color);
-    // Subtle wallpaper marks continue upward with the camera.
-    const low=Math.max(0,Math.floor((world.camera-250)/200)*200),high=world.camera+height/scale+250;
-    for(let y=low;y<high;y+=200){
-      for(let u=25;u<width/scale+350;u+=64)disc(u,y+35,1.3,side?'#cbd1e1':'#dfc8cc');
-    }
+    const high=world.camera+height/scale+250;
     rect(0,0,1800,5,side?'#c2c9dc':'#d1b8c1');
     const first=Math.max(0,Math.floor((world.camera-520)/340));
     for(let level=first;level*340<high;level++){
@@ -176,7 +172,7 @@ function desk(){
 function paint(){
   renderPose=null;
   ctx.setTransform(ratio,0,0,ratio,0,0);
-  ctx.fillStyle=sky||'#b9e8e4';ctx.fillRect(0,0,width,height);
+  ctx.fillStyle='#ffedd5';ctx.fillRect(0,0,width,height);
   scale=Math.min(width/360,height/620)*1.06;
   originX=width*.5;originY=height*.78+world.camera*scale;
   room();
@@ -283,7 +279,7 @@ syncBalance();
 new ResizeObserver(()=>{
   const rect=canvas.getBoundingClientRect();width=rect.width;height=rect.height;if(!width||!height)return;
   ratio=Math.min(window.devicePixelRatio||1,1.5);canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
-  ctx.setTransform(ratio,0,0,ratio,0,0);sky=ctx.createLinearGradient(0,0,0,height);sky.addColorStop(0,'#b9e8e4');sky.addColorStop(.6,'#fff2ca');sky.addColorStop(1,'#ffd3ab');paint();
+  paint();
 }).observe(canvas);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('../../sw.js').catch(()=>{});
 
