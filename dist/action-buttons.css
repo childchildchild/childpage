@@ -9,6 +9,35 @@
   cursor: pointer;
 }
 
+/* Public choice menus use the same controls as the editor. */
+.select-menu {
+  padding: var(--space-2);
+  border: 1px solid var(--color-surface-control);
+  border-radius: var(--radius-card-small);
+  background: var(--color-page);
+  box-shadow: var(--shadow-overlay);
+}
+.select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  min-height: var(--tap-target-min);
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  font: var(--font-weight-regular) var(--font-size-body)/1.35 var(--font-family-body);
+  text-align: left;
+  cursor: pointer;
+}
+.select-option[aria-selected="true"] { color: var(--color-accent); font-weight: var(--font-weight-semibold); }
+.select-option[aria-selected="true"] > i { color: var(--color-accent); }
+@media (hover: hover) { .select-option:hover { background: var(--color-surface-control); } }
+.select-option:active, .select-option:focus-visible { background: var(--color-surface-control); }
+@media (prefers-contrast: more), (forced-colors: active) { .select-menu { box-shadow: none; } }
+
 /* Small controls respond without moving the surrounding layout. */
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-reduce-motion="true"]) :is(button:not(:disabled), summary, [role="button"], .content-tile, .latest-card a, .catalog-card a, .related-card a, .age-link, .article-back, .action-button) {
@@ -36,9 +65,11 @@
 }
 
 @media (prefers-contrast: more), (forced-colors: active) {
-  :is(.first-screen .age-link, .cartoon-watch, .article-home:not(.article-home--return)) {
-    box-shadow: none;
+  :is(.first-screen .age-link, .cartoon-watch, .article-home:not(.article-home--return), .site-video .site-video-start) {
+    box-shadow: none !important;
   }
+  :is(.first-screen .age-link, .cartoon-watch, .article-home:not(.article-home--return), .site-video .site-video-start, .select-option):active,
+  .select-option[aria-selected="true"] { outline: 1px solid currentColor; outline-offset: -1px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -55,3 +86,43 @@ html.cover-transition-active :is(.article-page, .cartoon-page) { animation: none
 html[data-reduce-motion="true"]::view-transition-new(root),
 html[data-reduce-motion="true"]::view-transition-old(material-cover),
 html[data-reduce-motion="true"]::view-transition-new(material-cover) { animation: none; }
+
+/* Loading covers retain the dimensions of the final content. */
+.is-skeleton-placeholder h3 { min-height: var(--space-12); }
+.is-skeleton-placeholder p { min-height: var(--control-height-standard); }
+:is(.latest-card, .catalog-card, .related-card, .search-result).is-skeleton :is(.latest-visual, .catalog-image, .related-image, .search-history-thumb),
+.article-page article.is-skeleton .article-photo,
+.cartoon-page.is-skeleton .cartoon-cover {
+  background: var(--color-surface);
+}
+:is(.latest-card, .catalog-card, .related-card, .search-result).is-skeleton :is(.latest-visual, .catalog-image, .related-image, .search-history-thumb) img { opacity: 0; }
+:is(.latest-card, .catalog-card, .related-card, .search-result).is-skeleton :is(h2, h3, p, strong, small, .search-result-description),
+.article-page article.is-skeleton > .article-body :is(h1, .article-intro),
+.cartoon-page.is-skeleton :is(.cartoon-heading h1, .cartoon-description) {
+  color: transparent !important;
+  background: var(--color-surface);
+  border-radius: var(--radius-control);
+}
+:is(.latest-card, .catalog-card, .related-card, .search-result).is-skeleton :is(.latest-visual, .catalog-image, .related-image, .search-history-thumb, h2, h3, p, strong, small, .search-result-description),
+.article-page article.is-skeleton > .article-body :is(h1, .article-intro),
+.cartoon-page.is-skeleton :is(.cartoon-heading h1, .cartoon-description) {
+  position: relative;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="true"]) :is(.latest-card, .catalog-card, .related-card, .search-result).is-skeleton :is(.latest-visual, .catalog-image, .related-image, .search-history-thumb, h2, h3, p, strong, small, .search-result-description)::after,
+  html:not([data-reduce-motion="true"]) .article-page article.is-skeleton > .article-body :is(h1, .article-intro)::after,
+  html:not([data-reduce-motion="true"]) .cartoon-page.is-skeleton :is(.cartoon-heading h1, .cartoon-description)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(to right, transparent, var(--color-surface-control), transparent);
+    animation: skeleton-sweep var(--motion-skeleton) linear infinite;
+  }
+}
+@keyframes skeleton-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@media (prefers-contrast: more), (forced-colors: active) {
+  .is-skeleton ::after { display: none; }
+  .is-skeleton :is(.latest-visual, .catalog-image, .related-image, .search-history-thumb, .article-photo, .cartoon-cover, h1, h2, h3, p, strong, small) { outline: 1px solid var(--color-text-muted); outline-offset: -1px; }
+}

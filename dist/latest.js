@@ -1,4 +1,5 @@
 const latestGrid = document.querySelector('.latest-grid');
+latestGrid.querySelectorAll('.is-skeleton-placeholder').forEach(card => card.remove());
 const contentItems = window.siteContent || [];
 const visibleCards = [
   ...contentItems.filter(item => item.status === 'published' && item.type !== 'story').sort((a, b) => Number(Boolean(b.pinOrder)) - Number(Boolean(a.pinOrder)) || Date.parse(b.publishedAt) - Date.parse(a.publishedAt)),

@@ -27,14 +27,16 @@ html[data-age-page] .catalog-header{display:none}
 html[data-age-page] .catalog-content{position:relative;z-index:2;min-height:calc(100svh - 21.875rem);margin-top:-21px;padding:2rem 1.5625rem 3.75rem;border-radius:min(34px,8cqw) min(34px,8cqw) 0 0;background:#fffdfb}
 html[data-age-page] .age-content-toolbar{display:grid;position:relative}
 html[data-age-page] .catalog-controls{display:none}
-.age-format-popover{position:absolute;top:calc(100% + 4px);left:0;z-index:30;width:min(250px,calc(100vw - 50px));overflow-y:auto;overscroll-behavior:contain;padding:0.875rem;border:1px solid #e1e0ec;border-radius:18px;background:var(--paper);box-shadow:0 12px 32px #1b1b3440}
+.age-format-popover{position:absolute;top:calc(100% + var(--space-1));left:0;z-index:30;width:min(var(--control-width-reset),calc(100vw - var(--space-12)));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.age-format-popover::-webkit-scrollbar{display:none}
 .age-format-popover[hidden]{display:none}
-.age-format-popover strong{display:block;margin:0 0 0.5rem;font-size:1rem}
-.age-format-options{display:grid;gap:0.1875rem}
-.age-format-options button{min-height:2.75rem;padding:0.625rem 0.75rem;border:0;border-radius:11px;background:transparent;color:#050505;font:500 0.9375rem/1.25 Roboto,Arial,sans-serif;text-align:left;cursor:pointer}
+.age-format-popover strong{display:block;margin:var(--space-3) var(--space-4);font-size:var(--font-size-body)}
+.age-format-options{display:grid;gap:var(--space-1)}
+.age-format-options button{width:100%}
 .age-format-options button[hidden]{display:none}
-.age-format-options button[aria-pressed=true]{background:var(--color-accent-soft);color:var(--color-accent);font-weight:700}
-.age-format-options button:active{background:var(--color-accent-soft)}
+.age-format-options button[aria-selected=true]{background:var(--color-accent-soft)}
+.age-format-options button>i{visibility:hidden}
+.age-format-options button[aria-selected=true]>i{visibility:visible}
 @media(hover:none) and (pointer:coarse){#age-format-trigger:focus-visible{outline:none}}
 @media(max-width:350px){.age-landing-art{top:34cqw}}
 
@@ -56,7 +58,7 @@ html[data-age-page] .catalog-controls{display:none}
   html[data-age-page] .catalog-content{min-height:0;margin-top:0;padding:1.75rem 0 4rem;border-radius:0}
   html[data-age-page] .age-content-toolbar{margin-bottom:1.75rem}
   .age-content-toolbar h2{font-size:2.25rem}
-  .age-format-popover{width:280px}
+  .age-format-popover{width:var(--control-width-reset)}
 }
 
 @media(min-width:600px) and (max-width:1099px){

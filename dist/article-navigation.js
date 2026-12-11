@@ -17,7 +17,7 @@
   });
   addEventListener('pagereveal', event => {
     if (!event.viewTransition) return;
-    if (reduceMotion()) { event.viewTransition.skipTransition(); return; }
+    if (reduceMotion() || document.documentElement.hasAttribute('data-season-pending')) { event.viewTransition.skipTransition(); return; }
     let pending;
     try {
       pending = JSON.parse(sessionStorage.getItem(coverTransitionKey) || 'null');
@@ -170,6 +170,62 @@
     }
     remember(url);
   });
+
+  // Keep the real card geometry while a visible cover is still loading.
+  function watchCoverImages() {
+    const selector = '.latest-visual img, .catalog-image img, .related-image img, .search-result .search-history-thumb img, .article-photo, .cartoon-cover';
+    const seen = new WeakSet();
+    const imageObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        imageObserver.unobserve(entry.target);
+        startLoading(entry.target);
+      }
+    }) : null;
+
+    function startLoading(image, owner) {
+      if (image.complete) return;
+      const card = owner || image.closest('.latest-card, .catalog-card, .related-card, .search-result, .cartoon-page') || image.closest('.article-page article');
+      if (!card) return;
+      const timer = setTimeout(() => { if (!image.complete) card.classList.add('is-skeleton'); }, 150);
+      const finish = () => {
+        clearTimeout(timer);
+        card.classList.remove('is-skeleton');
+      };
+      image.addEventListener('load', finish, {once:true});
+      image.addEventListener('error', finish, {once:true});
+    }
+
+    function scan(root) {
+      for (const image of root.querySelectorAll(selector)) {
+        if (seen.has(image)) continue;
+        seen.add(image);
+        if (image.loading === 'lazy' && imageObserver) imageObserver.observe(image);
+        else if (image.loading !== 'lazy') startLoading(image);
+      }
+    }
+
+    scan(document);
+    const player = document.querySelector('.article-page article .content-player[poster]');
+    if (player && !document.querySelector('.article-photo')) {
+      const poster = new Image();
+      poster.src = player.poster;
+      startLoading(poster, player.closest('article'));
+    }
+    if ('MutationObserver' in window) {
+      const observer = new MutationObserver(records => {
+        for (const record of records) {
+          for (const node of record.addedNodes) if (node.nodeType === 1) scan(node);
+        }
+      });
+      for (const selector of ['.latest-grid', '#catalog-grid', '.related-track', '#search-results']) {
+        const container = document.querySelector(selector);
+        if (container) observer.observe(container, {childList:true, subtree:true});
+      }
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchCoverImages, {once:true});
+  else watchCoverImages();
 
   addEventListener('pageshow', event => {
     if (event.persisted) {

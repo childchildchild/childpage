@@ -14,10 +14,13 @@
 
   const style = document.createElement('link');
   style.rel = 'stylesheet';
-  const illustrations = Array.from(
-    document.querySelectorAll('.first-screen .hero .planet, .age-card .age-art img'),
-    image => ({image, original: image.getAttribute('src')}),
-  );
+  const illustrations = new Map();
+  function currentIllustrations() {
+    for (const image of document.querySelectorAll('.first-screen .hero .planet, .age-card .age-art img, #age-landing-portrait')) {
+      if (!illustrations.has(image)) illustrations.set(image, image.getAttribute('src'));
+    }
+    return illustrations;
+  }
   let currentEvent;
   let decoration;
   let timer;
@@ -30,8 +33,12 @@
   async function loadSettings() {
     if (loading) return;
     loading = true;
+    let timeout;
     try {
-      const response = await fetch('/api/admin?action=seasonal-status', {credentials: 'omit', cache: 'no-store'});
+      const response = await Promise.race([
+        fetch('/api/admin?action=seasonal-status', {credentials: 'omit', cache: 'no-store'}),
+        new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error('Seasonal status unavailable')), 3000); }),
+      ]);
       if (response.ok) {
         const {enabled, startsAt, endsAt, now} = await response.json();
         if (typeof now === 'number') {
@@ -41,8 +48,10 @@
     } catch {
       // Preserve the last successful setting if the connection drops.
     } finally {
+      clearTimeout(timeout);
       loading = false;
-      refresh();
+      try { await refresh(); }
+      finally { document.documentElement.removeAttribute('data-season-pending'); }
     }
   }
 
@@ -247,29 +256,46 @@
     clearTimeout(timer);
     const now = Date.now() + (season?.offset ?? 0);
     const active = season?.enabled && season.start <= now && now < season.end ? newYear : undefined;
+    const artworkReady = [];
+    let styleReady = Promise.resolve();
     if (menuCategory) menuCategory.hidden = !active;
     if (!active && onNewYearPage && season) location.replace('/404');
     if (active !== currentEvent) {
       decoration?.();
       decoration = active?.decorate?.(active);
       currentEvent = active;
-      for (const {image, original} of illustrations) {
-        const replacement = active?.artwork?.[original];
-        if (!replacement) {
-          if (image.getAttribute('src') !== original) image.setAttribute('src', original);
-          continue;
-        }
-        const artwork = new Image();
-        artwork.fetchPriority = image.fetchPriority === 'high' ? 'high' : 'low';
-        artwork.src = replacement;
-        // Keep the existing artwork visible until the replacement has decoded.
-        artwork.decode().then(() => {
-          if (currentEvent === active) image.src = artwork.src;
-        }, () => {});
+    }
+    for (const [image, original] of currentIllustrations()) {
+      const replacement = active?.artwork?.[original];
+      if (!replacement) {
+        if (image.getAttribute('src') !== original) image.setAttribute('src', original);
+        continue;
       }
+      if (image.src === new URL(replacement, location.href).href) continue;
+      const artwork = new Image();
+      artwork.fetchPriority = image.fetchPriority === 'high' ? 'high' : 'low';
+      let decoded;
+      if (typeof artwork.decode === 'function') {
+        artwork.src = replacement;
+        decoded = artwork.decode();
+      } else {
+        decoded = new Promise((resolve, reject) => {
+          artwork.onload = resolve;
+          artwork.onerror = reject;
+        });
+        artwork.src = replacement;
+      }
+      // Keep the existing artwork visible until the replacement has decoded.
+      artworkReady.push(decoded.then(() => {
+        if (currentEvent === active) image.src = artwork.src;
+      }, () => {}));
     }
     if (active) {
-      if (style.getAttribute('href') !== active.stylesheet) {
+      if (!style.isConnected || style.getAttribute('href') !== active.stylesheet) {
+        styleReady = new Promise(resolve => {
+          style.addEventListener('load', resolve, {once:true});
+          style.addEventListener('error', resolve, {once:true});
+        });
         style.setAttribute('href', active.stylesheet);
       }
       if (!style.isConnected) document.head.append(style);
@@ -281,9 +307,11 @@
       const next = [season.start, season.end].find(time => time > now);
       if (next !== undefined) timer = setTimeout(refresh, Math.min(next - now, 2147483647));
     }
+    return Promise.all([styleReady, ...artworkReady]);
   }
 
   loadSettings();
+  document.addEventListener('childpage:age-portrait-ready', () => { if (season) refresh(); });
   window.addEventListener('pageshow', event => {
     if (event.persisted) loadSettings();
   });

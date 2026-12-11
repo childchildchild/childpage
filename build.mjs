@@ -245,6 +245,17 @@ const slotStart = catalogWithActionButtons.indexOf(startMarker);
 const slotEnd = catalogWithActionButtons.indexOf(endMarker, slotStart);
 if (panelsStart < 0 || panelsEnd < 0 || slotStart < 0 || slotEnd < 0) throw new Error('Shared panel markup not found');
 await writeFile(catalogFile, catalogWithActionButtons.slice(0, slotStart + startMarker.length) + '\n' + homeHtml.slice(panelsStart, panelsEnd) + catalogWithActionButtons.slice(slotEnd));
+// Resolve the seasonal theme before revealing any public page that uses it.
+const seasonGate = '<script data-season-gate>document.documentElement.setAttribute("data-season-pending","");setTimeout(()=>document.documentElement.removeAttribute("data-season-pending"),3500)</script><style>html[data-season-pending] body{visibility:hidden}</style>';
+const motionBootstrap = '<script data-motion-bootstrap>(()=>{let saved={};try{saved=JSON.parse(localStorage.getItem("childpage-preferences")||"{}")||{}}catch{}if(matchMedia("(prefers-reduced-motion: reduce)").matches||saved.reduceMotion===true)document.documentElement.dataset.reduceMotion="true"})()</script>';
+const updatedPublicAssets = new Map([
+  ['tokens.css', '20261211-motion2'], ['action-buttons.css', '20261211-motion2'],
+  ['article-navigation.js', '20261211-motion2'], ['preferences.js', '20261211-motion2'],
+  ['latest.js', '20261211-motion2'], ['age-landing.css', '20261211-menus1'],
+  ['content-page.css', '20261211-motion2'], ['cartoon.css', '20261211-motion2'],
+  ['video-player.css', '20261211-menus1'], ['video-player.js', '20261211-menus1'],
+  ['games.css', '20261211-motion2'],
+]);
 // Cover static pages, games, and generated materials with the same loader.
 async function addPageLoaders(directory) {
   for (const entry of await readdir(directory, {withFileTypes:true})) {
@@ -253,8 +264,20 @@ async function addPageLoaders(directory) {
     else if (entry.isFile() && entry.name.endsWith('.html')) {
       const depth = relative(dist, directory).split(sep).filter(Boolean).length;
       const html = await readFile(file, 'utf8');
+      const seasonal = html.includes('seasonal.js?v=')
+        ? html.replace(/seasonal\.js\?v=[^"\s]+/g, 'seasonal.js?v=20261211-ready1')
+          .replace(/catalog\.js\?v=[^"\s]+/g, 'catalog.js?v=20261211-portrait1')
+          .replace('<head>', `<head>${html.includes('data-season-gate') ? '' : seasonGate}`)
+        : html;
+      const prepared = seasonal.includes('preferences.js?v=') && !seasonal.includes('data-motion-bootstrap')
+        ? seasonal.replace('<head>', `<head>${motionBootstrap}`)
+        : seasonal;
+      const versioned = relative(dist, file).split(sep)[0] === 'admin' ? prepared : prepared.replace(/([a-z-]+\.(?:css|js))\?v=[^"'\s]+/g, (reference, name) => {
+        const version = updatedPublicAssets.get(name);
+        return version ? `${name}?v=${version}` : reference;
+      });
       const game = published.find(item => item.type === 'game' && item.gameUrl === relative(dist, file).split(sep).join('/').replace(/\.html$/, ''));
-      const tracked = game ? html.replace(/<script src="(?:\.\.\/)*analytics\.js[^"]*"><\/script>/g, '').replace(/<body([^>]*)>/, (_, attributes) => `<body${attributes.replace(/\sdata-material-id="[^"]*"/g, '')} data-material-id="${escape(game.id)}"><script src="${'../'.repeat(depth)}analytics.js?v=20261204-site-insights2"></script>`) : html;
+      const tracked = game ? versioned.replace(/<script src="(?:\.\.\/)*analytics\.js[^"]*"><\/script>/g, '').replace(/<body([^>]*)>/, (_, attributes) => `<body${attributes.replace(/\sdata-material-id="[^"]*"/g, '')} data-material-id="${escape(game.id)}"><script src="${'../'.repeat(depth)}analytics.js?v=20261204-site-insights2"></script>`) : versioned;
       const updated = withPageLoader(tracked, '../'.repeat(depth));
       if (updated !== html) await writeFile(file, updated);
     }

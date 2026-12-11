@@ -21,7 +21,7 @@ const hero = document.createElement('section'); hero.className = 'age-landing-he
 hero.innerHTML = '<div class="age-landing-rays" aria-hidden="true"></div><header class="age-landing-header"><a href="/#ages-title" aria-label="К возрастам"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5 5 20l15 15M6 20h30"/></svg></a><h1 id="age-landing-title"></h1></header><div class="age-landing-art"><div class="age-landing-circle" aria-hidden="true"></div><div class="age-portrait-mask"><img id="age-landing-portrait" alt=""></div><span id="age-landing-label"></span></div>';
 document.querySelector('.catalog-page').prepend(hero);
 const ageToolbar = document.createElement('div'); ageToolbar.className = 'age-content-toolbar content-toolbar'; ageToolbar.id = 'content-toolbar';
-ageToolbar.innerHTML = '<button class="icon-button" id="age-format-trigger" type="button" aria-label="Выбрать формат" aria-haspopup="dialog" aria-expanded="false" aria-controls="age-format-popover"><i class="ph-bold ph-sliders-horizontal" aria-hidden="true"></i></button><h2>Контент</h2><button class="icon-button" type="button" aria-label="Открыть поиск"><i class="ph-bold ph-magnifying-glass" aria-hidden="true"></i></button><div class="age-format-popover" id="age-format-popover" role="dialog" aria-label="Выбор формата" hidden><strong>Формат</strong><div class="age-format-options" role="group" aria-label="Формат материалов"></div></div>';
+ageToolbar.innerHTML = '<button class="icon-button" id="age-format-trigger" type="button" aria-label="Выбрать формат" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="age-format-popover"><i class="ph-bold ph-sliders-horizontal" aria-hidden="true"></i></button><h2>Контент</h2><button class="icon-button" type="button" aria-label="Открыть поиск"><i class="ph-bold ph-magnifying-glass" aria-hidden="true"></i></button><div class="age-format-popover select-menu" id="age-format-popover" role="listbox" aria-label="Выбор формата" hidden><strong>Формат</strong><div class="age-format-options" role="group" aria-label="Формат материалов"></div></div>';
 document.querySelector('.catalog-content').prepend(ageToolbar);
 const age = !isCategoryPage && Object.hasOwn(ageLanding, params.get('age')) ? params.get('age') : 'all';
 if (!isCategoryPage && age === 'all') location.replace('/');
@@ -46,8 +46,15 @@ function closeAgeFormat() {
 for (const [value, label] of formats) {
   const button = document.createElement('button');
   button.type = 'button';
+  button.className = 'select-option';
+  button.setAttribute('role', 'option');
   button.dataset.format = value;
-  button.textContent = label;
+  const text = document.createElement('span');
+  text.textContent = label;
+  const check = document.createElement('i');
+  check.className = 'ph-bold ph-check';
+  check.setAttribute('aria-hidden', 'true');
+  button.append(text, check);
   button.addEventListener('click', () => {
     selectedFormat = value;
     render();
@@ -58,15 +65,29 @@ for (const [value, label] of formats) {
 }
 function syncAgeFormat() {
   formatTrigger.setAttribute('aria-label', `Выбрать формат: ${formats.find(([value]) => value === selectedFormat)[1]}`);
-  for (const button of formatOptions.children) button.setAttribute('aria-pressed', String(button.dataset.format === selectedFormat));
+  for (const button of formatOptions.children) button.setAttribute('aria-selected', String(button.dataset.format === selectedFormat));
 }
 formatTrigger.addEventListener('click', () => {
   formatPopover.hidden = !formatPopover.hidden;
   formatTrigger.setAttribute('aria-expanded', String(!formatPopover.hidden));
-  if (!formatPopover.hidden) formatPopover.style.maxHeight = `${Math.max(88, innerHeight - formatPopover.getBoundingClientRect().top - 12)}px`;
+  if (!formatPopover.hidden) {
+    formatPopover.style.maxHeight = `${Math.max(88, innerHeight - formatPopover.getBoundingClientRect().top - 12)}px`;
+    formatOptions.querySelector('[aria-selected="true"]')?.focus({preventScroll:true});
+  }
 });
 document.addEventListener('pointerdown', event => { if (!ageToolbar.contains(event.target)) closeAgeFormat(); });
-document.addEventListener('keydown', event => { if (event.key === 'Escape' && !formatPopover.hidden) { closeAgeFormat(); formatTrigger.focus({preventScroll:true}); } });
+document.addEventListener('keydown', event => {
+  if (formatPopover.hidden) return;
+  if (event.key === 'Escape' || event.key === 'Tab') {
+    closeAgeFormat();
+    if (event.key === 'Escape') { event.preventDefault(); formatTrigger.focus({preventScroll:true}); }
+    return;
+  }
+  const options = [...formatOptions.children].filter(button => !button.hidden);
+  const current = options.indexOf(document.activeElement);
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : event.key === 'ArrowDown' ? Math.min(current + 1, options.length - 1) : event.key === 'ArrowUp' ? Math.max(current - 1, 0) : -1;
+  if (next >= 0) { event.preventDefault(); options[next]?.focus({preventScroll:true}); }
+});
 const grid = document.querySelector('#catalog-grid');
 const agePanelColors = {orange:'#5b382d', blue:'#202d49', red:'#4b2022'};
 function updateAgeChrome() {
@@ -96,6 +117,7 @@ function render() {
     hero.querySelector('#age-landing-title').textContent = landing.title;
     hero.querySelector('#age-landing-portrait').src = `assets/optimized/${landing.portrait}`;
     hero.querySelector('#age-landing-portrait').alt = age === '0-3' ? 'Малыш' : age === '4-12' ? 'Ребёнок школьного возраста' : 'Подростки';
+    document.dispatchEvent(new Event('childpage:age-portrait-ready'));
     hero.querySelector('#age-landing-label').textContent = landing.label;
     document.querySelector('.catalog-content').setAttribute('aria-labelledby','age-landing-title');
   } else document.querySelector('.catalog-content').setAttribute('aria-labelledby','catalog-title');
