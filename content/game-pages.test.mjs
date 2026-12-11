@@ -25,7 +25,7 @@ test('build opens games directly and removes their obsolete material pages', asy
       await copyFile(join(project,'content',name), join(temporary,'content',name));
     }
   }
-  for (const name of ['index.html','catalog.html']) await copyFile(join(project,'dist',name), join(temporary,'dist',name));
+  for (const name of ['index.html','catalog.html','page-transition.js']) await copyFile(join(project,'dist',name), join(temporary,'dist',name));
   const source = JSON.parse(await readFile(join(temporary,'content','content.json'),'utf8'));
   const games = source.items.filter(item=>item.type==='game' && item.status==='published');
   source.items.push({...games[0],id:'external-game',slug:'external-game',gameUrl:'https://example.com/play'});

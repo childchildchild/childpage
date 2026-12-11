@@ -60,7 +60,7 @@ function drawSprite(sprite, x, y, pixel) {
 function paint() {
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = '#e4ecff'; ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = '#b7e5ff'; ctx.fillRect(0, 0, width, height);
   const scale = Math.min(width / 360, height / 540);
   ctx.translate(Math.round((width - 360 * scale) / 2), Math.round((height - 540 * scale) / 2));
   ctx.scale(scale, scale);
@@ -73,12 +73,12 @@ function paint() {
     if (!gate.collected) drawSprite(star, gate.x, gate.center, 4);
   }
   // Cover the entire bottom of tall phone screens, including the space below the world.
-  ctx.fillStyle = '#cbcced'; ctx.fillRect(-500, 510, 1400, Math.max(30, height / scale));
-  ctx.fillStyle = '#b4b5db'; ctx.fillRect(-500, 516, 1400, 6);
+  ctx.fillStyle = '#a5dabb'; ctx.fillRect(-500, 510, 1400, Math.max(30, height / scale));
+  ctx.fillStyle = '#77ba9a'; ctx.fillRect(-500, 516, 1400, 6);
   const offset = Math.floor(world.distance * .4) % 24;
   for (let x = -24; x < 390; x += 24) {
-    ctx.fillStyle = '#e4dff5'; ctx.fillRect(x - offset, 510, 12, 6);
-    ctx.fillStyle = '#b4b5db'; ctx.fillRect(x - offset + 6, 532, 6, 4);
+    ctx.fillStyle = '#d1f1b1'; ctx.fillRect(x - offset, 510, 12, 6);
+    ctx.fillStyle = '#77ba9a'; ctx.fillRect(x - offset + 6, 532, 6, 4);
   }
   // Rotate around the bird's centre so flaps lift its beak and falling lowers it.
   ctx.save();

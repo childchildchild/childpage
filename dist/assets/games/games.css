@@ -97,3 +97,187 @@ html:has(.game-tutorial[open]),body:has(.game-tutorial[open]){background:#f7f5ff
   .game-tutorial .lesson-actions{margin-top:auto;padding-top:1.25rem}
   .lesson-real-art{min-width:0}
 }
+
+/* Each game carries its own colours through the field, lesson and results. */
+:root {
+  --game-ink: #254884;
+  --game-bright: #a7ddff;
+  --game-soft: #dff4ff;
+  --game-companion: #ffe294;
+  --game-depth: var(--space-1);
+}
+
+:root:has(.balloons-page) {
+  --game-ink: #653478;
+  --game-bright: #f5b5e0;
+  --game-soft: #e6dcff;
+  --game-companion: #ffdd88;
+}
+:root:has(.tower-page) {
+  --game-ink: #823e23;
+  --game-bright: #ffb774;
+  --game-soft: #ffe4bb;
+  --game-companion: #a6dfdd;
+}
+:root:has(.blocks-page) {
+  --game-ink: #463875;
+  --game-bright: #cbb5ff;
+  --game-soft: #e8ddff;
+  --game-companion: #a6e9d8;
+}
+:root:has(.words-page) {
+  --game-ink: #773a18;
+  --game-bright: #ffc965;
+  --game-soft: #ffedc5;
+  --game-companion: #ffd1d6;
+}
+:root:has(.memory-page) {
+  --game-ink: #285d56;
+  --game-bright: #9de1c4;
+  --game-soft: #d9f6e8;
+  --game-companion: #f6d096;
+}
+:root:has(.puzzles-page) {
+  --game-ink: #603b86;
+  --game-bright: #d6b5fb;
+  --game-soft: #f1e0ff;
+  --game-companion: #ffcfb3;
+}
+
+html:has(.game-page) body,
+html:has(.game-page) {
+  background: var(--game-soft);
+}
+
+html:has(.game-page) body,
+body .puzzles-page.game-page {
+  background:
+    radial-gradient(ellipse at 86% 16%, var(--game-companion), transparent 49%),
+    radial-gradient(ellipse at 8% 86%, var(--game-bright), transparent 51%),
+    var(--game-soft);
+}
+
+.game-header .game-back,
+.game-header .game-pause,
+.lesson-top .game-back {
+  color: var(--game-ink);
+  background: var(--color-page);
+  box-shadow: 0 var(--game-depth) 0 var(--game-bright);
+}
+
+.game-controls button[aria-pressed="true"] { background: var(--game-soft); }
+.game-page .game-score,
+.game-page :is(.memory-progress, .words-progress, .blocks-stats > span, .puzzles-progress) {
+  background: var(--color-page);
+  color: var(--game-ink);
+  box-shadow: 0 var(--game-depth) 0 var(--game-bright);
+}
+
+.game-page :is(.tower-score, .balloons-score, .blocks-stats) :is(i, b),
+.game-page :is(.tower-best, .balloons-misses, .tower-decoration),
+.game-page .game-header h1,
+.puzzles-page .puzzles-content h2 { color: var(--game-ink); }
+
+.game-page .flight-overlay { background: color-mix(in srgb, var(--game-soft) 80%, transparent); }
+
+.game-page :is(.flight-message, .memory-win-card) {
+  border: var(--space-1) solid var(--game-bright);
+  border-radius: var(--radius-dialog);
+  background: var(--color-page);
+  box-shadow: 0 var(--game-depth) 0 var(--game-ink), var(--shadow-overlay);
+}
+
+.game-page :is(.flight-message, .memory-win-card) h2,
+.game-tutorial :is(h2, .lesson-name) { color: var(--game-ink); }
+
+.game-page .game-primary,
+.game-tutorial .game-primary,
+body .puzzles-page .puzzles-button.is-primary {
+  background: var(--game-bright);
+  color: var(--game-ink);
+  border-radius: var(--radius-card-small);
+  box-shadow: 0 var(--game-depth) 0 var(--game-ink);
+}
+
+.game-tutorial {
+  border-color: var(--game-bright);
+  background: linear-gradient(160deg, var(--game-soft), var(--color-page) 58%);
+}
+.game-tutorial::backdrop { background: color-mix(in srgb, var(--game-soft) 85%, transparent); }
+.game-tutorial :is(.lesson-skip, .lesson-prev, .lesson-real-cue) {
+  background: var(--color-page);
+  color: var(--game-ink);
+}
+.game-tutorial .lesson-demo {
+  background:
+    radial-gradient(circle, var(--color-page) 12%, transparent 15%) 0 0 / var(--space-9) var(--space-9),
+    linear-gradient(140deg, var(--game-bright), var(--game-companion));
+}
+
+.balloons-page.game-page {
+  background: linear-gradient(var(--game-companion), var(--game-soft) 46%, var(--game-bright));
+}
+
+.memory-page .memory-back {
+  background: linear-gradient(145deg, var(--game-bright), var(--game-ink));
+  box-shadow: 0 var(--game-depth) 0 var(--game-ink);
+}
+.memory-page .memory-card:nth-child(3n + 2) .memory-back {
+  background: linear-gradient(145deg, #f7bd78, #a7584a);
+}
+.memory-page .memory-card:nth-child(3n) .memory-back {
+  background: linear-gradient(145deg, #c3aeff, #7453a5);
+}
+.memory-page .memory-card.is-matched .memory-front {
+  background: var(--game-soft);
+  border-color: var(--game-bright);
+}
+
+.words-page .words-picture {
+  background: radial-gradient(circle at 30% 20%, var(--color-page), var(--game-companion) 84%);
+  box-shadow: 0 var(--game-depth) 0 var(--game-bright), var(--shadow-overlay);
+}
+.words-page .word-slot:not(.is-filled, .is-hint) {
+  border-color: var(--game-bright);
+  box-shadow: 0 var(--game-depth) 0 var(--game-bright);
+}
+.words-page .word-letter:not(.is-used, .is-hint) {
+  background: var(--game-bright);
+  color: var(--game-ink);
+  box-shadow: 0 var(--game-depth) 0 var(--game-ink);
+}
+.words-page .word-letter:nth-child(2n):not(.is-used, .is-hint) { background: var(--game-companion); }
+
+.blocks-page .blocks-board {
+  background: var(--game-ink);
+  border-color: var(--game-bright);
+  box-shadow: 0 var(--game-depth) 0 var(--game-ink), var(--shadow-overlay);
+}
+.blocks-page .blocks-cell:not(.is-preview) { background: var(--game-soft); }
+.blocks-page .blocks-cell.is-blocked { outline-color: var(--game-ink); }
+
+body .puzzles-page .puzzles-choice-levels .puzzles-level.is-selected {
+  background: var(--game-bright);
+  color: var(--game-ink);
+  box-shadow: 0 var(--game-depth) 0 var(--game-ink);
+}
+body .puzzles-page .puzzles-choice-grid .puzzles-choice-card { box-shadow: 0 var(--game-depth) 0 var(--game-bright); }
+body .puzzles-page .puzzles-choice-grid .puzzles-choice-card:hover { background: var(--game-soft); }
+.puzzles-page .puzzles-layout { background: linear-gradient(135deg, var(--game-companion), var(--game-soft)); }
+.puzzles-page .puzzles-surface-label { color: var(--game-ink); }
+.puzzles-page .puzzles-silhouette { stroke: var(--game-bright); }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="true"]) .game-tutorial :is(.game-primary, .lesson-skip, .lesson-prev):not(:disabled) {
+    transition: transform var(--motion-fast) var(--ease-button);
+  }
+  html:not([data-reduce-motion="true"]) .game-tutorial :is(.game-primary, .lesson-skip, .lesson-prev):not(:disabled):active {
+    transform: translateY(var(--motion-press-shift));
+  }
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  html:has(.game-page) body, body .puzzles-page.game-page, .game-tutorial .lesson-demo {
+    background: var(--color-page);
+  }
+}

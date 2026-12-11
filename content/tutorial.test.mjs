@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {tutorials,showGameTutorial} from '../dist/assets/games/game-tutorial.mjs';
 
 class Element {
-  constructor(){this.listeners={};this.nodes=new Map();this.textContent='';this.style={setProperty(){}};this.classList={toggle(){}};}
+  constructor(){this.listeners={};this.nodes=new Map();this.textContent='';this.style={setProperty(){}};this.classList={toggle(){},add(){}};}
   setAttribute(){}
   getAttribute(){return null;}
   removeAttribute(){}
@@ -23,9 +23,9 @@ class Element {
 test('each game waits for its tutorial, supports going back, and starts exactly once',()=>{
   let dialog;
   const original=globalThis.document;
-  globalThis.document={createElement(tag){const element=new Element();if(tag==='dialog')dialog=element;return element;},querySelector(){return new Element();},body:{append(){}}};
+  globalThis.document={createElement(tag){const element=new Element();if(tag==='dialog')dialog=element;return element;},createElementNS(){return new Element();},querySelector(){return new Element();},body:{append(){}}};
   try{
-    assert.equal(Object.keys(tutorials).length,6);
+    assert.deepEqual(Object.keys(tutorials).sort(), ['balloons','bird','blocks','memory','puzzles','tower','words']);
     for(const game of Object.keys(tutorials)){
       let starts=0;showGameTutorial(game,()=>starts++);
       const next=dialog.querySelector('.lesson-next'),prev=dialog.querySelector('.lesson-prev');
@@ -43,7 +43,7 @@ test('each game waits for its tutorial, supports going back, and starts exactly 
 test('skip works from every step in every game, and Escape also starts directly',()=>{
   let dialog;
   const original=globalThis.document;
-  globalThis.document={createElement(tag){const element=new Element();if(tag==='dialog')dialog=element;return element;},querySelector(){return new Element();},body:{append(){}}};
+  globalThis.document={createElement(tag){const element=new Element();if(tag==='dialog')dialog=element;return element;},createElementNS(){return new Element();},querySelector(){return new Element();},body:{append(){}}};
   try{
     for(const game of Object.keys(tutorials)){
       for(let step=0;step<3;step++){

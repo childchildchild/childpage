@@ -176,7 +176,7 @@ function desk(){
 function paint(){
   renderPose=null;
   ctx.setTransform(ratio,0,0,ratio,0,0);
-  ctx.fillStyle=sky||'#e8e8f8';ctx.fillRect(0,0,width,height);
+  ctx.fillStyle=sky||'#b9e8e4';ctx.fillRect(0,0,width,height);
   scale=Math.min(width/360,height/620)*1.06;
   originX=width*.5;originY=height*.78+world.camera*scale;
   room();
@@ -283,7 +283,7 @@ syncBalance();
 new ResizeObserver(()=>{
   const rect=canvas.getBoundingClientRect();width=rect.width;height=rect.height;if(!width||!height)return;
   ratio=Math.min(window.devicePixelRatio||1,1.5);canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
-  ctx.setTransform(ratio,0,0,ratio,0,0);sky=ctx.createLinearGradient(0,0,0,height);sky.addColorStop(0,'#e5e7f8');sky.addColorStop(.6,'#f4edf8');sky.addColorStop(1,'#fff1e8');paint();
+  ctx.setTransform(ratio,0,0,ratio,0,0);sky=ctx.createLinearGradient(0,0,0,height);sky.addColorStop(0,'#b9e8e4');sky.addColorStop(.6,'#fff2ca');sky.addColorStop(1,'#ffd3ab');paint();
 }).observe(canvas);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('../../sw.js').catch(()=>{});
 
