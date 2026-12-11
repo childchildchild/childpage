@@ -24,16 +24,9 @@ function startAmbientMotion() {
 
   function updateParallax() {
     frame = 0;
-    const height = innerHeight;
-    const offsets = [];
-    if (visible.has(hero)) offsets.push([hero, Math.max(0, -hero.getBoundingClientRect().top) * .1]);
-    for (const card of ages) {
-      if (!visible.has(card)) continue;
-      const {top, height: cardHeight} = card.getBoundingClientRect();
-      const offset = (height / 2 - top - cardHeight / 2) * .07;
-      offsets.push([card, Math.max(-8, Math.min(8, offset))]);
-    }
-    for (const [element, offset] of offsets) element.style.setProperty('--ambient-scroll', `${offset}px`);
+    if (!visible.has(hero)) return;
+    const offset = Math.max(0, -hero.getBoundingClientRect().top) * .1;
+    hero.style.setProperty('--ambient-scroll', `${offset}px`);
   }
 
   function scheduleParallax() {
@@ -95,7 +88,7 @@ function startAmbientMotion() {
       for (const badge of activeGlints) stopGlint(badge);
     }
 
-    const needsScroll = enabled && (heroVisible || ages.some(card => visible.has(card)));
+    const needsScroll = heroVisible;
     if (needsScroll !== scrolling) {
       scrolling = needsScroll;
       if (scrolling) {
@@ -124,7 +117,6 @@ function startAmbientMotion() {
         visible.delete(target);
         stopGlint(target);
         target.classList.remove('ambient-reveal');
-        target.style.removeProperty('--ambient-scroll');
       }
     }
     syncMotion();

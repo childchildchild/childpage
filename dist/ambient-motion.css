@@ -1,6 +1,6 @@
 @media (prefers-reduced-motion: no-preference) {
   html[data-ambient-ready]:not([data-reduce-motion="true"]) {
-    & .hero :is(h1, .hero-visual), & .age-art img {
+    & .hero :is(h1, .hero-visual) {
       translate: 0 var(--ambient-scroll, 0px);
     }
 
