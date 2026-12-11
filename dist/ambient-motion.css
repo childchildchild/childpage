@@ -1,3 +1,15 @@
+.first-screen .hero .planet {
+  --planet-center-x: 49.2%;
+  --planet-center-y: 51.1%;
+  transform-origin: var(--planet-center-x) var(--planet-center-y);
+  transform: translateX(calc(-1 * var(--planet-center-x)));
+}
+
+.first-screen .hero .planet[src*="christmas-earth.webp"] {
+  --planet-center-x: 49%;
+  --planet-center-y: 52%;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html[data-ambient-ready]:not([data-reduce-motion="true"]) {
     & .hero :is(h1, .hero-visual) {
@@ -73,14 +85,19 @@
 }
 
 @keyframes ambient-planet {
-  25% {
-    translate: calc(-1 * var(--space-1)) var(--space-1);
-    rotate: calc(-1 * var(--motion-float-tilt));
+  from, to {
+    transform: translateX(calc(-1 * var(--planet-center-x))) rotate(0) scale(1);
   }
-  50% { scale: var(--motion-float-scale); }
+  25% {
+    transform: translate(calc(-1 * var(--planet-center-x) - var(--space-1)), var(--space-1))
+      rotate(calc(-1 * var(--motion-float-tilt))) scale(1);
+  }
+  50% {
+    transform: translateX(calc(-1 * var(--planet-center-x))) rotate(0) scale(var(--motion-float-scale));
+  }
   75% {
-    translate: var(--space-1) calc(-1 * var(--space-1));
-    rotate: var(--motion-float-tilt);
+    transform: translate(calc(var(--space-1) - var(--planet-center-x)), calc(-1 * var(--space-1)))
+      rotate(var(--motion-float-tilt)) scale(1);
   }
 }
 
