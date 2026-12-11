@@ -275,11 +275,16 @@ body .puzzles-page .puzzles-button.is-primary {
 .words-page .word-letter:nth-child(2n):not(.is-used, .is-hint) { background: var(--game-companion); }
 
 .blocks-page .blocks-board {
-  background: var(--game-ink);
+  background: var(--game-bright);
+  background: color-mix(in srgb, var(--game-soft) 91%, var(--game-ink));
   border-color: var(--game-bright);
-  box-shadow: 0 var(--game-depth) 0 var(--game-ink), var(--shadow-overlay);
+  box-shadow: 0 var(--game-depth) 0 var(--game-bright), var(--shadow-overlay);
 }
-.blocks-page .blocks-cell:not(.is-preview) { background: var(--game-soft); }
+.blocks-page .blocks-cell:not(.is-preview) {
+  background: var(--game-soft);
+  box-shadow: none;
+}
+.blocks-page .blocks-cell.is-preview { outline-color: var(--game-ink); }
 .blocks-page .blocks-cell.is-blocked { outline-color: var(--game-ink); }
 
 body .puzzles-page .puzzles-choice-levels .puzzles-level.is-selected {
