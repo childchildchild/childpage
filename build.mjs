@@ -257,7 +257,7 @@ const updatedPublicAssets = new Map([
   ['catalog.css', '20261211-simple-motion'],
   ['video-player.css', '20261211-simple-motion'], ['video-player.js', '20261211-menus1'],
   ['games.css', '20261211-game-sparks'], ['puzzles.js', '20261211-game-sparks'],
-  ['bird.js', '20261211-game-sparks'], ['tower.js', '20261211-game-sparks'], ['tower.css', '20261211-game-rewards'],
+  ['bird.js', '20261211-bird-label'], ['tower.js', '20261211-game-sparks'], ['tower.css', '20261211-game-rewards'],
   ['balloons.js', '20261211-balloon-streaks2'], ['memory.js', '20261211-game-sparks'], ['words.js', '20261211-game-sparks'],
 ]);
 // Cover static pages, games, and generated materials with the same loader.

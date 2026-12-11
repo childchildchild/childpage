@@ -106,7 +106,7 @@ function tick(time) {
         x: bounds.left + (width - 360 * scale) / 2 + world.bird.x * scale,
         y: bounds.top + (height - 540 * scale) / 2 + world.bird.y * scale,
       };
-      rewards.show(world.score === 1 ? 'Первая звёздочка!' : `На счету ${world.score} звёзд!`, 'star', at);
+      rewards.show(world.score === 1 ? 'Первая звёздочка!' : `${world.score} звёзд!`, 'star', at);
     }
   }
   paint();
