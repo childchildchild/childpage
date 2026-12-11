@@ -105,6 +105,7 @@ html:has(.game-tutorial[open]),body:has(.game-tutorial[open]){background:#f7f5ff
   --game-soft: #dff4ff;
   --game-companion: #ffe294;
   --game-depth: var(--space-1);
+  --game-win-motion: 1200ms;
 }
 
 :root:has(.balloons-page) {
@@ -292,7 +293,82 @@ body .puzzles-page .puzzles-choice-grid .puzzles-choice-card:hover { background:
 .puzzles-page .puzzles-surface-label { color: var(--game-ink); }
 .puzzles-page .puzzles-silhouette { stroke: var(--game-bright); }
 
+/* Start, pause and win screens use the same simple layout and a game emblem. */
+.game-page :is(.flight-message, .memory-win-card) {
+  border-color: var(--color-page);
+  box-shadow: 0 var(--game-depth) 0 var(--game-bright), var(--shadow-overlay);
+}
+.game-page :is(.flight-message, .memory-win-card) p {
+  max-inline-size: 30ch;
+  margin-inline: auto;
+  text-wrap: pretty;
+}
+.game-page .memory-win {
+  background: color-mix(in srgb, var(--game-soft) 85%, transparent);
+}
+.game-page :is(.game-message-symbol, .tower-decoration, .flight-bird, .game-win-emblem) {
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-height-large);
+  height: var(--control-height-large);
+  padding: var(--space-3);
+  border-radius: var(--radius-card-large);
+  background: var(--game-soft);
+  color: var(--game-ink);
+  font-size: var(--font-size-title-large);
+  line-height: 1;
+}
+.game-page .flight-bird { object-fit: contain; }
+.game-page .balloons-decoration {
+  width: fit-content;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card-large);
+  background: var(--game-soft);
+}
+.game-page .game-win-emblem {
+  position: relative;
+  background: var(--game-companion);
+}
+.game-win-emblem::before,
+.game-win-emblem::after {
+  content: "";
+  position: absolute;
+  width: var(--space-4);
+  aspect-ratio: 1;
+  clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
+  background: var(--game-ink);
+}
+.game-win-emblem::before { top: 0; left: calc(-1 * var(--space-3)); }
+.game-win-emblem::after { right: calc(-1 * var(--space-3)); bottom: 0; }
+.puzzles-page .puzzles-win > .game-win-emblem { margin-bottom: var(--space-5); }
+.puzzles-page .puzzles-keepsake {
+  width: min(100%, var(--control-width-wide));
+  margin: 0 auto var(--space-10);
+  padding: var(--space-3);
+  border-radius: var(--radius-card-large);
+  background: var(--color-page);
+  box-shadow: 0 var(--game-depth) 0 var(--game-bright);
+}
+.puzzles-page .puzzles-keepsake .puzzles-result { margin: 0; }
+.puzzles-page .puzzles-keepsake .puzzles-caption {
+  margin: var(--space-5) var(--space-3) var(--space-3);
+  color: var(--game-ink);
+  font-size: var(--font-size-body);
+}
+.puzzles-page .puzzles-win .puzzles-actions { margin-bottom: var(--space-7); }
+.words-page .words-message.is-complete {
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--color-page);
+  color: var(--game-ink);
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="true"]) :is(.memory-win:not([hidden]), .puzzles-win) .game-win-emblem::before,
+  html:not([data-reduce-motion="true"]) :is(.memory-win:not([hidden]), .puzzles-win) .game-win-emblem::after {
+    animation: game-win-sparkle var(--game-win-motion) var(--ease-motion) both;
+  }
   html:not([data-reduce-motion="true"]) .game-tutorial :is(.game-primary, .lesson-skip, .lesson-prev):not(:disabled) {
     transition: transform var(--motion-fast) var(--ease-button);
   }
@@ -301,9 +377,21 @@ body .puzzles-page .puzzles-choice-grid .puzzles-choice-card:hover { background:
   }
 }
 
+@keyframes game-win-sparkle {
+  from { opacity: 0; transform: scale(.65); }
+  60% { opacity: .8; transform: scale(1.05); }
+  to { opacity: 0; transform: scale(1); }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .game-page .flight-message :is(.game-message-symbol, .tower-decoration, .flight-bird, .balloons-decoration),
+  .memory-page .memory-win-card .game-win-emblem { display: none; }
+}
+
 @media (prefers-contrast: more), (forced-colors: active) {
   html:has(.game-page) body, body .puzzles-page.game-page, .game-tutorial .lesson-demo {
     background: var(--color-page);
   }
-  .lesson-demo:has(.art-tower)::before, .balloons-sky::before, .balloons-sky::after { display: none; }
+  .lesson-demo:has(.art-tower)::before, .balloons-sky::before, .balloons-sky::after,
+  .game-win-emblem::before, .game-win-emblem::after { display: none; }
 }

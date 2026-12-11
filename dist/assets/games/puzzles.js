@@ -303,18 +303,28 @@ function place(index) {
 function showWin() {
   begin('win'); root.classList.add('puzzles-win');
   const finished = completeCount(theme) === theme.pictures.length;
+  const emblem = node('span', 'game-win-emblem');
+  emblem.setAttribute('aria-hidden', 'true');
+  emblem.append(node('i', 'ph-fill ph-star'));
+  root.append(emblem);
   heading(finished ? 'Вся история собрана!' : 'Ура! Картинка собрана!');
-  root.append(image(picture.file, pictureName(picture), 'puzzles-result'));
-  if (pictureCaption(picture)) root.append(node('p', 'puzzles-caption', pictureCaption(picture)));
+  const keepsake = node('figure', 'puzzles-keepsake');
+  const result = image(picture.file, pictureName(picture), 'puzzles-result');
+  result.loading = 'eager';
+  keepsake.append(result);
+  const caption = pictureCaption(picture);
+  if (caption) keepsake.append(node('figcaption', 'puzzles-caption', caption));
+  root.append(keepsake);
   const next = theme.pictures[theme.pictures.indexOf(picture) + 1];
   const controls = [];
   if (finished) controls.push(button('Выбрать пазл', showChoice, true));
+  else if (!next) controls.push(button('К выбору', showChoice, true));
   if (next) controls.push(button('Следующая картинка', () => {
     picture = next;
     startPuzzle();
-  }, true));
+  }, !finished));
   controls.push(button('Ещё раз', startPuzzle));
-  if (!finished) controls.push(button('К выбору', showChoice));
+  if (!finished && next) controls.push(button('К выбору', showChoice));
   actions(...controls);
   if (!progress.persistent) root.append(node('p', 'puzzles-copy', 'Прогресс сохранён только до закрытия страницы.'));
 }
