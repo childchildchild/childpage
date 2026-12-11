@@ -2,6 +2,7 @@ import { showGameTutorial } from './game-tutorial.mjs?v=20261130-mobile-fit1';
 import { createWorld, flap, step } from './bird-world.mjs?v=20261130-heights1';
 import { palette, bird, birdUp, cloud, star, sun } from './pixel-art.mjs';
 import { createGameAudio } from './game-audio.mjs';
+import { createGameRewards } from './game-rewards.mjs';
 
 const canvas = document.querySelector('#flight');
 const ctx = canvas.getContext('2d', { alpha: false });
@@ -12,6 +13,7 @@ const scoreLabel = document.querySelector('#score');
 const announcement = document.querySelector('#game-announcement');
 const soundButton = document.querySelector('#sound');
 const audio = createGameAudio();
+const rewards = createGameRewards(canvas.closest('.game-page'));
 if (window.childpagePreferences?.get().sound) { soundButton.setAttribute('aria-pressed', 'true'); soundButton.setAttribute('aria-label', 'Выключить звук'); soundButton.firstElementChild.className = 'ph-bold ph-speaker-high'; }
 let soundEnabled = window.childpagePreferences?.get().sound === true;
 soundButton.addEventListener('click', async () => {
@@ -97,6 +99,8 @@ function tick(time) {
     scoreLabel.textContent = String(world.score);
     announcement.textContent = `Звёздочек собрано: ${world.score}`;
     audio.play('star');
+    if (!world.ended && world.score === 1) rewards.show('Первая звёздочка!');
+    else if (!world.ended && world.score % 5 === 0) rewards.show(`На счету ${world.score} звёзд!`);
   }
   paint();
   if (world.ended) { finish(); return; }
@@ -105,6 +109,7 @@ function tick(time) {
 
 function finish() {
   running = false;
+  rewards.clear();
   audio.play('finish');
   pauseButton.disabled = true;
   document.querySelector('#overlay-title').textContent = 'Попробуем ещё?';
@@ -117,6 +122,7 @@ function finish() {
 
 function pause() {
   if (!running) return;
+  rewards.clear();
   running = false; cancelAnimationFrame(frame);
   pauseButton.setAttribute('aria-pressed', 'true');
   pauseButton.setAttribute('aria-label', 'Продолжить игру');

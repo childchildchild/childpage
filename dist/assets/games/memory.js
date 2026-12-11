@@ -1,6 +1,7 @@
 import { showGameTutorial } from './game-tutorial.mjs?v=20261130-mobile-fit1';
 import { createMemory, reveal, closeUnmatched } from './memory-world.mjs';
 import { createGameAudio } from './game-audio.mjs';
+import { createGameRewards } from './game-rewards.mjs';
 
 const board = document.querySelector('#memory-board');
 const progress = document.querySelector('#memory-progress');
@@ -10,11 +11,13 @@ const again = document.querySelector('#memory-again');
 const announcement = document.querySelector('#memory-announcement');
 const soundButton = document.querySelector('#memory-sound');
 const audio = createGameAudio();
+const rewards = createGameRewards(board.closest('.game-page'));
 if (window.childpagePreferences?.get().sound) { soundButton.setAttribute('aria-pressed', 'true'); soundButton.setAttribute('aria-label', 'Выключить звук'); soundButton.firstElementChild.className = 'ph-bold ph-speaker-high'; }
 let soundEnabled = window.childpagePreferences?.get().sound === true;
 let state;
 let buttons = [];
 let timer;
+let streak = 0;
 
 function sync() {
   for (const [index, button] of buttons.entries()) {
@@ -38,6 +41,7 @@ function choose(index) {
     hint.textContent = 'А где вторая такая же?';
     audio.play('flap');
   } else if (result === 'miss') {
+    streak = 0;
     hint.textContent = 'Запомни картинки и попробуй ещё';
     announcement.textContent = 'Картинки разные. Попробуй ещё.';
     timer = setTimeout(() => {
@@ -45,23 +49,29 @@ function choose(index) {
       hint.textContent = 'Открой две карточки и найди пару';
     }, 1200);
   } else {
+    streak++;
     hint.textContent = 'Есть пара! Так держать!';
     announcement.textContent = `Пара найдена. ${progress.textContent}`;
     audio.play('star');
     if (result === 'complete') {
+      rewards.clear();
       timer = setTimeout(() => {
         win.hidden = false;
         announcement.textContent = 'Все шесть пар нашлись! Отличная работа!';
         again.focus({ preventScroll: true });
       }, 650);
-    } else if (document.activeElement === buttons[index]) {
-      buttons.find(button => !button.disabled)?.focus({ preventScroll: true });
+    } else {
+      if (state.matched.length === state.cards.length / 2) rewards.show('Половина пар найдена!', 'cards');
+      else if (streak === 2) rewards.show('Две пары подряд!', 'cards');
+      if (document.activeElement === buttons[index]) buttons.find(button => !button.disabled)?.focus({ preventScroll: true });
     }
   }
 }
 
 function restart() {
   clearTimeout(timer);
+  rewards.clear();
+  streak = 0;
   state = createMemory();
   win.hidden = true;
   hint.textContent = 'Открой две карточки и найди пару';

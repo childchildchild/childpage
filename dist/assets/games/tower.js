@@ -2,6 +2,7 @@ import {drawTowerObject,tone,shaded as shadeMaterial} from './tower-art.mjs?v=20
 import { showGameTutorial } from './game-tutorial.mjs?v=20261130-mobile-fit1';
 import {createTower,dropTowerBlock,advanceTower,towerColors,towerSurface,rotateTowerPoint} from './tower-world.mjs?v=20261130-rotation1';
 import {createGameAudio} from './game-audio.mjs';
+import {createGameRewards} from './game-rewards.mjs';
 
 const canvas=document.querySelector('#tower-canvas');
 const ctx=canvas.getContext('2d',{alpha:false});
@@ -11,17 +12,18 @@ const pauseButton=document.querySelector('#tower-pause');
 const soundButton=document.querySelector('#tower-sound');
 const score=document.querySelector('#tower-score');
 const bestLabel=document.querySelector('#tower-best');
-const praise=document.querySelector('#tower-praise');
 const announcement=document.querySelector('#tower-announcement');
 const audio=createGameAudio();
+const rewards=createGameRewards(canvas.closest('.game-page'));
 if(window.childpagePreferences?.get().sound){soundButton.setAttribute('aria-pressed','true');soundButton.setAttribute('aria-label','Выключить звук');soundButton.firstElementChild.className='ph-bold ph-speaker-high';}
 const recordKey='childpage-tower-best-v1';
 let best=0;
 try{const saved=Number(localStorage.getItem(recordKey));if(Number.isSafeInteger(saved)&&saved>0)best=saved;}catch{}
 bestLabel.textContent=String(best);
+let recordAtStart=best;
 let world=createTower();
 let running=false,started=false,soundEnabled=window.childpagePreferences?.get().sound===true;
-let frame=0,lastTime=0,accumulator=0,praiseTimer;
+let frame=0,lastTime=0,accumulator=0;
 let displayedBalance='';
 let width=360,height=640,ratio=1,scale=1,originX=180,originY=500;
 let renderPose=null;
@@ -212,15 +214,21 @@ function syncBalance(){
   const tipping=world.reason==='balance'&&['tipping','collapsing','ended'].includes(world.phase);
   const direction=world.load>.12?1:world.load<-.12?-1:0;
   const key=`${tipping}:${direction}`;if(displayedBalance===key)return;displayedBalance=key;
-  if(tipping){clearTimeout(praiseTimer);praise.hidden=true;announcement.textContent='Башня потеряла равновесие';}
+  if(tipping){rewards.clear();announcement.textContent='Башня потеряла равновесие';}
 }
 
 function updateScore(){
   score.textContent=String(world.score);
+  const newRecord=recordAtStart>0 && best===recordAtStart && world.score>best;
   if(world.score>best){best=world.score;bestLabel.textContent=String(best);try{localStorage.setItem(recordKey,String(best));}catch{}}
   announcement.textContent=`Высота башни: ${world.score}`;
   audio.play(world.lastPerfect||world.recovered?'star':'pop');
-  if(world.lastPerfect||world.recovered){clearTimeout(praiseTimer);praise.textContent=world.recovered?'Ровнее!':'Точно!';praise.hidden=false;praiseTimer=setTimeout(()=>praise.hidden=true,700);}
+  if(newRecord || world.score % 5 === 0) {
+    rewards.clear();
+    if(newRecord) rewards.show('Новый рекорд!', 'trophy');
+    else rewards.show(`Высота башни: ${world.score}!`, 'cube');
+  } else if(world.recovered) rewards.show('Равновесие спасено!', 'sparkle');
+  else if(world.lastPerfect) rewards.show('Точно в цель!', 'target');
 }
 
 function tick(time){
@@ -236,7 +244,7 @@ function tick(time){
 }
 
 function finish(){
-  running=false;clearTimeout(praiseTimer);praise.hidden=true;pauseButton.disabled=true;
+  running=false;rewards.clear();pauseButton.disabled=true;
   document.querySelector('#tower-title').textContent='Построим заново!';
   document.querySelector('#tower-text').textContent=`${world.reason==='balance'?'Перевес оказался слишком сильным.':'Предмет упал мимо.'} Высота: ${world.score}. В следующий раз клади противовес с другой стороны!`;
   start.textContent='Ещё раз';overlay.hidden=false;
@@ -245,7 +253,7 @@ function finish(){
 }
 function pause(){
   if(!running)return;
-  running=false;cancelAnimationFrame(frame);clearTimeout(praiseTimer);praise.hidden=true;
+  running=false;cancelAnimationFrame(frame);rewards.clear();
   document.querySelector('#tower-title').textContent='Передохнём?';
   document.querySelector('#tower-text').textContent='Башня подождёт. Продолжай, когда захочешь.';
   start.textContent='Продолжить';overlay.hidden=false;
@@ -253,7 +261,7 @@ function pause(){
   pauseButton.firstElementChild.className='ph-bold ph-play';
 }
 function resume(){
-  if(world.phase==='ended'){world=createTower();score.textContent='0';announcement.textContent='Строим новую башню!';}
+  if(world.phase==='ended'){world=createTower();recordAtStart=best;score.textContent='0';announcement.textContent='Строим новую башню!';}
   started=true;running=true;overlay.hidden=true;pauseButton.disabled=false;
   syncBalance();
   pauseButton.setAttribute('aria-pressed','false');pauseButton.setAttribute('aria-label','Пауза');pauseButton.firstElementChild.className='ph-bold ph-pause';

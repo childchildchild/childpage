@@ -1,6 +1,7 @@
 import { showGameTutorial } from './game-tutorial.mjs?v=20261130-mobile-fit1';
 import { createWords, nextLetter, chooseLetter, advanceWord } from './words-world.mjs';
 import { createGameAudio } from './game-audio.mjs';
+import { createGameRewards } from './game-rewards.mjs';
 
 const bank = document.querySelector('#words-bank');
 const slots = document.querySelector('#words-slots');
@@ -12,6 +13,7 @@ const hintButton = document.querySelector('#words-hint');
 const soundButton = document.querySelector('#words-sound');
 const announcement = document.querySelector('#words-announcement');
 const audio = createGameAudio();
+const rewards = createGameRewards(bank.closest('.game-page'));
 if (window.childpagePreferences?.get().sound) { soundButton.setAttribute('aria-pressed', 'true'); soundButton.setAttribute('aria-label', 'Выключить звук'); soundButton.firstElementChild.className = 'ph-bold ph-speaker-high'; }
 let state;
 let hinted = false;
@@ -67,6 +69,7 @@ function choose(id) {
     next.hidden = false;
     announcement.textContent = `${state.current.word}. ${message.textContent}`;
     audio.play('star');
+    if (state.round + 1 === 3 && state.words.length > 3) rewards.show('Уже три слова!', 'text-aa');
     next.focus({ preventScroll: true });
   } else {
     message.textContent = 'Верно! Какая буква дальше?';
@@ -77,6 +80,7 @@ function choose(id) {
 
 function renderRound() {
   clearTimeout(timer); busy = false; hinted = false;
+  rewards.clear();
   next.hidden = true; next.disabled = false;
   picture.textContent = state.current.emoji;
   picture.setAttribute('aria-label', state.current.word.toLocaleLowerCase('ru'));

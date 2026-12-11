@@ -1,6 +1,7 @@
 import { showGameTutorial } from './game-tutorial.mjs?v=20261130-mobile-fit1';
 import { createBalloons, advanceBalloons, popBalloon } from './balloons-world.mjs?v=20261130-speed2';
 import { createGameAudio } from './game-audio.mjs';
+import { createGameRewards } from './game-rewards.mjs';
 
 const page = document.querySelector('.balloons-page');
 const field = document.querySelector('#balloons-field');
@@ -12,6 +13,7 @@ const score = document.querySelector('#balloons-score');
 const missed = document.querySelector('#balloons-missed');
 const announcement = document.querySelector('#balloons-announcement');
 const audio = createGameAudio();
+const rewards = createGameRewards(page);
 if (window.childpagePreferences?.get().sound) { soundButton.setAttribute('aria-pressed', 'true'); soundButton.setAttribute('aria-label', 'Выключить звук'); soundButton.firstElementChild.className = 'ph-bold ph-speaker-high'; }
 let world = createBalloons();
 const balloons = new Map();
@@ -24,6 +26,7 @@ let lastTime = 0;
 let width = 360;
 let height = 640;
 let balloonWidth = 72;
+let streak = 0;
 
 function position(balloon) {
   return { x: width * balloon.x + Math.sin(world.time * .85 + balloon.phase) * Math.min(8, width * .014), y: height * balloon.y };
@@ -31,6 +34,7 @@ function position(balloon) {
 
 function render() {
   if (missed.textContent !== String(world.missed)) {
+    streak = 0;
     missed.textContent = String(world.missed);
     if (world.missed) announcement.textContent = `Пропущено шариков: ${world.missed} из 10`;
   }
@@ -72,6 +76,7 @@ function tick(time) {
 
 function finish() {
   running = false;
+  rewards.clear();
   page.classList.add('is-paused');
   pauseButton.disabled = true;
   document.querySelector('#balloons-title').textContent = 'Попробуем ещё?';
@@ -94,6 +99,8 @@ function pop(button) {
   field.append(effect); effects.set(effect, world.time + .45);
   const wasFocused = document.activeElement === button;
   render(); score.textContent = String(world.score);
+  streak++;
+  if (streak % 5 === 0) rewards.show(`Серия: ${streak} без пропусков!`, 'balloon');
   announcement.textContent = `Лопнувших шариков: ${world.score}`;
   audio.play('pop');
   if (wasFocused) [...balloons.values()].find(node => !node.disabled && node.tabIndex === 0)?.focus({ preventScroll: true });
@@ -112,6 +119,7 @@ field.addEventListener('click', event => {
 
 function pause() {
   if (!running) return;
+  rewards.clear();
   running = false; cancelAnimationFrame(frame); page.classList.add('is-paused');
   pauseButton.setAttribute('aria-pressed', 'true'); pauseButton.setAttribute('aria-label', 'Продолжить игру');
   pauseButton.firstElementChild.className = 'ph-bold ph-play';
@@ -128,6 +136,7 @@ function resume() {
     for (const effect of effects.keys()) effect.remove();
     effects.clear();
     world = createBalloons();
+    streak = 0;
     world.exitY = -balloonWidth * 1.65 / height;
     score.textContent = '0'; missed.textContent = '0';
     announcement.textContent = 'Новая игра!';

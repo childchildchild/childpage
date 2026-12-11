@@ -369,7 +369,32 @@ body .puzzles-page .puzzles-choice-grid .puzzles-choice-card:hover { background:
   color: var(--game-ink);
 }
 
+.game-reward {
+  position: absolute;
+  z-index: 3;
+  top: calc(max(var(--space-7), env(safe-area-inset-top)) + var(--control-height-standard) + var(--space-3));
+  right: max(var(--space-5), env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: min(58vw, var(--control-width-return));
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-card-small);
+  background: var(--game-companion);
+  color: var(--game-ink);
+  box-shadow: var(--shadow-control);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+  pointer-events: none;
+}
+.game-reward[hidden] { display: none; }
+.game-reward i { flex: none; font-size: var(--font-size-body-large); }
+.puzzles-page .game-reward { position: fixed; }
+
 @media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="true"]) .game-reward:not([hidden]) {
+    animation: game-reward-in var(--motion-base) var(--ease-motion) both;
+  }
   html:not([data-reduce-motion="true"]) :is(.memory-win:not([hidden]), .puzzles-win) .game-win-emblem::before,
   html:not([data-reduce-motion="true"]) :is(.memory-win:not([hidden]), .puzzles-win) .game-win-emblem::after {
     animation: game-win-sparkle var(--game-win-motion) var(--ease-motion) both;
@@ -380,6 +405,11 @@ body .puzzles-page .puzzles-choice-grid .puzzles-choice-card:hover { background:
   html:not([data-reduce-motion="true"]) .game-tutorial :is(.game-primary, .lesson-skip, .lesson-prev):not(:disabled):active {
     transform: translateY(var(--motion-press-shift));
   }
+}
+
+@keyframes game-reward-in {
+  from { transform: translateY(calc(-1 * var(--space-2))); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
 }
 
 @keyframes game-win-sparkle {
@@ -399,4 +429,5 @@ body .puzzles-page .puzzles-choice-grid .puzzles-choice-card:hover { background:
   }
   .lesson-demo:has(.art-tower)::before, .balloons-sky::before, .balloons-sky::after,
   .game-win-emblem::before, .game-win-emblem::after { display: none; }
+  .game-reward { box-shadow: none; }
 }

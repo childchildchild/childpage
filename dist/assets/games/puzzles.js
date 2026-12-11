@@ -1,7 +1,9 @@
 import {shuffledPieces, nearSlot, puzzleProgress, puzzleShape} from './puzzles-world.mjs?v=20261206-varied-pieces1';
 import {showGameTutorial} from './game-tutorial.mjs?v=20261207-simple-choice1';
+import {createGameRewards} from './game-rewards.mjs';
 
 const root = document.querySelector('#puzzles-content');
+const rewards = createGameRewards(root.closest('.game-page'));
 const back = document.querySelector('#puzzles-back');
 const announcement = document.querySelector('#puzzles-announcement');
 // Some browsers throw even when accessing localStorage, before getItem is called.
@@ -82,6 +84,7 @@ function completeCount(item) {
   return item.pictures.filter(entry => ids.has(entry.id)).length;
 }
 function begin(next, keepScroll = false) {
+  rewards.clear();
   cancelDrag(); loadId++; game = null; screen = next;
   clearTimeout(hintTimer);
   root.classList.remove('puzzles-choice', 'puzzles-win', 'puzzles-playing');
@@ -295,6 +298,8 @@ function place(index) {
   slot.classList.add('is-placed'); slot.setAttribute('aria-label', `Деталь ${index + 1} на месте`);
   slot.replaceChildren(pieceArt(index, level.cols, level.rows, picture.file));
   game.status.textContent = `На месте ${game.placed.size} из ${game.count}`;
+  if (game.placed.size === Math.ceil(game.count / 2)) rewards.show('Половина готова!', 'puzzle-piece');
+  else if (game.count > 4 && game.count - game.placed.size === 1) rewards.show('Осталась одна деталь!', 'puzzle-piece');
   if (game.placed.size === game.count) {
     progress.finish(theme.id, picture.id);
     showWin();
