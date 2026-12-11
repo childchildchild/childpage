@@ -278,8 +278,7 @@ body .puzzles-page .puzzles-button.is-primary {
   background: var(--game-bright);
   background: color-mix(in srgb, var(--game-soft) 91%, var(--game-ink));
   border-color: var(--game-bright);
-  border-color: color-mix(in srgb, var(--game-bright) 72%, var(--game-ink));
-  box-shadow: 0 var(--game-depth) 0 var(--game-bright), var(--shadow-overlay);
+  box-shadow: 0 var(--space-2) 0 color-mix(in srgb, var(--game-bright) 76%, var(--game-ink)), var(--shadow-overlay);
 }
 .blocks-page .blocks-cell:not(.is-preview) {
   background: var(--game-soft);
