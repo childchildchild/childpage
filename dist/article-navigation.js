@@ -1,10 +1,41 @@
 (() => {
   const storageKey = 'childpage-article-transition';
+  const coverTransitionKey = 'childpage-cover-transition';
   const historyKey = 'childpage-material-history-v1';
   const historyLimit = 20;
   const reduceMotion = () => window.childpagePreferences?.prefersReducedMotion() ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
   const currentPath = location.pathname;
   let backTarget;
+  let leavingCover;
+  let coverTransitionActive = false;
+
+  // Cross-document view transitions keep the source and destination cover paired.
+  addEventListener('pageswap', event => {
+    if (!event.viewTransition) return;
+    if (reduceMotion()) { event.viewTransition.skipTransition(); return; }
+    if (leavingCover) leavingCover.style.viewTransitionName = 'material-cover';
+  });
+  addEventListener('pagereveal', event => {
+    if (!event.viewTransition) return;
+    if (reduceMotion()) { event.viewTransition.skipTransition(); return; }
+    let pending;
+    try {
+      pending = JSON.parse(sessionStorage.getItem(coverTransitionKey) || 'null');
+      sessionStorage.removeItem(coverTransitionKey);
+    } catch { return; }
+    if (pending?.path !== currentPath || Date.now() - pending.at > 10000) return;
+    const cover = document.querySelector('.article-photo, .cartoon-cover');
+    if (!cover) return;
+    coverTransitionActive = true;
+    document.documentElement.classList.remove('article-entering');
+    cover.style.viewTransitionName = 'material-cover';
+    document.documentElement.classList.add('cover-transition-active');
+    const cleanupCover = () => {
+      cover.style.viewTransitionName = '';
+      document.documentElement.classList.remove('cover-transition-active');
+    };
+    event.viewTransition.finished.then(cleanupCover, cleanupCover);
+  });
   function materialPath(entry) {
     try { return new URL(entry.url, location.origin + '/').pathname.replace(/\.html$/i, '').replace(/\/+$/, '') || '/'; }
     catch { return ''; }
@@ -89,7 +120,7 @@
     sessionStorage.removeItem(storageKey);
     if (pending?.path === currentPath && Date.now() - pending.at < 10000 && !reduceMotion()) {
       const startEntering = () => {
-        if (document.querySelector('.article-page, .catalog-page, .cartoon-page')) {
+        if (!coverTransitionActive && document.querySelector('.article-page, .catalog-page, .cartoon-page')) {
           document.documentElement.classList.add('article-entering');
         }
       };
@@ -114,6 +145,12 @@
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target && link.target !== '_self' || link.hasAttribute('download')) return;
     const url = new URL(link.href);
     if (url.origin !== location.origin) return;
+    const card = link.closest('.latest-card, .catalog-card, .related-card');
+    const cover = card?.querySelector('.latest-visual img, .catalog-image img, .related-image img');
+    if (cover && !reduceMotion()) {
+      leavingCover = cover;
+      try { sessionStorage.setItem(coverTransitionKey, JSON.stringify({path:url.pathname,at:Date.now()})); } catch {}
+    }
     rememberMaterial(url);
     const page = document.querySelector('.article-page, .cartoon-page');
     const isBackLink = link.matches('.article-back, [data-article-back]');

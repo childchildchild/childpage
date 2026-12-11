@@ -8,3 +8,50 @@
   text-decoration: none;
   cursor: pointer;
 }
+
+/* Small controls respond without moving the surrounding layout. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="true"]) :is(button:not(:disabled), summary, [role="button"], .content-tile, .latest-card a, .catalog-card a, .related-card a, .age-link, .article-back, .action-button) {
+    transition: scale var(--motion-fast) var(--ease-button);
+  }
+  html:not([data-reduce-motion="true"]) :is(button:not(:disabled), summary, [role="button"], .content-tile, .latest-card a, .catalog-card a, .related-card a, .age-link, .article-back, .action-button):active {
+    scale: var(--motion-press-scale);
+  }
+  html:not([data-reduce-motion="true"]) :is(.first-screen .age-link, .cartoon-watch, .article-home:not(.article-home--return)) {
+    transition: scale var(--motion-fast) var(--ease-button), translate var(--motion-fast) var(--ease-motion);
+  }
+  html:not([data-reduce-motion="true"]) :is(.first-screen .age-link, .cartoon-watch, .article-home:not(.article-home--return)):active {
+    translate: 0 var(--motion-press-shift);
+  }
+  html:not([data-reduce-motion="true"]) :is(.latest-grid, .catalog-grid, .related-track) {
+    animation: cover-page-appear var(--motion-base) var(--ease-motion) both;
+  }
+}
+
+:is(.first-screen .age-link, .cartoon-watch, .article-home:not(.article-home--return)) {
+  box-shadow: var(--shadow-control-raised);
+}
+:is(.first-screen .age-link, .cartoon-watch, .article-home:not(.article-home--return)):active {
+  box-shadow: none;
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  :is(.first-screen .age-link, .cartoon-watch, .article-home:not(.article-home--return)) {
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: none; }
+html.cover-transition-active::view-transition-new(root) { animation: var(--motion-base) var(--ease-motion) both cover-page-appear; }
+::view-transition-old(material-cover),
+::view-transition-new(material-cover) { animation-duration: var(--motion-base); animation-timing-function: var(--ease-motion); }
+@keyframes cover-page-appear { from { opacity: 0; } to { opacity: 1; } }
+html.cover-transition-active :is(.article-page, .cartoon-page) { animation: none !important; }
+html[data-reduce-motion="true"]::view-transition-new(root),
+html[data-reduce-motion="true"]::view-transition-old(material-cover),
+html[data-reduce-motion="true"]::view-transition-new(material-cover) { animation: none; }

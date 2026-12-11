@@ -65,6 +65,15 @@
   --shadow-overlay: 0 0 34px rgba(0, 0, 0, 0.12);
   --shadow-floating: 0 8px 28px rgba(0, 0, 0, 0.16);
   --shadow-control: 0 1px 4px #0005;
+  --shadow-control-raised: inset 0 1px 0 var(--color-white), var(--shadow-control);
+
+  /* Motion */
+  --motion-fast: 120ms;
+  --motion-base: 220ms;
+  --ease-motion: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-button: cubic-bezier(0.2, 0.8, 0.2, 1.05);
+  --motion-press-scale: 0.97;
+  --motion-press-shift: 2px;
 
   /* Controls */
   --tap-target-min: 44px;

@@ -19,7 +19,7 @@
     autoplayVideo: saved.autoplayVideo === true,
   };
   const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const reduced = () => state.reduceMotion === null ? systemMotion.matches : state.reduceMotion;
+  const reduced = () => systemMotion.matches || state.reduceMotion === true;
   function apply() {
     root.dataset.readingSize = state.textSize;
     root.dataset.reduceMotion = String(reduced());
@@ -28,7 +28,7 @@
     document.dispatchEvent(new CustomEvent('childpage-preferences-change', { detail: { ...state, effectiveReduceMotion: reduced() } }));
   }
   function persist() { try { localStorage.setItem(key, JSON.stringify(state)); return true; } catch { return false; } }
-  systemMotion.addEventListener?.('change', () => { if (state.reduceMotion === null) apply(); });
+  systemMotion.addEventListener?.('change', apply);
   apply();
   window.childpagePreferences = {
     get: () => ({ ...state, effectiveReduceMotion: reduced() }),
