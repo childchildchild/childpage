@@ -249,11 +249,12 @@ await writeFile(catalogFile, catalogWithActionButtons.slice(0, slotStart + start
 const seasonGate = '<script data-season-gate>document.documentElement.setAttribute("data-season-pending","");setTimeout(()=>document.documentElement.removeAttribute("data-season-pending"),3500)</script><style>html[data-season-pending] body{visibility:hidden}</style>';
 const motionBootstrap = '<script data-motion-bootstrap>(()=>{let saved={};try{saved=JSON.parse(localStorage.getItem("childpage-preferences")||"{}")||{}}catch{}if(matchMedia("(prefers-reduced-motion: reduce)").matches||saved.reduceMotion===true)document.documentElement.dataset.reduceMotion="true"})()</script>';
 const updatedPublicAssets = new Map([
-  ['tokens.css', '20261211-motion2'], ['action-buttons.css', '20261211-motion2'],
-  ['article-navigation.js', '20261211-motion2'], ['preferences.js', '20261211-motion2'],
+  ['tokens.css', '20261211-simple-motion'], ['action-buttons.css', '20261211-simple-motion'],
+  ['article-navigation.js', '20261211-simple-motion'], ['preferences.js', '20261211-motion2'],
   ['latest.js', '20261211-motion2'], ['age-landing.css', '20261211-menus1'],
-  ['content-page.css', '20261211-motion2'], ['cartoon.css', '20261211-motion2'],
-  ['video-player.css', '20261211-menus1'], ['video-player.js', '20261211-menus1'],
+  ['content-page.css', '20261211-simple-motion'], ['cartoon.css', '20261211-simple-motion'],
+  ['catalog.css', '20261211-simple-motion'],
+  ['video-player.css', '20261211-simple-motion'], ['video-player.js', '20261211-menus1'],
   ['games.css', '20261211-motion2'],
 ]);
 // Cover static pages, games, and generated materials with the same loader.
@@ -266,8 +267,8 @@ async function addPageLoaders(directory) {
       const html = await readFile(file, 'utf8');
       const seasonal = html.includes('seasonal.js?v=')
         ? html.replace(/seasonal\.js\?v=[^"\s]+/g, 'seasonal.js?v=20261211-snow2')
-          .replace(/\/ambient-motion\.(css|js)\?v=[^"\s]+/g, '/ambient-motion.$1?v=20261211-planet3')
-          .replace('<head>', html.includes('/ambient-motion.js') ? '<head>' : '<head><link rel="stylesheet" href="/ambient-motion.css?v=20261211-planet3"><script defer src="/ambient-motion.js?v=20261211-planet3"></script>')
+          .replace(/\/ambient-motion\.(css|js)\?v=[^"\s]+/g, '/ambient-motion.$1?v=20261211-simple-motion')
+          .replace('<head>', html.includes('/ambient-motion.js') ? '<head>' : '<head><link rel="stylesheet" href="/ambient-motion.css?v=20261211-simple-motion"><script defer src="/ambient-motion.js?v=20261211-simple-motion"></script>')
           .replace(/catalog\.js\?v=[^"\s]+/g, 'catalog.js?v=20261211-portrait1')
           .replace('<head>', `<head>${html.includes('data-season-gate') ? '' : seasonGate}`)
         : html;

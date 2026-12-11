@@ -4,10 +4,6 @@ html{background:var(--paper)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;padding-top:env(safe-area-inset-top,0rem);background:var(--paper);overflow-x:clip}
 .catalog-page{width:100%;max-width:430px;min-height:100svh;margin:auto;padding-bottom:env(safe-area-inset-bottom,0rem);container-type:inline-size}
-html.article-entering .catalog-page{animation:catalog-slide-in 280ms cubic-bezier(.22,.61,.36,1) both}
-@keyframes catalog-slide-in{from{transform:translateX(100%)}to{transform:translateX(0)}}
-
-html[data-reduce-motion="true"] .catalog-page{animation:none}
 .catalog-header{position:relative;display:grid;place-items:center;min-height:3rem;margin:2.75rem 1.125rem 1.375rem;padding:0 3.25rem}.catalog-header h1{margin:0;font-size:2rem;line-height:1.1;font-weight:700;text-align:center;overflow-wrap:anywhere}.catalog-header a{position:absolute;left:0;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;color:inherit;text-decoration:none}.catalog-header svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 .catalog-content{padding:0 1.125rem 3.75rem}
 .catalog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5625rem 0.875rem}.catalog-card{min-width:0}.catalog-card a{display:block;min-width:0;color:inherit;text-decoration:none}.catalog-image{width:100%;aspect-ratio:1.18;display:grid;place-items:center;overflow:hidden;border-radius:min(20px,4.7cqw);background:#f3f3f3;color:#888;font-size:0.8125rem;text-align:center}.catalog-image img{width:100%;height:100%;object-fit:cover}.catalog-kind{display:block;margin:0.5625rem 0 0.25rem;color:var(--color-accent);font-size:0.75rem;font-weight:700}.catalog-card h2{margin:0 0 0.3125rem;font-size:1.1875rem;line-height:1.25;overflow-wrap:anywhere}.catalog-card p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0;color:#555;font-size:0.875rem;line-height:1.3;overflow-wrap:anywhere}.catalog-empty{padding:1.875rem 0.625rem;color:#777;text-align:center}

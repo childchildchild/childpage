@@ -1,49 +1,20 @@
-.first-screen .hero .planet {
-  --planet-center-x: 49.2%;
-  --planet-center-y: 51.1%;
-  transform-origin: var(--planet-center-x) var(--planet-center-y);
-  transform: translateX(calc(-1 * var(--planet-center-x)));
-}
+.first-screen .hero .planet { transform: translateX(-49.2%); }
 
 .first-screen .hero .planet[src*="christmas-earth.webp"] {
-  --planet-center-x: 49%;
-  --planet-center-y: 52%;
+  transform: translateX(-49%);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   html[data-ambient-ready]:not([data-reduce-motion="true"]) {
-    & .hero :is(h1, .hero-visual) {
-      translate: 0 var(--ambient-scroll, 0px);
-    }
-
-    & .hero[data-ambient-phase="stickers"] .sticker,
-    & .hero[data-ambient-phase="top"] .sticker-top,
-    & .hero[data-ambient-phase="bottom"] .sticker-bottom {
-      animation: ambient-float var(--motion-float) ease-in-out infinite;
-    }
-
-    & .hero[data-ambient-phase] .planet {
-      animation: ambient-planet var(--motion-planet) ease-in-out infinite;
-    }
-
-    & .hero[data-ambient-phase] .sticker-bottom {
-      --ambient-tilt: calc(-1 * var(--motion-float-tilt));
-      --ambient-rise: var(--space-1);
-    }
-
-    & .hero:is([data-ambient-phase="stickers"], [data-ambient-phase="bottom"]) .sticker-bottom {
-      animation-name: ambient-float-late;
-    }
-
-    & .hero[data-ambient-phase="rays"] .hero-glow {
+    & .hero .hero-glow {
       animation: ambient-rays var(--motion-rays) ease-in-out infinite;
     }
 
-    & .hero[data-ambient-phase]:not([data-ambient-phase="stickers"]) .new-year-snow {
+    & .hero .new-year-snow {
       animation: ambient-snow var(--motion-snow) linear infinite;
     }
 
-    & .hero:not([data-ambient-visible]) :is(.planet, .sticker, .hero-glow, .new-year-snow) {
+    & .hero:not([data-ambient-visible]) :is(.hero-glow, .new-year-snow) {
       animation-play-state: paused;
     }
 
@@ -81,37 +52,6 @@
   .first-screen .hero::before, .first-screen .hero::after,
   .hero .hero-visual::before, .card-status-badge.ambient-glint::after {
     display: none;
-  }
-}
-
-@keyframes ambient-planet {
-  from, to {
-    transform: translateX(calc(-1 * var(--planet-center-x))) rotate(0) scale(1);
-  }
-  25% {
-    transform: translate(calc(-1 * var(--planet-center-x) - var(--space-1)), var(--space-1))
-      rotate(calc(-1 * var(--motion-float-tilt))) scale(1);
-  }
-  50% {
-    transform: translateX(calc(-1 * var(--planet-center-x))) rotate(0) scale(var(--motion-float-scale));
-  }
-  75% {
-    transform: translate(calc(var(--space-1) - var(--planet-center-x)), calc(-1 * var(--space-1)))
-      rotate(var(--motion-float-tilt)) scale(1);
-  }
-}
-
-@keyframes ambient-float {
-  50% {
-    translate: 0 calc(-1 * var(--ambient-rise, var(--motion-float-rise)));
-    rotate: var(--ambient-tilt, var(--motion-float-tilt));
-  }
-}
-
-@keyframes ambient-float-late {
-  65% {
-    translate: 0 calc(-1 * var(--ambient-rise));
-    rotate: var(--ambient-tilt);
   }
 }
 

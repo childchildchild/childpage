@@ -1,41 +1,8 @@
 (() => {
-  const storageKey = 'childpage-article-transition';
-  const coverTransitionKey = 'childpage-cover-transition';
   const historyKey = 'childpage-material-history-v1';
   const historyLimit = 20;
-  const reduceMotion = () => window.childpagePreferences?.prefersReducedMotion() ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const currentPath = location.pathname;
   let backTarget;
-  let leavingCover;
-  let coverTransitionActive = false;
-
-  // Cross-document view transitions keep the source and destination cover paired.
-  addEventListener('pageswap', event => {
-    if (!event.viewTransition) return;
-    if (reduceMotion()) { event.viewTransition.skipTransition(); return; }
-    if (leavingCover) leavingCover.style.viewTransitionName = 'material-cover';
-  });
-  addEventListener('pagereveal', event => {
-    if (!event.viewTransition) return;
-    if (reduceMotion() || document.documentElement.hasAttribute('data-season-pending')) { event.viewTransition.skipTransition(); return; }
-    let pending;
-    try {
-      pending = JSON.parse(sessionStorage.getItem(coverTransitionKey) || 'null');
-      sessionStorage.removeItem(coverTransitionKey);
-    } catch { return; }
-    if (pending?.path !== currentPath || Date.now() - pending.at > 10000) return;
-    const cover = document.querySelector('.article-photo, .cartoon-cover');
-    if (!cover) return;
-    coverTransitionActive = true;
-    document.documentElement.classList.remove('article-entering');
-    cover.style.viewTransitionName = 'material-cover';
-    document.documentElement.classList.add('cover-transition-active');
-    const cleanupCover = () => {
-      cover.style.viewTransitionName = '';
-      document.documentElement.classList.remove('cover-transition-active');
-    };
-    event.viewTransition.finished.then(cleanupCover, cleanupCover);
-  });
+  let returning = false;
   function materialPath(entry) {
     try { return new URL(entry.url, location.origin + '/').pathname.replace(/\.html$/i, '').replace(/\/+$/, '') || '/'; }
     catch { return ''; }
@@ -92,17 +59,18 @@
   }
   // This file also runs in <head>; configure the return link once markup exists.
   function configureBackLink() {
-    const link = document.querySelector('.article-back, [data-article-back]');
+    const link = document.querySelector('a.article-back[href], a[data-article-back][href]');
     if (!link || !document.referrer) return;
     try {
       const from = new URL(document.referrer);
-      const home = new URL(link.href);
-      const catalog = new URL('/catalog', home);
-      const fromCatalog = from.pathname === catalog.pathname || /^\/(?:sections|ages)\/[a-z0-9_-]+(?:\.html)?$/.test(from.pathname);
-      if (from.origin !== location.origin || (!fromCatalog && ![home.pathname, new URL('./', home).pathname, new URL('index.html', home).pathname].includes(from.pathname))) return;
+      const path = materialPath({url: from.href});
+      const fromCatalog = path === '/catalog' || /^\/(?:sections|ages)\//.test(path);
+      const fromMaterial = /^\/(?:read|watch)\//.test(path) || path === '/handwashing';
+      const fromHome = path === '/' || path === '/index';
+      if (from.origin !== location.origin || path === materialPath({url: location.href}) || (!fromCatalog && !fromHome && !fromMaterial)) return;
       backTarget = from;
       link.href = from.href;
-      link.setAttribute('aria-label', fromCatalog ? 'Вернуться к подборке' : 'Вернуться на главную');
+      link.setAttribute('aria-label', fromMaterial ? 'Вернуться к материалу' : fromCatalog ? 'Вернуться к подборке' : 'Вернуться на главную');
     } catch {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', configureBackLink, { once: true });
@@ -110,33 +78,9 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', recordCurrentMaterial, { once: true });
   else recordCurrentMaterial();
 
-  function remember(url) {
-    if (reduceMotion() || url.origin !== location.origin) return;
-    try { sessionStorage.setItem(storageKey, JSON.stringify({ path: url.pathname, at: Date.now() })); } catch {}
-  }
-
-  try {
-    const pending = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
-    sessionStorage.removeItem(storageKey);
-    if (pending?.path === currentPath && Date.now() - pending.at < 10000 && !reduceMotion()) {
-      const startEntering = () => {
-        if (!coverTransitionActive && document.querySelector('.article-page, .catalog-page, .cartoon-page')) {
-          document.documentElement.classList.add('article-entering');
-        }
-      };
-      if (document.documentElement.classList.contains('is-loading')) {
-        addEventListener('childpage:transition-ready', startEntering, { once: true });
-      } else {
-        startEntering();
-      }
-    }
-  } catch {}
-
   window.childpageArticleNavigation = {
     go(href) {
-      const url = new URL(href, location.href);
-      remember(url);
-      location.assign(url.href);
+      location.assign(href);
     },
   };
 
@@ -145,31 +89,21 @@
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target && link.target !== '_self' || link.hasAttribute('download')) return;
     const url = new URL(link.href);
     if (url.origin !== location.origin) return;
-    const card = link.closest('.latest-card, .catalog-card, .related-card');
-    const cover = card?.querySelector('.latest-visual img, .catalog-image img, .related-image img');
-    if (cover && !reduceMotion()) {
-      leavingCover = cover;
-      try { sessionStorage.setItem(coverTransitionKey, JSON.stringify({path:url.pathname,at:Date.now()})); } catch {}
-    }
     rememberMaterial(url);
-    const page = document.querySelector('.article-page, .cartoon-page');
-    const isBackLink = link.matches('.article-back, [data-article-back]');
-    const returnToSource = page && isBackLink && backTarget && history.length > 1;
-    const navigate = () => returnToSource ? history.back() : location.assign(url.href);
-    if (page && link.closest('.article-page') && (isBackLink || link.classList.contains('article-home')) && !reduceMotion()) {
-      event.preventDefault();
-      document.documentElement.classList.remove('article-entering');
-      page.classList.add('article-leaving');
-      setTimeout(navigate, 280);
+    if (!backTarget || url.href !== backTarget.href || !link.matches('.article-back, [data-article-back]')) return;
+    const navigation = window.navigation;
+    if (navigation?.currentEntry) {
+      const previous = navigation.entries()[navigation.currentEntry.index - 1];
+      if (!previous?.url || previous.url.split('#')[0] !== backTarget.href) return;
+    } else if (history.length <= 1) {
       return;
     }
-    if (returnToSource) {
-      event.preventDefault();
-      navigate();
-      return;
-    }
-    remember(url);
+    event.preventDefault();
+    if (returning) return;
+    returning = true;
+    history.back();
   });
+  addEventListener('pageshow', () => { returning = false; });
 
   // Keep the real card geometry while a visible cover is still loading.
   function watchCoverImages() {
@@ -226,11 +160,4 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchCoverImages, {once:true});
   else watchCoverImages();
-
-  addEventListener('pageshow', event => {
-    if (event.persisted) {
-      document.documentElement.classList.remove('article-entering');
-      document.querySelector('.article-page')?.classList.remove('article-leaving');
-    }
-  });
 })();

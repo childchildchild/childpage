@@ -26,7 +26,7 @@
 .site-video-sound:hover .site-video-volume,.site-video-sound:focus-within .site-video-volume{width:65px;opacity:1;margin-right:0.5rem}
 .site-video-transport{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:2.25rem;transition:opacity .15s,visibility .15s}
 .site-video-transport>button:not(.site-video-start){display:none}
-.site-video .site-video-start{width:66px;height:66px;background:var(--color-accent);color:var(--color-white);box-shadow:var(--shadow-control-raised)}
+.site-video .site-video-start{width:66px;height:66px;background:#0009;color:var(--color-white);box-shadow:none}
 .site-video-start i{font-size:2rem}
 
 .site-video.is-playing .site-video-transport{opacity:0;visibility:hidden;pointer-events:none}
@@ -37,7 +37,7 @@
 .site-video-menu-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);margin:var(--space-1) var(--space-4) var(--space-3)}.site-video-menu strong{display:block;margin:0;font-size:var(--font-size-small)}.site-video-menu-heading button{width:var(--tap-target-min);height:var(--tap-target-min);color:var(--color-text)}.site-video-menu-heading i{font-size:var(--font-size-body-large)}
 .site-video-rates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-1)}
 .site-video .site-video-rates .select-option{width:100%;height:auto;min-height:var(--tap-target-min);padding:var(--space-3);border-radius:var(--radius-control);background:transparent;color:var(--color-text);font-size:var(--font-size-body);text-align:center}
-.site-video .site-video-rates .select-option[aria-pressed=true]{background:var(--color-accent-soft);color:var(--color-accent);font-weight:var(--font-weight-semibold)}
+.site-video .site-video-rates .select-option[aria-pressed=true]{background:var(--color-surface-control);color:var(--color-text);font-weight:var(--font-weight-semibold)}
 @media(hover:hover){.site-video .site-video-rates .select-option:hover{background:var(--color-surface-control)}}
 .site-video-status{position:absolute;z-index:4;top:10px;left:10px;right:10px;margin:0;padding:0.625rem 0.75rem;border-radius:10px;background:#111e;color:#ffe8b4;font:400 0.8125rem/1.4 Roboto,Arial,sans-serif}
 .site-video-loading{position:absolute;box-sizing:border-box;left:50%;top:50%;z-index:3;width:42px;height:42px;margin:-21px 0 0 -21px;border:3px solid #ffffff40;border-top-color:#fff;border-radius:50%;animation:site-video-spin .8s linear infinite;pointer-events:none;filter:drop-shadow(0 1px 3px #0008)}

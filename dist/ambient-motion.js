@@ -12,34 +12,10 @@ function startAmbientMotion() {
   const revealed = new WeakSet();
   const activeGlints = new Set();
   const timing = getComputedStyle(root);
-  const cycle = parseFloat(timing.getPropertyValue('--motion-float')) * 1000;
-  const raysCycle = parseFloat(timing.getPropertyValue('--motion-rays')) * 1000;
-  if (!cycle || !raysCycle) return;
-  let phaseIndex = 0;
-  let phaseTimer = 0;
+  const cycle = parseFloat(timing.getPropertyValue('--motion-glint-cycle')) * 1000;
+  if (!cycle) return;
   let glintTimer = 0;
-  let frame = 0;
-  let scrolling = false;
   let enabled = false;
-
-  function updateParallax() {
-    frame = 0;
-    if (!visible.has(hero)) return;
-    const offset = Math.max(0, -hero.getBoundingClientRect().top) * .1;
-    hero.style.setProperty('--ambient-scroll', `${offset}px`);
-  }
-
-  function scheduleParallax() {
-    if (!frame) frame = requestAnimationFrame(updateParallax);
-  }
-
-  function nextHeroPhase() {
-    const winter = Boolean(hero.querySelector('.new-year-snow'));
-    const phases = contrast.matches ? ['stickers'] : winter ? ['top', 'bottom', 'rays'] : ['stickers', 'rays'];
-    const phase = phases[phaseIndex++ % phases.length];
-    hero.dataset.ambientPhase = phase;
-    phaseTimer = setTimeout(nextHeroPhase, phase === 'rays' ? raysCycle : cycle);
-  }
 
   function stopGlint(badge) {
     badge.classList.remove('ambient-glint');
@@ -65,19 +41,6 @@ function startAmbientMotion() {
     root.toggleAttribute('data-ambient-ready', enabled);
     const heroVisible = enabled && visible.has(hero);
     hero?.toggleAttribute('data-ambient-visible', heroVisible);
-    if (heroVisible && !phaseTimer) {
-      if (hero.dataset.ambientPhase) {
-        phaseTimer = setTimeout(nextHeroPhase, hero.dataset.ambientPhase === 'rays' ? raysCycle : cycle);
-      } else {
-        nextHeroPhase();
-      }
-    }
-    if (!heroVisible && hero) {
-      clearTimeout(phaseTimer);
-      phaseTimer = 0;
-      if (!enabled) delete hero.dataset.ambientPhase;
-      hero.style.removeProperty('--ambient-scroll');
-    }
 
     const canGlint = enabled && !heroVisible && !contrast.matches &&
       [...visible].some(element => element.isConnected && element.matches(badgeSelector));
@@ -88,20 +51,6 @@ function startAmbientMotion() {
       for (const badge of activeGlints) stopGlint(badge);
     }
 
-    const needsScroll = heroVisible;
-    if (needsScroll !== scrolling) {
-      scrolling = needsScroll;
-      if (scrolling) {
-        addEventListener('scroll', scheduleParallax, {passive: true});
-        addEventListener('resize', scheduleParallax);
-      } else {
-        removeEventListener('scroll', scheduleParallax);
-        removeEventListener('resize', scheduleParallax);
-        cancelAnimationFrame(frame);
-        frame = 0;
-      }
-    }
-    if (scrolling) scheduleParallax();
     if (!enabled) for (const card of ages) card.classList.remove('ambient-reveal');
   }
 

@@ -1,7 +1,7 @@
 (() => {
   const root = document.documentElement;
   root.classList.add('is-loading');
-  let readySent = false;
+  let ready = false;
   const listSkeleton = location.pathname === '/' || location.pathname === '/index.html' ? setTimeout(() => {
     const grid = document.querySelector('.latest-grid');
     if (!root.classList.contains('is-loading') || !grid || grid.children.length) return;
@@ -16,22 +16,32 @@
     grid.append(cards);
     root.classList.add('is-list-skeleton');
   }, 150) : 0;
-  const signalReady = () => {
-    if (readySent) return;
-    readySent = true;
-    dispatchEvent(new Event('childpage:transition-ready'));
+  const showArrival = () => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || root.dataset.reduceMotion === 'true') return;
+    root.classList.add('page-arriving');
   };
   const finish = () => {
+    if (ready) return;
+    ready = true;
     clearTimeout(listSkeleton);
     document.querySelectorAll('.is-skeleton-placeholder').forEach(card => card.remove());
     root.classList.remove('is-list-skeleton');
     root.classList.remove('is-loading');
-    signalReady();
+    const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+    if (navigationType === 'back_forward' ||
+        (navigationType === 'navigate' && document.referrer.startsWith(location.origin + '/'))) showArrival();
   };
   // A failed asset or a stalled page must never leave the site blocked.
   const limit = setTimeout(finish, 800);
   addEventListener('pageshow', event => {
-    if (event.persisted) { clearTimeout(limit); finish(); }
+    if (event.persisted) { clearTimeout(limit); finish(); showArrival(); }
+  });
+  addEventListener('pagehide', () => root.classList.remove('page-arriving'));
+  document.addEventListener('animationend', event => {
+    if (event.animationName === 'page-arrival') root.classList.remove('page-arriving');
+  });
+  document.addEventListener('childpage-preferences-change', event => {
+    if (event.detail.effectiveReduceMotion) root.classList.remove('page-arriving');
   });
   const showPage = () => {
     // Показываем готовую разметку, не дожидаясь картинок и шрифтов.

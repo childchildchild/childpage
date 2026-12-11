@@ -76,15 +76,11 @@
   --motion-press-scale: 0.97;
   --motion-press-shift: 2px;
   --motion-reveal: 300ms;
-  --motion-float: 7s;
-  --motion-planet: 14s;
+  --motion-glint-cycle: 7s;
   --motion-rays: 14s;
   --motion-snow: 14s;
   --motion-glint: 800ms;
   --motion-glint-delay: 200ms;
-  --motion-float-rise: 6px;
-  --motion-float-tilt: 2deg;
-  --motion-float-scale: 1.02;
   --motion-reveal-rise: 12px;
 
   /* Controls */
