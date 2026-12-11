@@ -102,7 +102,7 @@ function pop(button) {
   streak++;
   if (streak % 20 === 10) {
     const bounds = field.getBoundingClientRect();
-    rewards.show(`Серия: ${streak} без пропусков!`, 'balloon', {
+    rewards.show(`Серия: ${streak}!`, 'balloon', {
       x: bounds.left + at.x,
       y: bounds.top + at.y + balloonWidth / 2,
     });
