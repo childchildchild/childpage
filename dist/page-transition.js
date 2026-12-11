@@ -3,6 +3,15 @@
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let running;
 
+  const restoreWithoutScrolling = () => root.setAttribute('data-scroll-restoring', '');
+  if (performance.getEntriesByType('navigation')[0]?.type === 'back_forward') restoreWithoutScrolling();
+  // The attribute survives in the back-forward cache, before the next pageshow.
+  addEventListener('pagehide', restoreWithoutScrolling);
+  addEventListener('pageshow', () => {
+    if (!root.hasAttribute('data-scroll-restoring')) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute('data-scroll-restoring')));
+  });
+
   function prepare(transition, activation) {
     if (!transition) return;
     if (root.dataset.reduceMotion === 'true' || reducedMotion.matches || activation?.navigationType === 'reload') {

@@ -2,6 +2,10 @@
   @view-transition { navigation: auto; }
 }
 
+html[data-scroll-restoring] {
+  scroll-behavior: auto !important;
+}
+
 html {
   --page-slide-in: 100%;
   --page-slide-out: -100%;
@@ -29,8 +33,18 @@ html[data-slide-back] {
   animation: page-slide-in var(--motion-reveal) ease-in-out both;
 }
 
-html:is([data-season-pending], [data-catalog-pending])::view-transition-old(root),
-html:is([data-season-pending], [data-catalog-pending])::view-transition-new(root) {
+@media (hover: hover) and (pointer: fine) {
+  ::view-transition-old(root) {
+    animation: none;
+  }
+
+  ::view-transition-new(root) {
+    animation: page-desktop-appear var(--motion-base) var(--ease-motion) both;
+  }
+}
+
+html:is([data-season-pending], [data-catalog-pending], [data-scroll-restoring])::view-transition-old(root),
+html:is([data-season-pending], [data-catalog-pending], [data-scroll-restoring])::view-transition-new(root) {
   animation-play-state: paused;
 }
 
@@ -47,4 +61,9 @@ html[data-page-sliding] .site-loader {
 @keyframes page-slide-out {
   from { transform: translateX(0); }
   to { transform: translateX(var(--page-slide-out)); }
+}
+
+@keyframes page-desktop-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
