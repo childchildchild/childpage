@@ -124,7 +124,7 @@ function renderBody(markdown) {
 function renderRelated(item, prefix) {
   const matches = relatedMaterials(source.items, item);
   if (!matches.length) return '';
-  const types = {article:['Статья','article'],tale:['Сказка','book-open'],video:['Видео','play-circle'],audio:['Слушать','headphones'],game:['Игра','puzzle-piece']};
+  const types = {article:['Статья','article'],tale:['Сказка','book-open'],video:['Видео','play-circle'],cartoon:['Мультик','film-strip'],audio:['Слушать','headphones'],game:['Игра','puzzle-piece']};
   const cards = matches.map(candidate => {
     const image = safePath(candidate.image);
     const [label, icon] = types[materialType(candidate)] || types.article;
