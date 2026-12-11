@@ -1,4 +1,4 @@
-const version = '20261211-adaptive-transition';
+const version = '20261211-soft-transition';
 
 export function withPageLoader(html, prefix = '', {transitionScript = ''} = {}) {
   if (/<meta\b[^>]*http-equiv=["']refresh["']/i.test(html)) return html;

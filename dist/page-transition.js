@@ -19,15 +19,11 @@
       return;
     }
 
-    const from = activation?.from?.index;
-    const to = activation?.entry?.index;
-    root.toggleAttribute('data-slide-back', activation?.navigationType === 'traverse' && to >= 0 && to < from);
     root.setAttribute('data-page-sliding', '');
     running = transition;
 
     const clear = () => {
       if (running !== transition) return;
-      root.removeAttribute('data-slide-back');
       root.removeAttribute('data-page-sliding');
       running = undefined;
     };

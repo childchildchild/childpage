@@ -6,16 +6,6 @@ html[data-scroll-restoring] {
   scroll-behavior: auto !important;
 }
 
-html {
-  --page-slide-in: 100%;
-  --page-slide-out: -100%;
-}
-
-html[data-slide-back] {
-  --page-slide-in: -100%;
-  --page-slide-out: 100%;
-}
-
 ::view-transition {
   background: var(--color-page);
 }
@@ -26,24 +16,13 @@ html[data-slide-back] {
 }
 
 ::view-transition-old(root) {
-  animation: page-slide-out var(--motion-reveal) ease-in-out both;
+  animation: none;
 }
 
 ::view-transition-new(root) {
-  animation: page-slide-in var(--motion-reveal) ease-in-out both;
+  animation: page-appear var(--motion-base) var(--ease-motion) both;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  ::view-transition-old(root) {
-    animation: none;
-  }
-
-  ::view-transition-new(root) {
-    animation: page-desktop-appear var(--motion-base) var(--ease-motion) both;
-  }
-}
-
-html:is([data-season-pending], [data-catalog-pending], [data-scroll-restoring])::view-transition-old(root),
 html:is([data-season-pending], [data-catalog-pending], [data-scroll-restoring])::view-transition-new(root) {
   animation-play-state: paused;
 }
@@ -53,17 +32,7 @@ html[data-page-sliding] .site-loader {
   transition: none;
 }
 
-@keyframes page-slide-in {
-  from { transform: translateX(var(--page-slide-in)); }
-  to { transform: translateX(0); }
-}
-
-@keyframes page-slide-out {
-  from { transform: translateX(0); }
-  to { transform: translateX(var(--page-slide-out)); }
-}
-
-@keyframes page-desktop-appear {
+@keyframes page-appear {
   from { opacity: 0; }
   to { opacity: 1; }
 }
