@@ -92,7 +92,6 @@ function pop(button) {
   const balloon = popBalloon(world, Number(button.dataset.balloon));
   if (!balloon) return;
   const at = position(balloon);
-  const rewardAnchor = (streak + 1) % 5 === 0 ? button.getBoundingClientRect() : null;
   const effect = document.createElement('span'); effect.className = 'balloon-pop'; effect.setAttribute('aria-hidden', 'true');
   effect.style.left = `${at.x}px`; effect.style.top = `${at.y + balloonWidth * .5}px`;
   effect.style.setProperty('--balloon-color', balloon.color);
@@ -101,10 +100,13 @@ function pop(button) {
   const wasFocused = document.activeElement === button;
   render(); score.textContent = String(world.score);
   streak++;
-  if (streak % 5 === 0 && rewardAnchor) rewards.show(`Серия: ${streak} без пропусков!`, 'balloon', {
-    x: rewardAnchor.left + rewardAnchor.width / 2,
-    y: rewardAnchor.top + rewardAnchor.height / 3,
-  });
+  if (streak % 20 === 10) {
+    const bounds = field.getBoundingClientRect();
+    rewards.show(`Серия: ${streak} без пропусков!`, 'balloon', {
+      x: bounds.left + at.x,
+      y: bounds.top + at.y + balloonWidth / 2,
+    });
+  }
   announcement.textContent = `Лопнувших шариков: ${world.score}`;
   audio.play('pop');
   if (wasFocused) [...balloons.values()].find(node => !node.disabled && node.tabIndex === 0)?.focus({ preventScroll: true });
