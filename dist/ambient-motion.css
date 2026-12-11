@@ -11,7 +11,7 @@
     }
 
     & .hero[data-ambient-phase] .planet {
-      animation: ambient-planet var(--motion-float) ease-in-out infinite;
+      animation: ambient-planet var(--motion-planet) ease-in-out infinite;
     }
 
     & .hero[data-ambient-phase] .sticker-bottom {
