@@ -1,6 +1,6 @@
 (() => {
   const newYear = {
-    stylesheet: '/new-year.css?v=20261210-sheet',
+    stylesheet: '/new-year.css?v=20261211-ambient1',
     artwork: {
       'assets/optimized/planet.webp': '/assets/optimized/christmas-earth.webp',
       'assets/optimized/age-baby.webp': '/assets/optimized/age-baby-winter.webp?v=3',
@@ -230,21 +230,15 @@
     snow.className = 'new-year-snow';
     snow.setAttribute('aria-hidden', 'true');
 
-    const count = 48;
+    const count = 14;
     for (let index = 0; index < count; index += 1) {
       const flake = document.createElement('span');
       const size = Math.random();
-      const duration = 17 - size * 6 + Math.random() * 4;
       const progress = (index + Math.random()) / count;
       flake.style.setProperty('--flake-x', `${Math.random() * 100}%`);
       flake.style.setProperty('--flake-y', `${progress * 100}%`);
       flake.style.setProperty('--flake-size', 0.4 + size * 0.85);
       flake.style.setProperty('--flake-opacity', 0.34 + size * 0.54);
-      flake.style.setProperty('--flake-duration', `${duration}s`);
-      flake.style.setProperty('--flake-delay', `${-progress * duration}s`);
-      flake.style.setProperty('--flake-sway', Math.random() * 2 - 1);
-      flake.style.setProperty('--flake-sway-duration', `${3 + Math.random() * 4}s`);
-      flake.style.setProperty('--flake-sway-delay', `${-Math.random() * 7}s`);
       snow.append(flake);
     }
 

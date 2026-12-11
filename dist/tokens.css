@@ -75,6 +75,16 @@
   --ease-button: cubic-bezier(0.2, 0.8, 0.2, 1.05);
   --motion-press-scale: 0.97;
   --motion-press-shift: 2px;
+  --motion-reveal: 300ms;
+  --motion-float: 7s;
+  --motion-rays: 14s;
+  --motion-snow: 14s;
+  --motion-glint: 800ms;
+  --motion-glint-delay: 200ms;
+  --motion-float-rise: 6px;
+  --motion-float-tilt: 2deg;
+  --motion-reveal-rise: 12px;
+  --motion-snow-fall: 8px;
 
   /* Controls */
   --tap-target-min: 44px;

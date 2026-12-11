@@ -1,0 +1,105 @@
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ambient-ready]:not([data-reduce-motion="true"]) {
+    & .hero :is(h1, .hero-visual), & .age-art img {
+      translate: 0 var(--ambient-scroll, 0px);
+    }
+
+    & .hero[data-ambient-phase] .planet,
+    & .hero[data-ambient-phase="stickers"] .sticker,
+    & .hero[data-ambient-phase="top"] .sticker-top,
+    & .hero[data-ambient-phase="bottom"] .sticker-bottom {
+      animation: ambient-float var(--motion-float) ease-in-out infinite;
+    }
+
+    & .hero[data-ambient-phase] .sticker-bottom {
+      --ambient-tilt: calc(-1 * var(--motion-float-tilt));
+      --ambient-rise: var(--space-1);
+    }
+
+    & .hero:is([data-ambient-phase="stickers"], [data-ambient-phase="bottom"]) .sticker-bottom {
+      animation-name: ambient-float-late;
+    }
+
+    & .hero[data-ambient-phase="rays"] .hero-glow {
+      animation: ambient-rays var(--motion-rays) ease-in-out infinite;
+    }
+
+    & .hero[data-ambient-phase]:not([data-ambient-phase="stickers"]) .new-year-snow {
+      animation: ambient-snow var(--motion-snow) linear infinite;
+    }
+
+    & .hero:not([data-ambient-visible]) :is(.planet, .sticker, .hero-glow, .new-year-snow) {
+      animation-play-state: paused;
+    }
+
+    & .content-tile:active .tile-art, & .content-tile:focus-visible .tile-art {
+      animation: ambient-tile var(--motion-reveal) var(--ease-button);
+    }
+
+    & .age-card.ambient-reveal {
+      animation: ambient-reveal var(--motion-reveal) var(--ease-motion) both;
+    }
+
+    & .card-status-badge.ambient-glint {
+      overflow: hidden;
+    }
+
+    & .card-status-badge.ambient-glint::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(110deg, transparent 34%, var(--color-white) 50%, transparent 66%);
+      animation: ambient-glint var(--motion-glint) var(--ease-motion) var(--ambient-glint-delay, 0s) both;
+    }
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html[data-ambient-ready]:not([data-reduce-motion="true"]) .content-tile:hover .tile-art {
+    animation: ambient-tile var(--motion-reveal) var(--ease-button);
+  }
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .hero .hero-glow, .hero .new-year-snow,
+  .first-screen .hero::before, .first-screen .hero::after,
+  .hero .hero-visual::before, .card-status-badge.ambient-glint::after {
+    display: none;
+  }
+}
+
+@keyframes ambient-float {
+  50% {
+    translate: 0 calc(-1 * var(--ambient-rise, var(--motion-float-rise)));
+    rotate: var(--ambient-tilt, var(--motion-float-tilt));
+  }
+}
+
+@keyframes ambient-float-late {
+  65% {
+    translate: 0 calc(-1 * var(--ambient-rise));
+    rotate: var(--ambient-tilt);
+  }
+}
+
+@keyframes ambient-rays { 50% { opacity: .21; } }
+
+@keyframes ambient-snow {
+  from { transform: translateY(calc(-1 * var(--motion-snow-fall) / 2)); opacity: 0; }
+  15%, 85% { opacity: 1; }
+  to { transform: translateY(calc(var(--motion-snow-fall) / 2)); opacity: 0; }
+}
+
+@keyframes ambient-tile { 45% { transform: translateY(calc(-1 * var(--space-1))); } }
+
+@keyframes ambient-reveal {
+  from { transform: translateY(var(--motion-reveal-rise)); opacity: .6; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes ambient-glint {
+  from { transform: translateX(-100%); opacity: 0; }
+  50% { opacity: .19; }
+  to { transform: translateX(100%); opacity: 0; }
+}
