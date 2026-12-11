@@ -1,0 +1,50 @@
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+
+html {
+  --page-slide-in: 100%;
+  --page-slide-out: -100%;
+}
+
+html[data-slide-back] {
+  --page-slide-in: -100%;
+  --page-slide-out: 100%;
+}
+
+::view-transition {
+  background: var(--color-page);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  animation: page-slide-out var(--motion-reveal) ease-in-out both;
+}
+
+::view-transition-new(root) {
+  animation: page-slide-in var(--motion-reveal) ease-in-out both;
+}
+
+html:is([data-season-pending], [data-catalog-pending])::view-transition-old(root),
+html:is([data-season-pending], [data-catalog-pending])::view-transition-new(root) {
+  animation-play-state: paused;
+}
+
+html[data-page-sliding] .site-loader {
+  visibility: hidden;
+  transition: none;
+}
+
+@keyframes page-slide-in {
+  from { transform: translateX(var(--page-slide-in)); }
+  to { transform: translateX(0); }
+}
+
+@keyframes page-slide-out {
+  from { transform: translateX(0); }
+  to { transform: translateX(var(--page-slide-out)); }
+}

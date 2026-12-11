@@ -248,6 +248,7 @@ await writeFile(catalogFile, catalogWithActionButtons.slice(0, slotStart + start
 // Resolve the seasonal theme before revealing any public page that uses it.
 const seasonGate = '<script data-season-gate>document.documentElement.setAttribute("data-season-pending","");setTimeout(()=>document.documentElement.removeAttribute("data-season-pending"),3500)</script><style>html[data-season-pending] body{visibility:hidden}</style>';
 const motionBootstrap = '<script data-motion-bootstrap>(()=>{let saved={};try{saved=JSON.parse(localStorage.getItem("childpage-preferences")||"{}")||{}}catch{}if(matchMedia("(prefers-reduced-motion: reduce)").matches||saved.reduceMotion===true)document.documentElement.dataset.reduceMotion="true"})()</script>';
+const transitionScript = await readFile(join(dist, 'page-transition.js'), 'utf8');
 const updatedPublicAssets = new Map([
   ['tokens.css', '20261211-simple-motion'], ['action-buttons.css', '20261211-simple-motion'],
   ['article-navigation.js', '20261211-simple-motion'], ['preferences.js', '20261211-motion2'],
@@ -281,7 +282,8 @@ async function addPageLoaders(directory) {
       });
       const game = published.find(item => item.type === 'game' && item.gameUrl === relative(dist, file).split(sep).join('/').replace(/\.html$/, ''));
       const tracked = game ? versioned.replace(/<script src="(?:\.\.\/)*analytics\.js[^"]*"><\/script>/g, '').replace(/<body([^>]*)>/, (_, attributes) => `<body${attributes.replace(/\sdata-material-id="[^"]*"/g, '')} data-material-id="${escape(game.id)}"><script src="${'../'.repeat(depth)}analytics.js?v=20261204-site-insights2"></script>`) : versioned;
-      const updated = withPageLoader(tracked, '../'.repeat(depth));
+      const isAdmin = relative(dist, file).split(sep)[0] === 'admin';
+      const updated = withPageLoader(tracked, '../'.repeat(depth), {transitionScript: isAdmin ? '' : transitionScript});
       if (updated !== html) await writeFile(file, updated);
     }
   }
@@ -292,7 +294,7 @@ await mkdir(dirname(yearPage), {recursive:true});
 const yearTemporary = yearPage + '.' + process.pid + '.tmp';
 try {
   await writeSeo(dist, source.items, {newYearPage:yearTemporary});
-  const html = withPageLoader(await readFile(yearTemporary, 'utf8'), '../');
+  const html = withPageLoader(await readFile(yearTemporary, 'utf8'), '../', {transitionScript});
   const updated = await withImageHints(html, dist, join(dist, 'sections', 'new_year.html'));
   await writeFile(yearTemporary, withPublicCsp(withAccessibilityHints(updated)));
   await rename(yearTemporary, yearPage);

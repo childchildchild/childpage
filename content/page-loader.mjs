@@ -1,13 +1,16 @@
-const version = '20261211-page-slide2';
+const version = '20261211-screen-slide';
 
-export function withPageLoader(html, prefix = '') {
+export function withPageLoader(html, prefix = '', {transitionScript = ''} = {}) {
   if (/<meta\b[^>]*http-equiv=["']refresh["']/i.test(html)) return html;
   const clean = html
     .replace(/tokens\.css\?v=[^"'\s]+/g,'tokens.css?v=20261211-no-focus-ring')
     .replace(/<!-- page-loader:head -->[\s\S]*?<!-- \/page-loader:head -->\s*/g, '')
     .replace(/<!-- page-loader:body -->[\s\S]*?<!-- \/page-loader:body -->\s*/g, '')
     .replace(/<script\b(?=[^>]*src=["'][^"']*(?:preferences|article-navigation)\.js(?:\?[^"']*)?["'])[^>]*>/gi, tag => /\bdefer\b/.test(tag) ? tag : tag.replace(/>$/, ' defer>'));
-  const head = `<!-- page-loader:head --><link rel="stylesheet" href="${prefix}page-loader.css?v=${version}"><script src="${prefix}page-loader.js?v=${version}" defer></script><!-- /page-loader:head -->`;
+  const transition = transitionScript
+    ? `<link rel="stylesheet" href="${prefix}page-transition.css?v=${version}"><script>${transitionScript}</script>`
+    : '';
+  const head = `<!-- page-loader:head --><link rel="stylesheet" href="${prefix}page-loader.css?v=${version}"><script src="${prefix}page-loader.js?v=${version}" defer></script>${transition}<!-- /page-loader:head -->`;
   const body = '<!-- page-loader:body --><div class="site-loader" role="status" aria-label="Загрузка страницы"><span class="site-loader-ring" aria-hidden="true"></span></div><!-- /page-loader:body -->';
   return clean
     .replace(/(<meta\b[^>]*charset=[^>]+>)/i, `$1${head}`)
