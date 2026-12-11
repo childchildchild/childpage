@@ -1,7 +1,7 @@
 import { showGameTutorial } from './game-tutorial.mjs?v=20261130-mobile-fit1';
 import { createMemory, reveal, closeUnmatched } from './memory-world.mjs';
 import { createGameAudio } from './game-audio.mjs';
-import { createGameRewards } from './game-rewards.mjs';
+import { createGameRewards } from './game-rewards.mjs?v=20261211-game-sparks';
 
 const board = document.querySelector('#memory-board');
 const progress = document.querySelector('#memory-progress');
@@ -61,8 +61,8 @@ function choose(index) {
         again.focus({ preventScroll: true });
       }, 650);
     } else {
-      if (state.matched.length === state.cards.length / 2) rewards.show('Половина пар найдена!', 'cards');
-      else if (streak === 2) rewards.show('Две пары подряд!', 'cards');
+      if (state.matched.length === state.cards.length / 2) rewards.show('Половина пар найдена!', 'cards', buttons[index]);
+      else if (streak === 2) rewards.show('Две пары подряд!', 'cards', buttons[index]);
       if (document.activeElement === buttons[index]) buttons.find(button => !button.disabled)?.focus({ preventScroll: true });
     }
   }

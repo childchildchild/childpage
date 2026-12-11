@@ -2,7 +2,7 @@ import { showGameTutorial } from './game-tutorial.mjs?v=20261130-mobile-fit1';
 import { createWorld, flap, step } from './bird-world.mjs?v=20261130-heights1';
 import { palette, bird, birdUp, cloud, star, sun } from './pixel-art.mjs';
 import { createGameAudio } from './game-audio.mjs';
-import { createGameRewards } from './game-rewards.mjs';
+import { createGameRewards } from './game-rewards.mjs?v=20261211-game-sparks';
 
 const canvas = document.querySelector('#flight');
 const ctx = canvas.getContext('2d', { alpha: false });
@@ -99,8 +99,15 @@ function tick(time) {
     scoreLabel.textContent = String(world.score);
     announcement.textContent = `Звёздочек собрано: ${world.score}`;
     audio.play('star');
-    if (!world.ended && world.score === 1) rewards.show('Первая звёздочка!');
-    else if (!world.ended && world.score % 5 === 0) rewards.show(`На счету ${world.score} звёзд!`);
+    if (!world.ended && (world.score === 1 || world.score % 5 === 0)) {
+      const bounds = canvas.getBoundingClientRect();
+      const scale = Math.min(width / 360, height / 540);
+      const at = {
+        x: bounds.left + (width - 360 * scale) / 2 + world.bird.x * scale,
+        y: bounds.top + (height - 540 * scale) / 2 + world.bird.y * scale,
+      };
+      rewards.show(world.score === 1 ? 'Первая звёздочка!' : `На счету ${world.score} звёзд!`, 'star', at);
+    }
   }
   paint();
   if (world.ended) { finish(); return; }

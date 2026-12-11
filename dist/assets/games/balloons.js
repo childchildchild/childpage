@@ -1,7 +1,7 @@
 import { showGameTutorial } from './game-tutorial.mjs?v=20261130-mobile-fit1';
 import { createBalloons, advanceBalloons, popBalloon } from './balloons-world.mjs?v=20261130-speed2';
 import { createGameAudio } from './game-audio.mjs';
-import { createGameRewards } from './game-rewards.mjs';
+import { createGameRewards } from './game-rewards.mjs?v=20261211-game-sparks';
 
 const page = document.querySelector('.balloons-page');
 const field = document.querySelector('#balloons-field');
@@ -92,6 +92,7 @@ function pop(button) {
   const balloon = popBalloon(world, Number(button.dataset.balloon));
   if (!balloon) return;
   const at = position(balloon);
+  const rewardAnchor = (streak + 1) % 5 === 0 ? button.getBoundingClientRect() : null;
   const effect = document.createElement('span'); effect.className = 'balloon-pop'; effect.setAttribute('aria-hidden', 'true');
   effect.style.left = `${at.x}px`; effect.style.top = `${at.y + balloonWidth * .5}px`;
   effect.style.setProperty('--balloon-color', balloon.color);
@@ -100,7 +101,10 @@ function pop(button) {
   const wasFocused = document.activeElement === button;
   render(); score.textContent = String(world.score);
   streak++;
-  if (streak % 5 === 0) rewards.show(`Серия: ${streak} без пропусков!`, 'balloon');
+  if (streak % 5 === 0 && rewardAnchor) rewards.show(`Серия: ${streak} без пропусков!`, 'balloon', {
+    x: rewardAnchor.left + rewardAnchor.width / 2,
+    y: rewardAnchor.top + rewardAnchor.height / 3,
+  });
   announcement.textContent = `Лопнувших шариков: ${world.score}`;
   audio.play('pop');
   if (wasFocused) [...balloons.values()].find(node => !node.disabled && node.tabIndex === 0)?.focus({ preventScroll: true });

@@ -256,9 +256,9 @@ const updatedPublicAssets = new Map([
   ['content-page.css', '20261211-simple-motion'], ['cartoon.css', '20261211-simple-motion'],
   ['catalog.css', '20261211-simple-motion'],
   ['video-player.css', '20261211-simple-motion'], ['video-player.js', '20261211-menus1'],
-  ['games.css', '20261211-game-rewards'], ['puzzles.js', '20261211-game-rewards'],
-  ['bird.js', '20261211-game-rewards'], ['tower.js', '20261211-game-rewards'], ['tower.css', '20261211-game-rewards'],
-  ['balloons.js', '20261211-game-rewards'], ['memory.js', '20261211-game-rewards'], ['words.js', '20261211-game-rewards'],
+  ['games.css', '20261211-game-sparks'], ['puzzles.js', '20261211-game-sparks'],
+  ['bird.js', '20261211-game-sparks'], ['tower.js', '20261211-game-sparks'], ['tower.css', '20261211-game-rewards'],
+  ['balloons.js', '20261211-game-sparks'], ['memory.js', '20261211-game-sparks'], ['words.js', '20261211-game-sparks'],
 ]);
 // Cover static pages, games, and generated materials with the same loader.
 async function addPageLoaders(directory) {

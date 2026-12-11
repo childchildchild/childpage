@@ -1,7 +1,7 @@
 import { showGameTutorial } from './game-tutorial.mjs?v=20261130-mobile-fit1';
 import { createWords, nextLetter, chooseLetter, advanceWord } from './words-world.mjs';
 import { createGameAudio } from './game-audio.mjs';
-import { createGameRewards } from './game-rewards.mjs';
+import { createGameRewards } from './game-rewards.mjs?v=20261211-game-sparks';
 
 const bank = document.querySelector('#words-bank');
 const slots = document.querySelector('#words-slots');
@@ -69,7 +69,7 @@ function choose(id) {
     next.hidden = false;
     announcement.textContent = `${state.current.word}. ${message.textContent}`;
     audio.play('star');
-    if (state.round + 1 === 3 && state.words.length > 3) rewards.show('Уже три слова!', 'text-aa');
+    if (state.round + 1 === 3 && state.words.length > 3) rewards.show('Уже три слова!', 'text-aa', slots);
     next.focus({ preventScroll: true });
   } else {
     message.textContent = 'Верно! Какая буква дальше?';

@@ -2,7 +2,7 @@ import {drawTowerObject,tone,shaded as shadeMaterial} from './tower-art.mjs?v=20
 import { showGameTutorial } from './game-tutorial.mjs?v=20261130-mobile-fit1';
 import {createTower,dropTowerBlock,advanceTower,towerColors,towerSurface,rotateTowerPoint} from './tower-world.mjs?v=20261130-rotation1';
 import {createGameAudio} from './game-audio.mjs';
-import {createGameRewards} from './game-rewards.mjs';
+import {createGameRewards} from './game-rewards.mjs?v=20261211-game-sparks';
 
 const canvas=document.querySelector('#tower-canvas');
 const ctx=canvas.getContext('2d',{alpha:false});
@@ -223,12 +223,18 @@ function updateScore(){
   if(world.score>best){best=world.score;bestLabel.textContent=String(best);try{localStorage.setItem(recordKey,String(best));}catch{}}
   announcement.textContent=`Высота башни: ${world.score}`;
   audio.play(world.lastPerfect||world.recovered?'star':'pop');
-  if(newRecord || world.score % 5 === 0) {
+  const milestone = newRecord || world.score % 5 === 0;
+  if (!milestone && !world.recovered && !world.lastPerfect) return;
+  const top = world.stack.at(-1);
+  const point = project(top.x + top.width / 2, top.y + top.height, top.z + top.depth / 2);
+  const bounds = canvas.getBoundingClientRect();
+  const at = {x: bounds.left + point.x, y: bounds.top + point.y};
+  if (milestone) {
     rewards.clear();
-    if(newRecord) rewards.show('Новый рекорд!', 'trophy');
-    else rewards.show(`Высота башни: ${world.score}!`, 'cube');
-  } else if(world.recovered) rewards.show('Равновесие спасено!', 'sparkle');
-  else if(world.lastPerfect) rewards.show('Точно в цель!', 'target');
+    if (newRecord) rewards.show('Новый рекорд!', 'trophy', at);
+    else rewards.show(`Высота башни: ${world.score}!`, 'cube', at);
+  } else if (world.recovered) rewards.show('Равновесие спасено!', 'sparkle', at);
+  else rewards.show('Точно в цель!', 'target', at);
 }
 
 function tick(time){
