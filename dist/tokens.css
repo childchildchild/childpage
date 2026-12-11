@@ -83,6 +83,7 @@
   --motion-glint-delay: 200ms;
   --motion-float-rise: 6px;
   --motion-float-tilt: 2deg;
+  --motion-float-scale: 1.02;
   --motion-reveal-rise: 12px;
 
   /* Controls */

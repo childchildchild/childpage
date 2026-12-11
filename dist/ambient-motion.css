@@ -4,11 +4,14 @@
       translate: 0 var(--ambient-scroll, 0px);
     }
 
-    & .hero[data-ambient-phase] .planet,
     & .hero[data-ambient-phase="stickers"] .sticker,
     & .hero[data-ambient-phase="top"] .sticker-top,
     & .hero[data-ambient-phase="bottom"] .sticker-bottom {
       animation: ambient-float var(--motion-float) ease-in-out infinite;
+    }
+
+    & .hero[data-ambient-phase] .planet {
+      animation: ambient-planet var(--motion-float) ease-in-out infinite;
     }
 
     & .hero[data-ambient-phase] .sticker-bottom {
@@ -66,6 +69,18 @@
   .first-screen .hero::before, .first-screen .hero::after,
   .hero .hero-visual::before, .card-status-badge.ambient-glint::after {
     display: none;
+  }
+}
+
+@keyframes ambient-planet {
+  25% {
+    translate: calc(-1 * var(--space-1)) var(--space-1);
+    rotate: calc(-1 * var(--motion-float-tilt));
+  }
+  50% { scale: var(--motion-float-scale); }
+  75% {
+    translate: var(--space-1) calc(-1 * var(--space-1));
+    rotate: var(--motion-float-tilt);
   }
 }
 
