@@ -24,7 +24,7 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  overflow: hidden;
+  overflow: visible;
   pointer-events: none;
 }
 
@@ -33,11 +33,23 @@
   left: var(--flake-x);
   top: var(--flake-y);
   width: calc(var(--space-2) * var(--flake-size));
+  height: 100%;
+}
+
+.new-year-snow > span::before,
+.new-year-snow > span::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
   aspect-ratio: 1;
   border-radius: var(--radius-circle);
   opacity: var(--flake-opacity);
   background: radial-gradient(circle, var(--color-white) 24%, var(--color-accent-soft) 67%, transparent 73%);
 }
+
+.new-year-snow > span::after { top: -100%; }
 
 /* Keep the button in the header gutter, opposite the back button. */
 .new-year-trigger {

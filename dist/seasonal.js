@@ -1,6 +1,6 @@
 (() => {
   const newYear = {
-    stylesheet: '/new-year.css?v=20261211-ambient1',
+    stylesheet: '/new-year.css?v=20261211-snow2',
     artwork: {
       'assets/optimized/planet.webp': '/assets/optimized/christmas-earth.webp',
       'assets/optimized/age-baby.webp': '/assets/optimized/age-baby-winter.webp?v=3',

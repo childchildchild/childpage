@@ -86,9 +86,7 @@
 @keyframes ambient-rays { 50% { opacity: .21; } }
 
 @keyframes ambient-snow {
-  from { transform: translateY(calc(-1 * var(--motion-snow-fall) / 2)); opacity: 0; }
-  15%, 85% { opacity: 1; }
-  to { transform: translateY(calc(var(--motion-snow-fall) / 2)); opacity: 0; }
+  to { transform: translateY(100%); }
 }
 
 @keyframes ambient-tile { 45% { transform: translateY(calc(-1 * var(--space-1))); } }

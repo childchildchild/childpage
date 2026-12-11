@@ -265,8 +265,9 @@ async function addPageLoaders(directory) {
       const depth = relative(dist, directory).split(sep).filter(Boolean).length;
       const html = await readFile(file, 'utf8');
       const seasonal = html.includes('seasonal.js?v=')
-        ? html.replace(/seasonal\.js\?v=[^"\s]+/g, 'seasonal.js?v=20261211-ambient1')
-          .replace('<head>', html.includes('/ambient-motion.js') ? '<head>' : '<head><link rel="stylesheet" href="/ambient-motion.css?v=20261211-1"><script defer src="/ambient-motion.js?v=20261211-1"></script>')
+        ? html.replace(/seasonal\.js\?v=[^"\s]+/g, 'seasonal.js?v=20261211-snow2')
+          .replace('/ambient-motion.css?v=20261211-1', '/ambient-motion.css?v=20261211-snow2')
+          .replace('<head>', html.includes('/ambient-motion.js') ? '<head>' : '<head><link rel="stylesheet" href="/ambient-motion.css?v=20261211-snow2"><script defer src="/ambient-motion.js?v=20261211-1"></script>')
           .replace(/catalog\.js\?v=[^"\s]+/g, 'catalog.js?v=20261211-portrait1')
           .replace('<head>', `<head>${html.includes('data-season-gate') ? '' : seasonGate}`)
         : html;
