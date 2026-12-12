@@ -7,6 +7,7 @@ function startAmbientMotion() {
   const badgeSelector = '.card-status-new, .card-status-interesting';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const contrast = matchMedia('(prefers-contrast: more), (forced-colors: active)');
+  const touch = matchMedia('(hover: none) and (pointer: coarse)');
   const visible = new Set();
   const observedBadges = new WeakSet();
   const revealed = new WeakSet();
@@ -26,7 +27,7 @@ function startAmbientMotion() {
   function showGlints() {
     glintTimer = 0;
     const badges = [...visible].filter(element => element.isConnected && element.matches(badgeSelector));
-    for (const [index, badge] of badges.slice(0, 2).entries()) {
+    for (const [index, badge] of badges.slice(0, touch.matches ? 1 : 2).entries()) {
       if (index) badge.style.setProperty('--ambient-glint-delay', 'var(--motion-glint-delay)');
       badge.classList.add('ambient-glint');
       activeGlints.add(badge);

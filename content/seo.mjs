@@ -39,7 +39,7 @@ export function withImageDescriptions(html) {
 export function withMetadata(html, {title, description, path, image = '/assets/icon-512.png', type = 'website', noindex = false}) {
   const imageUrl = new URL(image, origin + '/').href;
   const canonical = new URL(path, origin).href;
-  html = html.replace(/\b(catalog|article-navigation|script|latest)\.js\?v=[^"'\s]+/g, (_,name) => `${name}.js?v=${{catalog:'20261211-portrait1', 'article-navigation':'20261211-cartoon-back', script:'20261212-winter-background', latest:'20261211-motion2'}[name]}`);
+  html = html.replace(/\b(catalog|article-navigation|script|latest)\.js\?v=[^"'\s]+/g, (_,name) => `${name}.js?v=${{catalog:'20261211-portrait1', 'article-navigation':'20261211-cartoon-back', script:'20261212-mobile-motion', latest:'20261211-motion2'}[name]}`);
   html = html.replace(/<title\b[^>]*>[\s\S]*?<\/title>\s*/gi, '')
     .replace(/<meta\b(?=[^>]*(?:name|property)\s*=\s*["'](?:description|robots|og:[^"']+|twitter:[^"']+)["'])[^>]*>\s*/gi, '')
     .replace(/<link\b(?=[^>]*rel\s*=\s*["'](?:canonical|icon|shortcut icon)["'])[^>]*>\s*/gi, '');
@@ -60,7 +60,7 @@ const safeGamePath = value => /^assets\/games\/[a-z0-9-]+(?:\.html)?$/.test(valu
 const materialPath = item => item.type === 'game' ? safeGamePath(item.gameUrl) : item.id === 'handwashing' ? '/handwashing' : /^[a-z0-9-]+$/.test(item.slug || '') ? `/read/${item.slug}` : '';
 
 export function withHomeMetadata(html) {
-  html = html.replace(/styles\.css\?v=[^"'\s]+/g,'styles.css?v=20261210-sheet');
+  html = html.replace(/styles\.css\?v=[^"'\s]+/g,'styles.css?v=20261212-mobile-motion');
   html = html.replace(/(<div\b[^>]*class="hero-visual")([^>]*>)/i, (_, start, end) => start + (end.includes('data-nosnippet') ? end : ' data-nosnippet' + end));
   html = html.replace(/(<dialog\b[^>]*id="install-screen"[^>]*>[\s\S]*?<div\b[^>]*class="info-scroll")([^>]*>)/i, (_, start, end) => start + (end.includes('data-nosnippet') ? end : ' data-nosnippet' + end));
   return withMetadata(html, {title:'Детская страница — сказки, игры и мультфильмы для детей', description:'Сказки, игры, мультфильмы и познавательные статьи для детей. Выбирайте материалы по возрасту и проводите время вместе.', path:'/'});

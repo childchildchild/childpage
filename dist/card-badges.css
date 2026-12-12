@@ -10,3 +10,6 @@
 .card-status-recommended{background:var(--color-accent)}
 .card-status-interesting{max-width:min(calc(100% - 20px),142px);background:#ff3034;font-size:clamp(0.8125rem,calc(3.6cqw * var(--font-scale, 1)),0.9375rem);white-space:nowrap}
 @media(prefers-reduced-transparency:reduce){.card-type-badge{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (hover: none) and (pointer: coarse) {
+  .card-type-badge{-webkit-backdrop-filter:none;backdrop-filter:none}
+}

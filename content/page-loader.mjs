@@ -1,4 +1,4 @@
-const version = '20261211-soft-transition';
+const version = '20261212-mobile-motion';
 
 export function withPageLoader(html, prefix = '', {transitionScript = ''} = {}) {
   if (/<meta\b[^>]*http-equiv=["']refresh["']/i.test(html)) return html;
@@ -10,7 +10,7 @@ export function withPageLoader(html, prefix = '', {transitionScript = ''} = {}) 
   const transition = transitionScript
     ? `<link rel="stylesheet" href="${prefix}page-transition.css?v=${version}"><script>${transitionScript}</script>`
     : '';
-  const head = `<!-- page-loader:head --><link rel="stylesheet" href="${prefix}page-loader.css?v=${version}"><script src="${prefix}page-loader.js?v=${version}" defer></script>${transition}<!-- /page-loader:head -->`;
+  const head = `<!-- page-loader:head --><link rel="stylesheet" href="${prefix}page-loader.css?v=${version}"><script src="${prefix}page-loader.js?v=${version}"${transition ? ' data-delay-loader' : ''} defer></script>${transition}<!-- /page-loader:head -->`;
   const body = '<!-- page-loader:body --><div class="site-loader" role="status" aria-label="Загрузка страницы"><span class="site-loader-ring" aria-hidden="true"></span></div><!-- /page-loader:body -->';
   return clean
     .replace(/(<meta\b[^>]*charset=[^>]+>)/i, `$1${head}`)

@@ -250,7 +250,8 @@ const seasonGate = '<script data-season-gate>document.documentElement.setAttribu
 const motionBootstrap = '<script data-motion-bootstrap>(()=>{let saved={};try{saved=JSON.parse(localStorage.getItem("childpage-preferences")||"{}")||{}}catch{}if(matchMedia("(prefers-reduced-motion: reduce)").matches||saved.reduceMotion===true)document.documentElement.dataset.reduceMotion="true"})()</script>';
 const transitionScript = await readFile(join(dist, 'page-transition.js'), 'utf8');
 const updatedPublicAssets = new Map([
-  ['tokens.css', '20261211-simple-motion'], ['action-buttons.css', '20261211-simple-motion'],
+  ['tokens.css', '20261211-simple-motion'], ['action-buttons.css', '20261212-mobile-motion'],
+  ['styles.css', '20261212-mobile-motion'], ['card-badges.css', '20261212-mobile-motion'],
   ['article-navigation.js', '20261211-cartoon-back'], ['preferences.js', '20261211-motion2'],
   ['latest.js', '20261211-motion2'], ['age-landing.css', '20261212-catalog-grid'],
   ['content-page.css', '20261211-simple-motion'], ['cartoon.css', '20261211-simple-motion'],
@@ -270,8 +271,8 @@ async function addPageLoaders(directory) {
       const html = await readFile(file, 'utf8');
       const seasonal = html.includes('seasonal.js?v=')
         ? html.replace(/seasonal\.js\?v=[^"\s]+/g, 'seasonal.js?v=20261212-winter-background')
-          .replace(/\/ambient-motion\.(css|js)\?v=[^"\s]+/g, '/ambient-motion.$1?v=20261211-simple-motion')
-          .replace('<head>', html.includes('/ambient-motion.js') ? '<head>' : '<head><link rel="stylesheet" href="/ambient-motion.css?v=20261211-simple-motion"><script defer src="/ambient-motion.js?v=20261211-simple-motion"></script>')
+          .replace(/\/ambient-motion\.(css|js)\?v=[^"\s]+/g, '/ambient-motion.$1?v=20261212-mobile-motion')
+          .replace('<head>', html.includes('/ambient-motion.js') ? '<head>' : '<head><link rel="stylesheet" href="/ambient-motion.css?v=20261212-mobile-motion"><script defer src="/ambient-motion.js?v=20261212-mobile-motion"></script>')
           .replace(/catalog\.js\?v=[^"\s]+/g, 'catalog.js?v=20261211-portrait1')
           .replace('<head>', `<head>${html.includes('data-season-gate') ? '' : seasonGate}`)
         : html;

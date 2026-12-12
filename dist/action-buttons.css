@@ -91,7 +91,7 @@
   position: relative;
   overflow: hidden;
 }
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
   html:not([data-reduce-motion="true"]) :is(.latest-card, .catalog-card, .related-card, .search-result).is-skeleton :is(.latest-visual, .catalog-image, .related-image, .search-history-thumb, h2, h3, p, strong, small, .search-result-description)::after,
   html:not([data-reduce-motion="true"]) .article-page article.is-skeleton > .article-body :is(h1, .article-intro)::after,
   html:not([data-reduce-motion="true"]) .cartoon-page.is-skeleton :is(.cartoon-heading h1, .cartoon-description)::after {

@@ -23,6 +23,10 @@ html[data-scroll-restoring] {
   animation: page-appear var(--motion-base) var(--ease-motion) both;
 }
 
+@media (hover: none) and (pointer: coarse) {
+  ::view-transition-new(root) { animation-duration: var(--motion-reveal); animation-timing-function: ease-in-out; }
+}
+
 html:is([data-season-pending], [data-catalog-pending], [data-scroll-restoring])::view-transition-new(root) {
   animation-play-state: paused;
 }

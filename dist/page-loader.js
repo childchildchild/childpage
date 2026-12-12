@@ -2,6 +2,9 @@
   const root = document.documentElement;
   root.classList.add('is-loading');
   let ready = false;
+  const delayed = document.currentScript?.hasAttribute('data-delay-loader');
+  const loaderDelay = delayed ? setTimeout(() => root.classList.add('show-site-loader'), 150) : undefined;
+  if (!delayed) root.classList.add('show-site-loader');
   const listSkeleton = location.pathname === '/' || location.pathname === '/index.html' ? setTimeout(() => {
     const grid = document.querySelector('.latest-grid');
     if (!root.classList.contains('is-loading') || !grid || grid.children.length) return;
@@ -19,10 +22,11 @@
   const finish = () => {
     if (ready) return;
     ready = true;
+    clearTimeout(loaderDelay);
     clearTimeout(listSkeleton);
     document.querySelectorAll('.is-skeleton-placeholder').forEach(card => card.remove());
     root.classList.remove('is-list-skeleton');
-    root.classList.remove('is-loading');
+    root.classList.remove('is-loading', 'show-site-loader');
   };
   // A failed asset or a stalled page must never leave the site blocked.
   const limit = setTimeout(finish, 800);

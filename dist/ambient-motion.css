@@ -47,6 +47,18 @@
   }
 }
 
+@media (hover: none) and (pointer: coarse) {
+  html[data-ambient-ready] .first-screen .hero .hero-glow { animation: none; }
+  html[data-ambient-ready]:not([data-reduce-motion="true"]) .age-card.ambient-reveal {
+    animation-name: ambient-touch-reveal;
+  }
+}
+
+html[data-page-sliding] :is(.hero-glow, .new-year-snow, .age-card.ambient-reveal),
+html[data-page-sliding] .ambient-glint::after {
+  animation-play-state: paused !important;
+}
+
 @media (prefers-contrast: more), (forced-colors: active) {
   .hero .hero-glow, .hero .new-year-snow,
   .first-screen .hero::before, .first-screen .hero::after,
@@ -65,6 +77,11 @@
 
 @keyframes ambient-reveal {
   from { transform: translateY(var(--motion-reveal-rise)); opacity: .6; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes ambient-touch-reveal {
+  from { transform: translateY(var(--space-2)); opacity: .88; }
   to { transform: translateY(0); opacity: 1; }
 }
 

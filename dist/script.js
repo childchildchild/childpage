@@ -5,38 +5,50 @@ const sourceToolbar = document.querySelector('#content-toolbar');
 const themeColor = document.querySelector('meta[name="theme-color"]');
 let homeTopColor = themeColor?.content;
 let catalogReturnUrl = null;
-let toolbarFrame = 0;
+let toolbarVisible;
 
-const updateFloatingToolbar = () => {
-  if (!toolbar || !backToTop || !sourceToolbar) return;
-  const revealProgress = prefersLessMotion()
-    ? (window.scrollY > 8 ? 1 : 0)
-    : Math.min(1, Math.max(0, window.scrollY - 8) / 56);
-  document.documentElement.style.setProperty('--details-opacity', String(revealProgress));
-  const shouldShow = sourceToolbar.getBoundingClientRect().bottom < 10;
+function updateToolbarTheme() {
+  const color = toolbarVisible ? '#fffdfb' : homeTopColor;
+  if (themeColor && themeColor.content !== color) themeColor.content = color;
+}
+
+function setFloatingToolbarVisibility(shouldShow) {
+  if (shouldShow === toolbarVisible) return;
+  toolbarVisible = shouldShow;
   document.documentElement.classList.toggle('browser-bottom-white', shouldShow);
-  if (themeColor) themeColor.content = shouldShow ? '#fffdfb' : homeTopColor;
+  updateToolbarTheme();
   toolbar.classList.toggle('visible', shouldShow);
   toolbar.setAttribute('aria-hidden', String(!shouldShow));
   toolbar.inert = !shouldShow;
   backToTop.classList.toggle('visible', shouldShow);
   backToTop.setAttribute('aria-hidden', String(!shouldShow));
   backToTop.inert = !shouldShow;
-};
+}
 
-window.addEventListener('scroll', () => {
-  if (toolbarFrame) return;
-  toolbarFrame = requestAnimationFrame(() => { toolbarFrame = 0; updateFloatingToolbar(); });
-}, { passive: true });
-window.addEventListener('resize', updateFloatingToolbar);
-window.addEventListener('pageshow', updateFloatingToolbar);
-document.addEventListener('childpage:home-theme-change', event => {
-  if (!event.detail) return;
-  homeTopColor = event.detail;
-  updateFloatingToolbar();
-});
-updateFloatingToolbar();
-document.documentElement.classList.add('scroll-reveal');
+if (toolbar && backToTop && sourceToolbar) {
+  const update = () => setFloatingToolbarVisibility(sourceToolbar.getBoundingClientRect().bottom < 10);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setFloatingToolbarVisibility(false);
+      else setFloatingToolbarVisibility(entry.boundingClientRect.bottom <= 10);
+    }, {rootMargin: '-10px 0px 0px 0px'}).observe(sourceToolbar);
+  } else {
+    let updatePending = false;
+    window.addEventListener('scroll', () => {
+      if (updatePending) return;
+      updatePending = true;
+      requestAnimationFrame(() => { updatePending = false; update(); });
+    }, {passive: true});
+  }
+  window.addEventListener('resize', update);
+  window.addEventListener('pageshow', update);
+  document.addEventListener('childpage:home-theme-change', event => {
+    if (!event.detail) return;
+    homeTopColor = event.detail;
+    updateToolbarTheme();
+  });
+  update();
+}
 backToTop?.addEventListener('click', () => {
   window.scrollTo({ top: 0, behavior: prefersLessMotion() ? 'instant' : 'smooth' });
 });
