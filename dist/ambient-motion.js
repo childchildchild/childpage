@@ -3,6 +3,7 @@ function startAmbientMotion() {
 
   const root = document.documentElement;
   const hero = document.querySelector('.first-screen .hero');
+  const heroTitle = hero?.querySelector('#page-title');
   const ages = [...document.querySelectorAll('.age-card')];
   const badgeSelector = '.card-status-new, .card-status-interesting';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -42,6 +43,7 @@ function startAmbientMotion() {
     root.toggleAttribute('data-ambient-ready', enabled);
     const heroVisible = enabled && visible.has(hero);
     hero?.toggleAttribute('data-ambient-visible', heroVisible);
+    heroTitle?.toggleAttribute('data-title-visible', enabled && visible.has(heroTitle));
 
     const canGlint = enabled && !heroVisible && !contrast.matches &&
       [...visible].some(element => element.isConnected && element.matches(badgeSelector));
@@ -81,6 +83,7 @@ function startAmbientMotion() {
   }
 
   if (hero) observer.observe(hero);
+  if (heroTitle) observer.observe(heroTitle);
   for (const card of ages) observer.observe(card);
   for (const list of document.querySelectorAll('.latest-grid, .catalog-grid, .related-track, #search-results')) {
     observeBadges(list);

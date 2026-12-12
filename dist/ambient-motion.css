@@ -4,6 +4,33 @@
   transform: translateX(-49%);
 }
 
+.hero-title-sheen {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  @media (prefers-reduced-motion: no-preference) and (prefers-contrast: no-preference) {
+    html[data-ambient-ready]:not([data-reduce-motion="true"]) .hero-title-sheen {
+      background: linear-gradient(118deg,
+        color-mix(in srgb, var(--color-accent) 86%, var(--color-black)) 12%,
+        color-mix(in srgb, var(--color-accent) 88%, var(--color-white)) 47%,
+        var(--color-accent) 75%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: ambient-title-sheen var(--motion-glint-cycle) ease-in-out infinite paused;
+    }
+
+    html[data-ambient-ready]:not([data-reduce-motion="true"]) [data-title-visible] .hero-title-sheen {
+      animation-play-state: running;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html[data-ambient-ready]:not([data-reduce-motion="true"]) {
     & .hero .hero-glow {
@@ -54,13 +81,13 @@
   }
 }
 
-html[data-page-sliding] :is(.hero-glow, .new-year-snow, .age-card.ambient-reveal),
+html[data-page-sliding] :is(.hero-glow, .new-year-snow, .age-card.ambient-reveal, .hero-title-sheen),
 html[data-page-sliding] .ambient-glint::after {
   animation-play-state: paused !important;
 }
 
 @media (prefers-contrast: more), (forced-colors: active) {
-  .hero .hero-glow, .hero .new-year-snow,
+  .hero .hero-glow, .hero .new-year-snow, .hero-title-sheen,
   .first-screen .hero::before, .first-screen .hero::after,
   .hero .hero-visual::before, .card-status-badge.ambient-glint::after {
     display: none;
@@ -68,6 +95,11 @@ html[data-page-sliding] .ambient-glint::after {
 }
 
 @keyframes ambient-rays { 50% { opacity: .21; } }
+
+@keyframes ambient-title-sheen {
+  0%, 15%, 100% { opacity: 0; }
+  56% { opacity: .85; }
+}
 
 @keyframes ambient-snow {
   to { transform: translateY(100%); }
