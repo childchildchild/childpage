@@ -233,10 +233,12 @@ if (!catalogWithCurrentMenuScript.includes('menu-pages.js?v=20261202-white-info1
   throw new Error('Catalog menu script link not found');
 }
 const actionButtonsLink = '<link rel="stylesheet" href="action-buttons.css?v=20261202-action-buttons1">';
-const catalogWithActionButtons = catalogWithCurrentMenuScript.includes(actionButtonsLink)
+const actionButtonsStylesheet = /<link\b[^>]*\bhref="action-buttons\.css(?:\?[^"\s]*)?"[^>]*>/i;
+const tokensStylesheet = /<link\b[^>]*\bhref="tokens\.css(?:\?[^"\s]*)?"[^>]*>/i;
+const catalogWithActionButtons = actionButtonsStylesheet.test(catalogWithCurrentMenuScript)
   ? catalogWithCurrentMenuScript
-  : catalogWithCurrentMenuScript.replace('<link rel="stylesheet" href="tokens.css?v=20261210-sheet">', `<link rel="stylesheet" href="tokens.css?v=20261210-sheet">${actionButtonsLink}`);
-if (!catalogWithActionButtons.includes(actionButtonsLink)) throw new Error('Catalog action-button stylesheet link not found');
+  : catalogWithCurrentMenuScript.replace(tokensStylesheet, link => link + actionButtonsLink);
+if (!actionButtonsStylesheet.test(catalogWithActionButtons)) throw new Error('Catalog action-button stylesheet link not found');
 const panelsStart = homeHtml.indexOf('  <dialog class="menu-sheet"');
 const panelsEnd = homeHtml.indexOf('  <dialog class="story-screen"', panelsStart);
 const startMarker = '<!-- shared-panels:start -->';
