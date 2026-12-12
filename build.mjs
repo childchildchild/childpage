@@ -269,7 +269,7 @@ async function addPageLoaders(directory) {
       const depth = relative(dist, directory).split(sep).filter(Boolean).length;
       const html = await readFile(file, 'utf8');
       const seasonal = html.includes('seasonal.js?v=')
-        ? html.replace(/seasonal\.js\?v=[^"\s]+/g, 'seasonal.js?v=20261211-snow2')
+        ? html.replace(/seasonal\.js\?v=[^"\s]+/g, 'seasonal.js?v=20261212-winter-background')
           .replace(/\/ambient-motion\.(css|js)\?v=[^"\s]+/g, '/ambient-motion.$1?v=20261211-simple-motion')
           .replace('<head>', html.includes('/ambient-motion.js') ? '<head>' : '<head><link rel="stylesheet" href="/ambient-motion.css?v=20261211-simple-motion"><script defer src="/ambient-motion.js?v=20261211-simple-motion"></script>')
           .replace(/catalog\.js\?v=[^"\s]+/g, 'catalog.js?v=20261211-portrait1')

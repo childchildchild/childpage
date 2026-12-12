@@ -1,6 +1,6 @@
 (() => {
   const newYear = {
-    stylesheet: '/new-year.css?v=20261211-snow2',
+    stylesheet: '/new-year.css?v=20261212-winter-background',
     artwork: {
       'assets/optimized/planet.webp': '/assets/optimized/christmas-earth.webp',
       'assets/optimized/age-baby.webp': '/assets/optimized/age-baby-winter.webp?v=3',
@@ -59,11 +59,21 @@
     const snow = createSnow();
     const restoreCategory = showNewYearCategory(event.homeCategory);
     const removeCountdown = createCountdown(event.countdownYear);
+    if (snow) setWinterHome(true);
     return () => {
       snow?.remove();
       restoreCategory?.();
       removeCountdown?.();
+      if (snow) setWinterHome(false);
     };
+  }
+
+  function setWinterHome(enabled) {
+    const root = document.documentElement;
+    root.toggleAttribute('data-winter-home', enabled);
+    const token = enabled ? '--color-surface-soft' : '--color-surface-lavender';
+    const color = getComputedStyle(root).getPropertyValue(token).trim();
+    document.dispatchEvent(new CustomEvent('childpage:home-theme-change', {detail: color}));
   }
 
   function showNewYearCategory(replacement) {

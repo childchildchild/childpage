@@ -2,6 +2,8 @@ const toolbar = document.querySelector('#floating-toolbar');
 const backToTop = document.querySelector('#back-to-top');
 const prefersLessMotion = () => window.childpagePreferences?.prefersReducedMotion() ?? window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sourceToolbar = document.querySelector('#content-toolbar');
+const themeColor = document.querySelector('meta[name="theme-color"]');
+let homeTopColor = themeColor?.content;
 let catalogReturnUrl = null;
 let toolbarFrame = 0;
 
@@ -13,7 +15,7 @@ const updateFloatingToolbar = () => {
   document.documentElement.style.setProperty('--details-opacity', String(revealProgress));
   const shouldShow = sourceToolbar.getBoundingClientRect().bottom < 10;
   document.documentElement.classList.toggle('browser-bottom-white', shouldShow);
-  document.querySelector('meta[name="theme-color"]').content = shouldShow ? '#fffdfb' : '#cbcced';
+  if (themeColor) themeColor.content = shouldShow ? '#fffdfb' : homeTopColor;
   toolbar.classList.toggle('visible', shouldShow);
   toolbar.setAttribute('aria-hidden', String(!shouldShow));
   toolbar.inert = !shouldShow;
@@ -28,6 +30,11 @@ window.addEventListener('scroll', () => {
 }, { passive: true });
 window.addEventListener('resize', updateFloatingToolbar);
 window.addEventListener('pageshow', updateFloatingToolbar);
+document.addEventListener('childpage:home-theme-change', event => {
+  if (!event.detail) return;
+  homeTopColor = event.detail;
+  updateFloatingToolbar();
+});
 updateFloatingToolbar();
 document.documentElement.classList.add('scroll-reveal');
 backToTop?.addEventListener('click', () => {

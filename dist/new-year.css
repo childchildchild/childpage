@@ -1,3 +1,7 @@
+html[data-winter-home] {
+  --lavender: var(--color-surface-soft);
+}
+
 /* A repeating strand of coloured lights above the home illustration. */
 .first-screen .hero::after {
   content: "";
