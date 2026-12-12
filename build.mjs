@@ -252,7 +252,7 @@ const transitionScript = await readFile(join(dist, 'page-transition.js'), 'utf8'
 const updatedPublicAssets = new Map([
   ['tokens.css', '20261211-simple-motion'], ['action-buttons.css', '20261211-simple-motion'],
   ['article-navigation.js', '20261211-cartoon-back'], ['preferences.js', '20261211-motion2'],
-  ['latest.js', '20261211-motion2'], ['age-landing.css', '20261211-menus1'],
+  ['latest.js', '20261211-motion2'], ['age-landing.css', '20261212-catalog-grid'],
   ['content-page.css', '20261211-simple-motion'], ['cartoon.css', '20261211-simple-motion'],
   ['catalog.css', '20261211-simple-motion'],
   ['video-player.css', '20261211-simple-motion'], ['video-player.js', '20261211-menus1'],
