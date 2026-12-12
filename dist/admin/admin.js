@@ -10,6 +10,7 @@ import { formatAdminDate, scheduleInput, scheduleDate, duplicateMaterial, bulkMa
 import {lazyWorkspace} from './lazy-workspace.js?v=20261205-performance1';
 import {summarizeInteractions, interactionStatsCard} from './interaction-stats.js?v=20261203-interactions2';
 import {findReferences} from './material-references.js';
+import {applyTypedBold, parsePastedMarkdown} from './article-markdown.js?v=20261212-article-markdown';
 import {allowed,canEdit} from './access.js?v=20261205-users1';
 import {initAccounts,avatarIcon} from './accounts.js?v=20261210-theme-switches';
 
@@ -573,7 +574,11 @@ function editorRuns(element) {
     else runs.push({ text, ...state, marks: [...state.marks] });
   }
   function visit(node, state) {
-    if (node.nodeType === Node.TEXT_NODE) { add(node.nodeValue, state); return; }
+    if (node.nodeType === Node.TEXT_NODE) {
+      const text = node.parentElement?.closest('[data-markdown-caret]') ? node.nodeValue.replace(/\u200B/g, '') : node.nodeValue;
+      add(text, state);
+      return;
+    }
     if (node.nodeType !== Node.ELEMENT_NODE || node.tagName === 'BR') return;
     const next = { marks: [...state.marks], color: state.color, href: state.href };
     const tag = node.tagName.toLowerCase();
@@ -631,7 +636,17 @@ function readRichBlocks() {
       if (runs.some(run => run.text.trim())) blocks.push({ type: 'paragraph', runs });
     }
   }
-  for (const node of articleEditor.childNodes) readNode(node);
+  // Browsers can place inline formatting directly in the editor on its first line.
+  const paragraph = document.createElement('p');
+  for (const node of articleEditor.childNodes) {
+    if (node.nodeType === Node.TEXT_NODE || node.matches?.('a,b,br,del,em,font,i,s,span,strike,strong,u')) {
+      paragraph.append(node.cloneNode(true));
+      continue;
+    }
+    if (paragraph.hasChildNodes()) { readNode(paragraph); paragraph.replaceChildren(); }
+    readNode(node);
+  }
+  if (paragraph.hasChildNodes()) readNode(paragraph);
   return blocks;
 }
 function updateArticleCharacterCount() {
@@ -656,6 +671,20 @@ function normalizeEditorLists() {
     paragraph.replaceWith(...(before.textContent.trim() ? [before] : []), list, ...(after.textContent.trim() ? [after] : []));
   }
 }
+function renderRichTextBlock(doc, block) {
+  if (block.type === 'list') {
+    const list = doc.createElement(block.ordered ? 'ol' : 'ul');
+    for (const runs of block.items) {
+      const item = doc.createElement('li');
+      appendRichRuns(doc, item, runs);
+      list.append(item);
+    }
+    return list;
+  }
+  const element = doc.createElement(block.type === 'heading' ? 'h2' : block.type === 'quote' ? 'blockquote' : 'p');
+  appendRichRuns(doc, element, block.runs);
+  return element;
+}
 function setRichEditor(item) {
   articleEditor.replaceChildren();
   const blocks = Array.isArray(item.bodyBlocks) ? item.bodyBlocks : parseLegacyBody(item.body);
@@ -664,15 +693,7 @@ function setRichEditor(item) {
       articleEditor.append(createRichMediaBlock(block));
       continue;
     }
-    if (block.type === 'list') {
-      const list = document.createElement(block.ordered ? 'ol' : 'ul');
-      for (const runs of block.items) { const li = document.createElement('li'); appendRichRuns(document, li, runs); list.append(li); }
-      articleEditor.append(list);
-      continue;
-    }
-    const element = document.createElement(block.type === 'heading' ? 'h2' : block.type === 'quote' ? 'blockquote' : 'p');
-    appendRichRuns(document, element, block.runs);
-    articleEditor.append(element);
+    articleEditor.append(renderRichTextBlock(document, block));
   }
   updateRichBlockControls();
   updateArticleCharacterCount();
@@ -1151,14 +1172,8 @@ function renderPreviewBody(doc, container, markdown) {
 }
 function renderPreviewRichBody(doc, container, blocks) {
   for (const block of blocks) {
-    if (block.type === 'paragraph' || block.type === 'heading' || block.type === 'quote') {
-      const element = doc.createElement(block.type === 'heading' ? 'h2' : block.type === 'quote' ? 'blockquote' : 'p');
-      appendRichRuns(doc, element, block.runs);
-      container.append(element);
-    } else if (block.type === 'list') {
-      const list = doc.createElement(block.ordered ? 'ol' : 'ul');
-      for (const runs of block.items) { const item = doc.createElement('li'); appendRichRuns(doc, item, runs); list.append(item); }
-      container.append(list);
+    if (['paragraph', 'heading', 'quote', 'list'].includes(block.type)) {
+      container.append(renderRichTextBlock(doc, block));
     } else if (block.type === 'video') {
       const video = content.items.find(item => item.id === block.videoId && ['video', 'playlist', 'cartoon'].includes(item.type) && item.status === 'published');
       if (video) { const figure = doc.createElement('figure'); figure.className = 'article-video'; figure.append(createVideoCard(doc, video)); container.append(figure); }
@@ -1970,8 +1985,24 @@ document.querySelectorAll('[data-preview-view]').forEach(button => button.addEve
 }));
 articleEditor.addEventListener('mouseup', rememberEditorSelection);
 articleEditor.addEventListener('keyup', rememberEditorSelection);
+articleEditor.addEventListener('input', event => {
+  if (editorReadOnly || mutationBusy) return;
+  applyTypedBold(articleEditor, event);
+});
 articleEditor.addEventListener('input', rememberEditorSelection);
 articleEditor.addEventListener('input', updateArticleCharacterCount);
+articleEditor.addEventListener('paste', event => {
+  if (editorReadOnly || mutationBusy || event.defaultPrevented) return;
+  const clipboard = event.clipboardData;
+  const html = clipboard?.getData('text/html') || '';
+  if (/<(?:[ou]l|h[1-6]|blockquote|img|table|figure)\b/i.test(html)) return;
+  const markdown = parsePastedMarkdown(clipboard?.getData('text/plain') || '');
+  if (!markdown) return;
+  const container = document.createElement('div');
+  if (markdown.inline) appendRichRuns(document, container, markdown.blocks[0].runs);
+  else for (const block of markdown.blocks) container.append(renderRichTextBlock(document, block));
+  if (document.execCommand('insertHTML', false, container.innerHTML)) event.preventDefault();
+});
 document.addEventListener('selectionchange', rememberEditorSelection);
 articleEditor.addEventListener('click', event => {
   if (mutationBusy) return;
