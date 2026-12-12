@@ -2,6 +2,8 @@
   /* Colors */
   --color-accent: #315dca;
   --color-accent-soft: #e5eafa;
+  --color-title-violet: #4b31a6;
+  --color-title-teal: #006a83;
   --color-accent-purple: var(--color-accent);
   --color-danger: #ff3034;
   --color-page: #fffdfb;

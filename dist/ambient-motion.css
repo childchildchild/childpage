@@ -13,15 +13,16 @@
 }
 
 @supports (background-clip: text) or (-webkit-background-clip: text) {
-  @media (prefers-reduced-motion: no-preference) and (prefers-contrast: no-preference) {
+  @media (prefers-reduced-motion: no-preference) {
     html[data-ambient-ready]:not([data-reduce-motion="true"]) .hero-title-sheen {
-      background: linear-gradient(118deg,
-        color-mix(in srgb, var(--color-accent) 86%, var(--color-black)) 12%,
-        color-mix(in srgb, var(--color-accent) 88%, var(--color-white)) 47%,
-        var(--color-accent) 75%);
+      background: linear-gradient(110deg,
+        var(--color-title-violet) 10%,
+        var(--color-title-teal) 54%,
+        var(--color-title-violet) 94%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
+      -webkit-text-fill-color: transparent;
       animation: ambient-title-sheen var(--motion-glint-cycle) ease-in-out infinite paused;
     }
 
@@ -97,8 +98,8 @@ html[data-page-sliding] .ambient-glint::after {
 @keyframes ambient-rays { 50% { opacity: .21; } }
 
 @keyframes ambient-title-sheen {
-  0%, 15%, 100% { opacity: 0; }
-  56% { opacity: .85; }
+  0%, 100% { opacity: .15; }
+  35%, 55% { opacity: 1; }
 }
 
 @keyframes ambient-snow {
