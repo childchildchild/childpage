@@ -16,9 +16,9 @@
   @media (prefers-reduced-motion: no-preference) {
     html[data-ambient-ready]:not([data-reduce-motion="true"]) .hero-title-sheen {
       background: linear-gradient(110deg,
-        var(--color-title-violet) 10%,
-        var(--color-title-teal) 54%,
-        var(--color-title-violet) 94%);
+        var(--color-accent) 10%,
+        color-mix(in srgb, var(--color-accent), var(--color-accent-soft) 28%) 54%,
+        var(--color-accent) 94%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
@@ -98,7 +98,7 @@ html[data-page-sliding] .ambient-glint::after {
 @keyframes ambient-rays { 50% { opacity: .21; } }
 
 @keyframes ambient-title-sheen {
-  0%, 100% { opacity: .15; }
+  0%, 100% { opacity: 0; }
   35%, 55% { opacity: 1; }
 }
 
