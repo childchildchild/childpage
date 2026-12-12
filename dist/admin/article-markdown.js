@@ -1,11 +1,11 @@
 const inlineMarkup = /(?<![\\*])\*\*([^*\n]+)\*\*(?!\*)|(?<![\\*])\*([^*\n]+)\*(?!\*)|(?<![\\~])~~([^~\n]+)~~(?!~)|(?<![!\\])\[([^\[\]\n]+)\]\((https:\/\/[^\s()]+)\)/g;
 
-export function parsePastedMarkdown(source) {
-  const text = source.replace(/\r\n?/g, '\n').trim();
+export function parsePastedMarkdown(source, {allowListsOnly = true, separateLines = false} = {}) {
+  const text = source.replace(/\r\n?|\u2028|\u2029/g, '\n').replace(/\u00a0/g, ' ').trim();
   const fenced = /^```(?:markdown|md)?[ \t]*\n([\s\S]*?)\n```$/i.exec(text);
-  if (!fenced && text.includes('```')) return null;
+  if (!fenced && /^```/m.test(text)) return null;
   const blocks = [];
-  let detected = Boolean(fenced);
+  let detected = Boolean(fenced), hasList = false;
   let previous;
 
   function runs(value) {
@@ -38,19 +38,19 @@ export function parsePastedMarkdown(source) {
         blocks.push(previous);
       }
       previous.items.push(runs(list[2]));
-      detected = true;
+      hasList = true;
       continue;
     }
     const type = heading ? 'heading' : quote ? 'quote' : 'paragraph';
     const lineRuns = runs(heading?.[1] ?? quote?.[1] ?? line);
-    if (previous?.type === type && type !== 'heading') previous.runs.push({text: ' '}, ...lineRuns);
+    if (previous?.type === type && (type === 'quote' || (type === 'paragraph' && !separateLines))) previous.runs.push({text: ' '}, ...lineRuns);
     else {
       previous = {type, runs: lineRuns};
       blocks.push(previous);
     }
     if (heading || quote) detected = true;
   }
-  if (!detected || !blocks.length) return null;
+  if ((!detected && !(allowListsOnly && hasList)) || !blocks.length) return null;
   return {blocks, inline: !fenced && !text.includes('\n') && blocks[0].type === 'paragraph'};
 }
 

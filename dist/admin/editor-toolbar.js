@@ -15,7 +15,7 @@ export function initRichToolbar(toolbar) {
   }
   const groups = [
     ['format','Начертание','text-b',['[data-rich-command=bold]','[data-rich-command=italic]','[data-rich-command=underline]','[data-rich-command=strikeThrough]']],
-    ['block','Абзац и цитата','text-aa',['[data-rich-value=P]','[data-rich-value=H2]','#rich-quote']],
+    ['block','Абзац и цитата','text-aa',['[data-rich-value=P]','[data-rich-value=H2]','#rich-quote','#rich-apply-markdown']],
     ['list','Списки','list-bullets',['[data-rich-command=insertUnorderedList]','[data-rich-command=insertOrderedList]']],
     ['link','Ссылки','link',['#rich-insert-link','[data-rich-command=unlink]']],
     ['media','Фото, карусель и видео','images',['#rich-insert-image','#rich-insert-carousel','#rich-insert-video']],

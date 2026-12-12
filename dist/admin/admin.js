@@ -1,4 +1,4 @@
-import { initUI, initEditorToolbar, syncSelects, ask } from './ui.js?v=20261210-new-year-category';
+import { initUI, initEditorToolbar, syncSelects, ask } from './ui.js?v=20261212-markdown-paste';
 import { syncWorkspaceSummary, createSelectionBox } from './workspace-ui.js?v=20261204-chart4';
 import { textPalette } from '../text-palette.js?v=20261202-expanded-palette1';
 import {prepareImageUpload} from './image-upload.js?v=20261205-webp1';
@@ -10,7 +10,7 @@ import { formatAdminDate, scheduleInput, scheduleDate, duplicateMaterial, bulkMa
 import {lazyWorkspace} from './lazy-workspace.js?v=20261205-performance1';
 import {summarizeInteractions, interactionStatsCard} from './interaction-stats.js?v=20261203-interactions2';
 import {findReferences} from './material-references.js';
-import {applyTypedBold, parsePastedMarkdown} from './article-markdown.js?v=20261212-article-markdown';
+import {applyTypedBold, parsePastedMarkdown} from './article-markdown.js?v=20261212-markdown-paste';
 import {allowed,canEdit} from './access.js?v=20261205-users1';
 import {initAccounts,avatarIcon} from './accounts.js?v=20261210-theme-switches';
 
@@ -1995,13 +1995,38 @@ articleEditor.addEventListener('paste', event => {
   if (editorReadOnly || mutationBusy || event.defaultPrevented) return;
   const clipboard = event.clipboardData;
   const html = clipboard?.getData('text/html') || '';
-  if (/<(?:[ou]l|h[1-6]|blockquote|img|table|figure)\b/i.test(html)) return;
-  const markdown = parsePastedMarkdown(clipboard?.getData('text/plain') || '');
+  const formattedList = /<[ou]l\b/i.test(html);
+  const markdown = parsePastedMarkdown(clipboard?.getData('text/plain') || '', {allowListsOnly: !formattedList});
   if (!markdown) return;
   const container = document.createElement('div');
   if (markdown.inline) appendRichRuns(document, container, markdown.blocks[0].runs);
   else for (const block of markdown.blocks) container.append(renderRichTextBlock(document, block));
   if (document.execCommand('insertHTML', false, container.innerHTML)) event.preventDefault();
+});
+$('#rich-apply-markdown').addEventListener('click', () => {
+  if (editorReadOnly || mutationBusy) return;
+  const plain = 'p,div,br,span:not([style])';
+  let group = [], changed = false;
+  function applyGroup() {
+    const text = group.map(node => node.innerText ?? node.textContent).join('\n');
+    const markdown = parsePastedMarkdown(text, {separateLines: true});
+    if (markdown) {
+      group[0].before(...markdown.blocks.map(block => renderRichTextBlock(document, block)));
+      group.forEach(node => node.remove());
+      changed = true;
+    }
+    group = [];
+  }
+  for (const node of [...articleEditor.childNodes]) {
+    if (node.nodeType === Node.TEXT_NODE || (node.matches?.(plain) && !node.querySelector(`:not(${plain})`))) group.push(node);
+    else applyGroup();
+  }
+  applyGroup();
+  if (!changed) { notice('Разметка Markdown не найдена.'); return; }
+  savedEditorRange = null;
+  updateRichBlockControls();
+  schedulePreview();
+  notice('Форматирование применено.');
 });
 document.addEventListener('selectionchange', rememberEditorSelection);
 articleEditor.addEventListener('click', event => {

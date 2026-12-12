@@ -4,7 +4,7 @@ import { initWorkspaceUI } from './workspace-ui.js?v=20261204-chart4';
 const icon = name => `<i class="ph-bold ph-${name}" aria-hidden="true"></i>`;
 let toolbarReady;
 export function initEditorToolbar() {
-  return toolbarReady ||= import('./editor-toolbar.js?v=20261202-compact-toolbar1').then(module => module.initRichToolbar(document.querySelector('.rich-toolbar'))).catch(error => {toolbarReady=null;throw error;});
+  return toolbarReady ||= import('./editor-toolbar.js?v=20261212-markdown-paste').then(module => module.initRichToolbar(document.querySelector('.rich-toolbar'))).catch(error => {toolbarReady=null;throw error;});
 }
 const icons = {all:'squares-four',article:'article',story:'circle',video:'play-circle',cartoon:'film-strip',playlist:'queue',audio:'headphones',game:'puzzle-piece',trash:'trash',calendar:'calendar-blank',analytics:'chart-bar',activity:'clock-counter-clockwise',users:'users'};
 const selects = new Map();
