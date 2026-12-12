@@ -23,7 +23,7 @@
       background-clip: text;
       color: transparent;
       -webkit-text-fill-color: transparent;
-      animation: ambient-title-sheen var(--motion-glint-cycle) ease-in-out infinite paused;
+      animation: ambient-title-sheen var(--motion-title-sheen-cycle) ease-in-out infinite paused;
     }
 
     html[data-ambient-ready]:not([data-reduce-motion="true"]) [data-title-visible] .hero-title-sheen {
