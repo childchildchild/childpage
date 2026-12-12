@@ -50,6 +50,14 @@ button{font:inherit;color:inherit}
 .back-to-top i{font-size:1.625rem}
 .section{padding:2.8125rem 1rem 0;background:var(--paper)}
 .below-fold{background:var(--paper)}
+@media (width < 600px) {
+  .below-fold{transition:opacity var(--motion-reveal) var(--ease-motion)}
+  .below-fold[data-awaiting-scroll]:not(:focus-within){opacity:0;pointer-events:none}
+  .below-fold:focus-within{transition:none}
+}
+@media (prefers-reduced-motion: reduce) {
+  .below-fold{transition:none}
+}
 @media (hover: none) and (pointer: coarse) {
   .floating-toolbar:not(.visible){transform:translate(-50%,calc(-1 * var(--space-3)))}
 }

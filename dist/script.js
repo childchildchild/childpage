@@ -7,6 +7,23 @@ let homeTopColor = themeColor?.content;
 let catalogReturnUrl = null;
 let toolbarVisible;
 
+const belowFold = document.querySelector('.first-screen + .below-fold');
+if (belowFold && window.scrollY <= 0 && !location.hash) {
+  belowFold.setAttribute('data-awaiting-scroll', '');
+  const revealBelowFold = () => {
+    belowFold.removeAttribute('data-awaiting-scroll');
+    window.removeEventListener('scroll', revealOnScroll);
+    window.removeEventListener('pageshow', revealOnScroll);
+    belowFold.removeEventListener('focusin', revealBelowFold);
+  };
+  const revealOnScroll = () => {
+    if (window.scrollY > 0) revealBelowFold();
+  };
+  window.addEventListener('scroll', revealOnScroll, {passive: true});
+  window.addEventListener('pageshow', revealOnScroll);
+  belowFold.addEventListener('focusin', revealBelowFold);
+}
+
 function updateToolbarTheme() {
   const color = toolbarVisible ? '#fffdfb' : homeTopColor;
   if (themeColor && themeColor.content !== color) themeColor.content = color;
