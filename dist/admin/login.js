@@ -24,7 +24,7 @@ async function auth(action, values) {
   } finally { clearTimeout(timer); }
 }
 async function loadAdmin() {
-  try { await import('./admin.js?v=20261212-markdown-paste'); form.removeEventListener('submit', submit); }
+  try { await import('./admin.js?v=20261212-markdown-interactions'); form.removeEventListener('submit', submit); }
   catch (error) {
     throw new Error('Не удалось загрузить панель. Обновите страницу и повторите вход.', {cause:error});
   }

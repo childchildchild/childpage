@@ -10,7 +10,7 @@ import { formatAdminDate, scheduleInput, scheduleDate, duplicateMaterial, bulkMa
 import {lazyWorkspace} from './lazy-workspace.js?v=20261205-performance1';
 import {summarizeInteractions, interactionStatsCard} from './interaction-stats.js?v=20261203-interactions2';
 import {findReferences} from './material-references.js';
-import {applyTypedBold, parsePastedMarkdown} from './article-markdown.js?v=20261212-markdown-paste';
+import {applyTypedBold, parsePastedMarkdown} from './article-markdown.js?v=20261212-markdown-interactions';
 import {allowed,canEdit} from './access.js?v=20261205-users1';
 import {initAccounts,avatarIcon} from './accounts.js?v=20261210-theme-switches';
 
@@ -181,7 +181,7 @@ async function autoSaveDraft() {
 }
 function setupEditorHistory(createEditorHistory) { return createEditorHistory(articleEditor, $('#rich-undo'), $('#rich-redo'), {
   isBusy: () => mutationBusy,
-  onRestore: () => { savedEditorRange = null; updateRichBlockControls(); rememberEditorSelection(); updatePreview(); },
+  onRestore: () => { savedEditorRange = null; updateRichBlockControls(); rememberEditorSelection(); updatePreview(); renderEditorInteractionStats(); },
 }); }
 let releaseMutation = null;
 let previewTimer = 0;
@@ -765,6 +765,16 @@ function insertRichBlock(block) {
 }
 let interactionTarget=null, interactionType='poll';
 const interactionId=()=>`answer-${crypto.randomUUID()}`;
+function renderMarkdownBlock(block) {
+  if (block.type !== 'poll' && block.type !== 'quiz') return renderRichTextBlock(document, block);
+  const options = block.choices.map(text => ({id: interactionId(), text}));
+  const interaction = {type: block.type, id: interactionId(), question: block.question, options};
+  if (block.type === 'quiz') {
+    interaction.correctOptionId = options[block.answer - 1].id;
+    interaction.explanation = block.explanation;
+  }
+  return createRichMediaBlock(interaction);
+}
 function addInteractionOption(option={}) {
   const row=document.createElement('div');row.className='interaction-option-row';row.dataset.optionId=option.id||interactionId();
   const correct=document.createElement('input');correct.type='radio';correct.name='interaction-correct';correct.value=row.dataset.optionId;correct.setAttribute('aria-label','Правильный ответ');correct.checked=Boolean(option.correct);
@@ -1998,33 +2008,46 @@ articleEditor.addEventListener('paste', event => {
   const formattedList = /<[ou]l\b/i.test(html);
   const markdown = parsePastedMarkdown(clipboard?.getData('text/plain') || '', {allowListsOnly: !formattedList});
   if (!markdown) return;
+  if (markdown.error) { notice(markdown.error, true); return; }
   const container = document.createElement('div');
   if (markdown.inline) appendRichRuns(document, container, markdown.blocks[0].runs);
-  else for (const block of markdown.blocks) container.append(renderRichTextBlock(document, block));
-  if (document.execCommand('insertHTML', false, container.innerHTML)) event.preventDefault();
+  else for (const block of markdown.blocks) container.append(renderMarkdownBlock(block));
+  const before = articleEditor.innerHTML;
+  const inserted = document.execCommand('insertHTML', false, container.innerHTML);
+  // Chromium can report failure after inserting a non-editable block at the end.
+  if (inserted || articleEditor.innerHTML !== before) {
+    event.preventDefault();
+    updateRichBlockControls();
+    schedulePreview();
+    renderEditorInteractionStats();
+  }
 });
 $('#rich-apply-markdown').addEventListener('click', () => {
   if (editorReadOnly || mutationBusy) return;
   const plain = 'p,div,br,span:not([style])';
-  let group = [], changed = false;
-  function applyGroup() {
+  let group = [], error;
+  const replacements = [];
+  function collectGroup() {
     const text = group.map(node => node.innerText ?? node.textContent).join('\n');
     const markdown = parsePastedMarkdown(text, {separateLines: true});
-    if (markdown) {
-      group[0].before(...markdown.blocks.map(block => renderRichTextBlock(document, block)));
-      group.forEach(node => node.remove());
-      changed = true;
-    }
+    if (markdown?.error) error ||= markdown.error;
+    else if (markdown) replacements.push({nodes: group, blocks: markdown.blocks});
     group = [];
   }
   for (const node of [...articleEditor.childNodes]) {
     if (node.nodeType === Node.TEXT_NODE || (node.matches?.(plain) && !node.querySelector(`:not(${plain})`))) group.push(node);
-    else applyGroup();
+    else collectGroup();
   }
-  applyGroup();
-  if (!changed) { notice('Разметка Markdown не найдена.'); return; }
+  collectGroup();
+  if (error) { notice(error, true); return; }
+  if (!replacements.length) { notice('Разметка Markdown не найдена.'); return; }
+  for (const {nodes, blocks} of replacements) {
+    nodes[0].before(...blocks.map(renderMarkdownBlock));
+    nodes.forEach(node => node.remove());
+  }
   savedEditorRange = null;
   updateRichBlockControls();
+  renderEditorInteractionStats();
   schedulePreview();
   notice('Форматирование применено.');
 });
